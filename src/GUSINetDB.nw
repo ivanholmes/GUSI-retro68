@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.12  2001/05/09 08:26:32  neeri
+% Hostname needs to return a name, not a dotted decimal tuple (MacPerl Bug #421705)
+%
 % Revision 1.11  2001/03/09 09:22:58  neeri
 % Used delete where delete[] was appropriate
 %
@@ -358,24 +361,28 @@ The service database is implemented in terms of [[GUSIServiceDB]]. Only
 [[getservent]] and [[setservent]] accesse [[GUSIServiceDB]] directly, however.
 <<Privatissima of [[GUSINetDB]]>>=
 bool					fServiceOpen;
+bool					fServiceValid;
 GUSIServiceDB::iterator	fServiceIter;
 <<Initialize fields of [[GUSINetDB]]>>=
-fServiceOpen 	 = false;
+fServiceOpen 	= false;
+fServiceValid	= false;
 <<Member functions for class [[GUSINetDB]]>>=
 servent * GUSINetDB::getservent()
 {
 	if (!fServiceOpen)
 		setservent(0);
-	else 
+	else if (!fServiceValid)
 		++fServiceIter;
 	if (fServiceIter == GUSIServiceDB::end())
 		endservent();
+	fServiceValid	= false;	// Refetch next time we call
 	return *fServiceIter;
 }
 void GUSINetDB::setservent(int)
 {
-	fServiceIter = GUSIServiceDB::begin();
-	fServiceOpen = true;
+	fServiceIter 	= GUSIServiceDB::begin();
+	fServiceOpen 	= true;
+	fServiceValid	= true;	// Don't refetch first time getservent is called
 }
 void	GUSINetDB::endservent()
 {
