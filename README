@@ -94,6 +94,15 @@ Mail is now processed by a daemon, so please follow the above format.
 
 RELEASE NOTES
 
+Version 2.0.4		16Jan99
+
+ - Updated to CodeWarrior 5.3 compilers (this shouldn't affect any existing CW 5 users 
+   negatively, I think. If it does, please alert me.).
+ - Some of the macros in pthread.h had PTHREAD_ misspelled as PTHREADS_ [Mike Davis]
+ - GUSI's version of rename() was incorrectly mangled, so clients would link with
+   the standard rename() [Matthew Nolan].
+ - Removing an open file in the temporary items folder would fail [Jack Jansen].
+
 Version 2.0.3		13Dec99
 
  - Closing a OpenTransport TCP socket with data pending would hang 
