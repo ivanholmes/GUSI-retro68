@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.6  1999/08/26 05:45:05  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.5  1999/05/30 03:09:30  neeri
 % Added support for MPW compilers
 %
@@ -313,7 +316,7 @@ Handle 	hostString 	= GetResource('STR ', -16413);
 char 	hsState 	= HGetState(hostString);
 HLock(hostString);
 sHostName = new char[**hostString+1];
-memcpy(sHostName, *hostString, **hostString);
+memcpy(sHostName, *hostString+1, **hostString);
 sHostName[**hostString] = 0;
 HSetState(hostString, hsState);
 @
