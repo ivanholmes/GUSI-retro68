@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.12 1998/11/22 23:07:02 neeri Exp $
+% $Id: Makefile.nw,v 1.13 1999/03/17 09:05:14 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.13  1999/03/17 09:05:14  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.12  1998/11/22 23:07:02  neeri
 % Releasing 2.0a4 in a hurry
 %
@@ -63,7 +66,7 @@
 Our build target for development is the Metrowerks C/C++ compiler.
 <<Compiler options for GUSI>>=
 CWarn		= 	-w noimplicitconv,nostructclass,nopossible
-CInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers:
+CInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: -i ::::sfio98:src:lib:sfio:
 COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on ${CWarn} ${CInc}
 C68K		=	MWC68K ${COpt} -model far -mbg on
 CPPC		=	MWCPPC ${COpt} -traceback
@@ -109,11 +112,13 @@ COREWEBS		=	\
 	GUSIDCon.nw			GUSIPPC.nw			GUSITimer.nw
 MSLWEBS			= 	\
 	GUSIMSL.nw
+SFIOWEBS		= 	\
+	GUSISfio.nw
 MPWWEBS			= 	\
 	GUSIMPW.nw
 SIOUXWEBS		=	\
 	GUSISIOUX.nw
-SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(MPWWEBS) $(SIOUXWEBS)
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(MPWWEBS) $(SIOUXWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 @
@@ -124,10 +129,11 @@ TANGLED		=	$(SRCWEBS:s/.nw/.nws/) pthread.h sched.h GUSIInternal.h ::include:sys
 BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
 CORESRC		=	$(COREWEBS:s/.nw/.cp/)
 MSLSRC		=	$(MSLWEBS:s/.nw/.cp/)
+SFIOSRC		=	$(SFIOWEBS:s/.nw/.cp/)
 MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
 SIOUXSRC	=	$(SIOUXWEBS:s/.nw/.cp/)
 FORWARDSRC	= 	GUSIPOSIX.cp
-SOURCES		= 	$(CORESRC) $(MSLSRC) $(MPWSRC) $(SIOUXSRC)
+SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC)
 @
 
 The C++ files get compiled into object files.
@@ -138,7 +144,7 @@ OBJPPC		=	{$(SOURCES)}.PPC.o
 
 And finally, the object files get linked into libraries.
 <<Library files for GUSI>>=
-GUSIL		=	Core MSL MPW SIOUX
+GUSIL		=	Core MSL Sfio MPW SIOUX
 GUSILIBS68K	=	GUSI_{$(GUSIL)}.68K.Lib GUSI_Forward.68K.Lib
 GUSILIBSPPC	=	GUSI_{$(GUSIL)}.PPC.Lib
 @
@@ -197,6 +203,10 @@ GUSI_MSL.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(MSLSRC)}.68K.o
 GUSI_MSL.PPC.Lib	:	ObjectsPPC
 	$(LibPPC) -o $@ :obj:{$(MSLSRC)}.PPC.o
+GUSI_Sfio.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(SFIOSRC)}.68K.o
+GUSI_Sfio.PPC.Lib	:	ObjectsPPC
+	$(LibPPC) -o $@ :obj:{$(SFIOSRC)}.PPC.o
 GUSI_MPW.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(MPWSRC)}.68K.o GUSIMPWGlue.68K.Lib
 GUSI_MPW.PPC.Lib	:	ObjectsPPC
