@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.12  1999/08/26 05:45:06  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.11  1999/07/19 06:21:03  neeri
 % Add mkdir/rmdir, fix various file manager related bugs
 %
@@ -1047,6 +1050,21 @@ int readlink(const char * path, char * buf, int bufsize)
 	return factory->readlink(path, buf, bufsize);
 }
 @ %def readlink
+
+[[inet_aton]] and [[inet_addr]] convert an address string to an internet address.
+<<Socket function wrappers>>=
+int inet_aton(const char * addr, struct in_addr * ina)
+{
+	in_addr_t a = inet_addr(addr);
+	
+	if (a == INADDR_NONE)
+		return 0;
+	if (ina) 
+		ina->s_addr = a;
+	
+	return 1;
+}
+@ %def inet_aton
 
 <<Socket function wrappers>>=
 in_addr_t inet_addr(const char * addr)
