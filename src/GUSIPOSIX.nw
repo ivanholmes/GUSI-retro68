@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.17  2000/03/06 08:18:25  neeri
+% Fix sleep, usleep, chdir; new Yield system
+%
 % Revision 1.16  2000/01/17 01:41:21  neeri
 % Fix rename() mangling
 %
@@ -134,8 +137,8 @@ int pipe(int * fd)
 				return 0;
 			} else
 				table->RemoveSocket(fd[0]);
-		delete sock[0];
-		delete sock[1];
+		sock[0]->close();
+		sock[1]->close();
 	}
 	if (!errno)
 		return GUSISetPosixError(ENOMEM);
@@ -283,9 +286,7 @@ Sleeping is simple, computing the rest time is not. For convenience, we also
 special case sleep(0) as a yield.
 <<POSIX function wrappers>>=
 u_int sleep(u_int seconds) 
-{
-	GUSIContext::CreateCurrent()->ClearWakeups();
-	
+{	
 	if (!seconds) {
 		GUSIContext::Yield(kGUSIYield);
 		
@@ -293,6 +294,7 @@ u_int sleep(u_int seconds)
 	}
 	GUSITime start(GUSITime::Now());
 	GUSITimer * timer = new GUSITimer;
+	GUSIContext::CreateCurrent()->ClearWakeups();
 	timer->Sleep(GUSITime(seconds, GUSITime::seconds).Get(GUSITime::msecs));
 	GUSIContext::Yield(kGUSIBlock);
 	delete timer;
@@ -317,7 +319,7 @@ int	open(const char * path, int mode, ...)
 	if (sock = factory->open(path, mode)) {
 		if ((fd = table->InstallSocket(sock)) > -1)
 			return fd;
-		delete sock;
+		sock->close();
 	}
 	if (!errno)
 		return GUSISetPosixError(ENOMEM);
@@ -615,7 +617,7 @@ int socket(int domain, int type, int protocol)
 	if (sock = factory->socket(domain, type, protocol)) {
 		if ((fd = table->InstallSocket(sock)) > -1)
 			return fd;
-		delete sock;
+		sock->close();
 	}
 	if (!errno)
 		return GUSISetPosixError(ENOMEM);
@@ -640,8 +642,8 @@ int socketpair(int domain, int type, int protocol, int * sv)
 				return 0;
 			else
 				table->RemoveSocket(sv[0]);
-		delete sock[0];
-		delete sock[1];
+		sock[0]->close();
+		sock[1]->close();
 	}
 	if (!errno)
 		return GUSISetPosixError(ENOMEM);
@@ -689,7 +691,7 @@ int accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 		if ((s = table->InstallSocket(sock)) != -1)
 			return s;
 		else
-			delete sock;
+			sock->close();
 
 	return -1;
 }
@@ -716,7 +718,8 @@ ssize_t recv(int s, void *buffer, size_t buflen, int flags)
 @ %def recv
 
 <<Socket function wrappers>>=
-ssize_t recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, socklen_t *fromlen)
+ssize_t recvfrom(
+	int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, socklen_t *fromlen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
@@ -752,7 +755,8 @@ ssize_t send(int s, const void *buffer, size_t buflen, int flags)
 @ %def send
 
 <<Socket function wrappers>>=
-ssize_t sendto(int s, const void *buffer, size_t buflen, int flags, const struct sockaddr *to, socklen_t tolen)
+ssize_t sendto(
+	int s, const void *buffer, size_t buflen, int flags, const struct sockaddr *to, socklen_t tolen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
@@ -1035,15 +1039,14 @@ int truncate(const char * path, off_t offset)
 While [[sleep]] is a POSIX function, [[usleep]] is not.
 <<Socket function wrappers>>=
 int usleep(u_int useconds)
-{
-	GUSIContext::CreateCurrent()->ClearWakeups();
-	
+{	
 	if (!useconds) {
 		GUSIContext::Yield(kGUSIYield);
 		
 		return 0;
 	}
 	GUSITimer * timer = new GUSITimer;
+	GUSIContext::CreateCurrent()->ClearWakeups();
 	timer->MicroSleep(useconds);
 	GUSIContext::Yield(kGUSIBlock);
 	delete timer;

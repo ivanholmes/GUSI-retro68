@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.6  2000/03/06 06:10:00  neeri
+% Reorganize Yield()
+%
 % Revision 1.5  1999/11/15 07:21:36  neeri
 % Add GUSIwithPPCSockets
 %
@@ -92,7 +95,7 @@ private:
 
 \section{Implementation of [[GUSIPPCFactory]]}
 
-To use PPC sockets, you need to call [[GUSIwithPPCSockets()]] from your [[GUSISetupFactories]] routine.
+To use PPC sockets, you need to call [[GUSIwithPPCSockets]] from your [[GUSISetupFactories]] routine.
 <<Member functions for class [[GUSIPPCFactory]]>>=
 extern "C" void GUSIwithPPCSockets()
 {
@@ -146,7 +149,7 @@ Let's start, once more, with the interrupt level routines.
 
 \subsection{Interrupt level routines for [[GUSIPPCSocket]]}
 
-Both [[GUSIPPCSendDone()]] and [[GUSIPPCRecvDone()]] are always called with the 
+Both [[GUSIPPCSendDone]] and [[GUSIPPCRecvDone]] are always called with the 
 same [[TCPiopb]] in a  [[GUSIPPCSocket]] so they can easily find out the address 
 of the socket itself. [[GUSIPPCSend]] and [[GUSIPPCRecv]] set up send and receive 
 calls.
@@ -176,7 +179,7 @@ if (!sRecvProc)
 	sRecvProc = NewPPCCompProc(GUSIPPCRecvDone);
 @
 
-[[GUSIPPCSendDone()]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
+[[GUSIPPCSendDone]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
 If a send fails, the whole send buffer is cleared.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
 void GUSIPPCSendDone(PPCParamBlockPtr pb)
@@ -201,7 +204,7 @@ void GUSIPPCSendDone(PPCParamBlockPtr pb)
 }
 @
 
-[[GUSIPPCSend()]] starts a PPC write call if there is data to send and otherwise
+[[GUSIPPCSend]] starts a PPC write call if there is data to send and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
 guaranteed to be called the next time data is deposited in the buffer again).
 If all data has been delivered and a shutdown is requested, send one.
@@ -233,7 +236,7 @@ void GUSIPPCSend(GUSIPPCSocket * sock)
 }
 @
 
-[[GUSIPPCRecvDone()]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
+[[GUSIPPCRecvDone]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
 void GUSIPPCRecvDone(PPCParamBlockPtr pb)
 {
@@ -258,7 +261,7 @@ void GUSIPPCRecvDone(PPCParamBlockPtr pb)
 }
 @
 
-[[GUSIPPCRecv()]] starts a PPC receive call if there is room left and otherwise
+[[GUSIPPCRecv]] starts a PPC receive call if there is room left and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
 guaranteed to be called the next time there is free space in the buffer again.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
@@ -316,7 +319,7 @@ if (!sListenProc)
 	sListenProc = NewPPCCompProc(GUSIPPCListenDone);
 @
 
-[[SetupListener()]] prepares a [[Listener]].
+[[SetupListener]] prepares a [[Listener]].
 <<Privatissima of [[GUSIPPCSocket]]>>=
 void SetupListener(Listener & listener);
 @ %def GUSIPPCSocket::SetupListener
@@ -327,7 +330,7 @@ void GUSIPPCSocket::SetupListener(Listener & listener)
 }
 @
 
-[[GUSIPPCListenDone()]] saves the connection parameters and starts the
+[[GUSIPPCListenDone]] saves the connection parameters and starts the
 next passive open, if possible. Blocking on [[fInputBuffer]] is somewhat
 bizarre; we're not actually using the buffer, just its lock. The only 
 times this lock is used is when the socket is shutting down.
@@ -353,7 +356,7 @@ void GUSIPPCListenDone(PPCParamBlockPtr pb)
 }
 @
 
-[[GUSIPPCListen()]] initiates a passive open.
+[[GUSIPPCListen]] initiates a passive open.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
 void GUSIPPCListen(GUSIPPCSocket * sock)
 {
@@ -426,14 +429,14 @@ GUSIPPCSocket::GUSIPPCSocket()
 }
 @
 
-[[bind()]] is absolutely required for all forms of PPC sockets.
+[[bind]] is absolutely required for all forms of PPC sockets.
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual int bind(void * addr, socklen_t namelen);
 <<Member functions for class [[GUSIPPCSocket]]>>=
 int GUSIPPCSocket::bind(void * addr, socklen_t namelen)
 {
 	struct sockaddr_ppc *name	=	(struct sockaddr_ppc *)addr;
-	<<Sanity checks for [[GUSIPPCSocket::bind()]]>>
+	<<Sanity checks for [[GUSIPPCSocket::bind]]>>
 	fPort			 	= name->sppc_port;
 	fLocation			= name->sppc_location;
 	
@@ -474,7 +477,7 @@ The address to be passed must be up to a minimal standard of decency.
 For instance, the host address must be either the real IP number of
 our host or one of the two legitimate pseudo-addresses for 
 [["localhost"]].
-<<Sanity checks for [[GUSIPPCSocket::bind()]]>>=
+<<Sanity checks for [[GUSIPPCSocket::bind]]>>=
 if (!GUSI_ASSERT_CLIENT(
 		namelen >= sizeof(struct sockaddr_ppc),
 		("bind: address len %d < %d\n", namelen, sizeof(struct sockaddr_ppc)))
@@ -489,7 +492,7 @@ if (!GUSI_SASSERT_CLIENT(fState==Unbound, "bind: Socket already bound\n"))
 	return GUSISetPosixError(EINVAL);
 @
 
-[[getsockname()]] and [[getpeername()]] return the stored values.
+[[getsockname]] and [[getpeername]] return the stored values.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
 virtual int getsockname(void * addr, socklen_t * namelen);
 virtual int getpeername(void * addr, socklen_t * namelen);
@@ -524,7 +527,7 @@ int GUSIMTInetSocket::getpeername(void *name, socklen_t *namelen)
 }
 @
 
-[[connect()]] opens a connection actively.
+[[connect]] opens a connection actively.
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual int connect(void * address, socklen_t addrlen);
 <<Member functions for class [[GUSIPPCSocket]]>>=
@@ -532,7 +535,7 @@ int GUSIPPCSocket::connect(void * address, socklen_t addrlen)
 {
 	sockaddr_ppc *	addr 	= (sockaddr_ppc *) address;
 
-	<<Sanity checks for [[GUSIPPCSocket::connect()]]>>
+	<<Sanity checks for [[GUSIPPCSocket::connect]]>>
 		
 	fPeerPort 	= addr->sppc_port;
 	fPeerLoc	= addr->sppc_location;
@@ -572,7 +575,7 @@ int GUSIPPCSocket::connect(void * address, socklen_t addrlen)
 }
 @
 
-<<Sanity checks for [[GUSIPPCSocket::connect()]]>>=
+<<Sanity checks for [[GUSIPPCSocket::connect]]>>=
 if (!GUSI_CASSERT_CLIENT(addrlen >= int(sizeof(sockaddr_ppc))))
 	return GUSISetPosixError(EINVAL);
 if (!GUSI_CASSERT_CLIENT(addr->sppc_family == AF_PPC))
@@ -587,13 +590,13 @@ default:
 }
 @
 
-Most of the dirty work of [[listen()]] is already handled in [[GUSIPPCListen]].
+Most of the dirty work of [[listen]] is already handled in [[GUSIPPCListen]].
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual int listen(int queueLength);
 <<Member functions for class [[GUSIPPCSocket]]>>=
 int GUSIPPCSocket::listen(int queueLength)
 {
-	<<Sanity checks for [[GUSIPPCSocket::listen()]]>>
+	<<Sanity checks for [[GUSIPPCSocket::listen]]>>
 	<<Adjust [[queueLength]] according to BSD definition>>
 	
 	fInputBuffer.SwitchBuffer(0);
@@ -609,7 +612,7 @@ int GUSIPPCSocket::listen(int queueLength)
 }
 @
 
-<<Sanity checks for [[GUSIPPCSocket::listen()]]>>=
+<<Sanity checks for [[GUSIPPCSocket::listen]]>>=
 if (!GUSI_CASSERT_CLIENT(fState <= Unconnected))
 	return GUSISetPosixError(EISCONN);
 if (!GUSI_CASSERT_CLIENT(fState != Unbound))
@@ -626,7 +629,7 @@ else
 	queueLength = ((queueLength * 3) >> 1) + 1;
 @
 
-[[accept()]] also is able to delegate most of the hard work to [[GUSIPPCListen]].
+[[accept]] also is able to delegate most of the hard work to [[GUSIPPCListen]].
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual GUSISocket * accept(void *from, socklen_t *fromlen);
 <<Member functions for class [[GUSIPPCSocket]]>>=
@@ -634,7 +637,7 @@ GUSISocket * GUSIPPCSocket::accept(void *from, socklen_t *fromlen)
 {
 	GUSIPPCSocket *	sock;
 
-	<<Sanity checks for [[GUSIPPCSocket::accept()]]>>
+	<<Sanity checks for [[GUSIPPCSocket::accept]]>>
 	<<Wait for a connection to arrive for the [[GUSIPPCSocket]]>>
 	
 	sock = new GUSIPPCSocket(this, fListeners[fNextListener]);
@@ -652,7 +655,7 @@ GUSISocket * GUSIPPCSocket::accept(void *from, socklen_t *fromlen)
 }
 @ %def GUSIPPCSocket::accept
 
-<<Sanity checks for [[GUSIPPCSocket::accept()]]>>=
+<<Sanity checks for [[GUSIPPCSocket::accept]]>>=
 if (!GUSI_CASSERT_CLIENT(fState == Listening)) {
 	GUSISetPosixError(ENOTCONN); 
 	return nil;
@@ -681,7 +684,7 @@ if (!fListeners[fNextListener].fBusy && fReadShutdown)
 	return GUSISetPosixError(ESHUTDOWN), static_cast<GUSISocket *>(0);
 @
 
-[[accept()]] uses a special constructor of [[GUSIPPCSocket]] which constructs
+[[accept]] uses a special constructor of [[GUSIPPCSocket]] which constructs
 a socket directly from a [[Listener]].
 <<Privatissima of [[GUSIPPCSocket]]>>=
 GUSIPPCSocket(GUSIPPCSocket * orig, Listener & listener);
@@ -710,16 +713,17 @@ GUSIPPCSocket::GUSIPPCSocket(GUSIPPCSocket * orig, Listener & listener)
 }
 @
 
-[[recvfrom()]] reads from [[fInputBuffer]].
+[[recvfrom]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual ssize_t recvfrom(const GUSIScatterer & buffer, int, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIPPCSocket]]>>=
-ssize_t GUSIPPCSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIPPCSocket::recvfrom(
+	const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	if (from)
 		getpeername(from, fromlen);
 
-	<<Sanity checks for [[GUSIPPCSocket::recvfrom()]]>>
+	<<Sanity checks for [[GUSIPPCSocket::recvfrom]]>>
 	<<Wait for valid data on [[GUSIPPCSocket]]>>
 
 	size_t len 	= buffer.Length();
@@ -732,7 +736,7 @@ ssize_t GUSIPPCSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * 
 }
 @
 
-<<Sanity checks for [[GUSIPPCSocket::recvfrom()]]>>=
+<<Sanity checks for [[GUSIPPCSocket::recvfrom]]>>=
 if (fReadShutdown&& !fInputBuffer.Valid())
 	return 0;
 switch (fState) {
@@ -750,12 +754,18 @@ case Connected:
 The socket needs to be in [[Connected]] or [[Closing]] state and the input buffer needs to be
 nonempty before a read can succeed.
 <<Wait for valid data on [[GUSIPPCSocket]]>>=
-if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid()) {
+if (!fReadShutdown 
+ && (fState == Connecting || fState == Connected || fState == Closing) 
+ && !fInputBuffer.Valid()
+) {
 	if (!fBlocking)
 		return GUSISetPosixError(EWOULDBLOCK);
 	bool signal = false;
 	AddContext();
-	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
+	while (!fReadShutdown 
+	    && (fState == Connecting || fState == Connected || fState == Closing) 
+		&& !fInputBuffer.Valid()
+	)
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
@@ -764,16 +774,17 @@ if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == 
 }
 @
 
-[[sendto()]] writes to [[fOutputBuffer]]. As opposed to reads, writes have to
+[[sendto]] writes to [[fOutputBuffer]]. As opposed to reads, writes have to
 be executed fully. This leads to a problem when a nonblocking write wants to
 write more data than the total length of the buffer. In this case, GUSI disregards
 the nonblocking flag.
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t);
 <<Member functions for class [[GUSIPPCSocket]]>>=
-ssize_t GUSIPPCSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t)
+ssize_t GUSIPPCSocket::sendto(
+	const GUSIGatherer & buffer, int flags, const void * to, socklen_t)
 {
-	<<Sanity checks for [[GUSIPPCSocket::sendto()]]>>
+	<<Sanity checks for [[GUSIPPCSocket::sendto]]>>
 	
 	size_t 	rest 	= buffer.Length();
 	size_t 	offset 	= 0;
@@ -789,7 +800,7 @@ ssize_t GUSIPPCSocket::sendto(const GUSIGatherer & buffer, int flags, const void
 }
 @ %def GUSIPPCSocket::sendto
 
-<<Sanity checks for [[GUSIPPCSocket::sendto()]]>>=
+<<Sanity checks for [[GUSIPPCSocket::sendto]]>>=
 if (fWriteShutdown)
 	return GUSISetPosixError(ESHUTDOWN);
 
@@ -815,7 +826,10 @@ if (!fBlocking && !fOutputBuffer.Free())
 	break;
 if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free()) {
 	AddContext();
-	while (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free())
+	while (!fWriteShutdown 
+	    && (fState == Connecting || fState == Connected) 
+		&& !fOutputBuffer.Free()
+	)
 		signal = GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 }
@@ -826,7 +840,7 @@ if (signal || (fWriteShutdown && !fOutputBuffer.Free()))
 		return GUSISetPosixError(signal ? EINTR : ESHUTDOWN);
 @
 
-[[select()]] checks for various conditions on the socket.
+[[select]] checks for various conditions on the socket.
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
 <<Member functions for class [[GUSIPPCSocket]]>>=
