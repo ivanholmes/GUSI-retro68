@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.14  2000/03/06 06:13:46  neeri
+% Speed up thread/process switching through minimal quotas
+%
 % Revision 1.13  1999/12/13 02:40:50  neeri
 % GUSISetThreadSwitcher had Boolean <-> bool inconsistency
 %
@@ -655,10 +658,9 @@ by checking for a wakeup in the switch out procedure (an idea due to Quinn).
 void GUSIContext::Wakeup()
 {
 	GUSI_MESSAGE(("Wakeup #%d\n", fThreadID));
-	if (fThreadID && fThreadID != kApplicationThreadID) {
-		fWakeup = true;
+	fWakeup = true;
+	if (fThreadID && fThreadID != kApplicationThreadID)
 		SetThreadReadyGivenTaskRef(Process()->GetTaskRef(), fThreadID);
-	} 
 	Process()->Wakeup();
 }
 @ 
@@ -924,13 +926,15 @@ both in threading and non-threading contexts, everyone gets their fair turn.
 bool GUSIContext::Yield(GUSIYieldMode wait)
 {
 	<<Give thread at least one tick>>
+	<<Determine process and blocking parameters>>
 	
-	bool interrupt = false;
-	GUSIProcess	*	process = GUSIProcess::Instance();
+	bool 			interrupt 	= false;
 	
-	<<Suspend the current process if possible>>
-	<<Check for eligible signals>>
-	<<Suspend the current thread if possible>>
+	do {
+		<<Suspend the current process if necessary>>
+		<<Check for eligible signals>>
+		<<Suspend the current thread if possible>>
+	} while (wait == kGUSIBlock && !sCurrentContext->fWakeup);
 done:
 	sCurrentContext->fWakeup = false;
 	
@@ -939,17 +943,19 @@ done:
 <<Give thread at least one tick>>=
 if (wait == kGUSIYield && sCurrentContext->fEntryTicks == LMGetTicks())
 	return false;	
-<<Suspend the current process if possible>>=
-if (sCurrentContext->fThreadID == kApplicationThreadID) {
+<<Determine process and blocking parameters>>=
+bool			mainThread	= sCurrentContext->fThreadID == kApplicationThreadID;
+bool 			block		= wait == kGUSIBlock && !mainThread;
+GUSIProcess	*	process 	= GUSIProcess::Instance();
+<<Suspend the current process if necessary>>=
+if (mainThread)
 	process->Yield(wait);
-	wait = kGUSIPoll; 	// Main thread never blocks
-}
 <<Check for eligible signals>>=
 if (interrupt = Raise())
 	goto done;
 <<Suspend the current thread if possible>>=
 if (sHasThreading) {
-	if (wait == kGUSIBlock)
+	if (block)
 		SetThreadState(kCurrentThreadID, kStoppedThreadState, kNoThreadID);
 	else
 		YieldToAnyThread();
@@ -962,11 +968,11 @@ any signal to become executed.
 <<Implementation of completion handling>>=
 void GUSIContext::SigWait(sigset_t sigs)
 {
-	GUSIProcess	*	process = GUSIProcess::Instance();
-	GUSIYieldMode	wait	= kGUSIBlock;
-
+	GUSIYieldMode 	wait		= kGUSIBlock;	
+	<<Determine process and blocking parameters>>
+	
 	for (;;) {
-		<<Suspend the current process if possible>>
+		<<Suspend the current process if necessary>>
 		if (Pending() & sigs)
 			break;
 		Raise();
@@ -977,11 +983,11 @@ void GUSIContext::SigWait(sigset_t sigs)
 
 void GUSIContext::SigSuspend()
 {
-	GUSIProcess	*	process = GUSIProcess::Instance();
-	GUSIYieldMode	wait	= kGUSIBlock;
+	GUSIYieldMode 	wait		= kGUSIBlock;	
+	<<Determine process and blocking parameters>>
 	
 	for (;;) {
-		<<Suspend the current process if possible>>
+		<<Suspend the current process if necessary>>
 		if (Raise(true))
 			break;
 		<<Suspend the current thread if possible>>
