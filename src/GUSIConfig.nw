@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.18  2001/01/22 04:31:11  neeri
+% Last minute changes for 2.1.5
+%
 % Revision 1.17  2001/01/17 08:40:17  neeri
 % Prevent inlining of overridable functions
 %
@@ -286,6 +289,9 @@ void GUSISetupConfig()
 The configuration resource format of GUSI is quite old by now and has grown 
 over the years. We have to be careful to keep it compatible across versions.
 <<Definition of struct [[GUSIConfigRsrc]]>>=
+#if PRAGMA_STRUCT_ALIGN
+	#pragma options align=mac68k
+#endif
 struct GUSIConfigRsrc {
 	OSType			fDefaultType;
 	OSType			fDefaultCreator;
@@ -298,6 +304,9 @@ struct GUSIConfigRsrc {
 	short							fNumSuffices;
 	GUSIConfiguration::FileSuffix 	fSuffices[1];
 };
+#if PRAGMA_STRUCT_ALIGN
+	#pragma options align=reset
+#endif
 @ %def GUSIConfigRsrc
 
 The [[GUSIConfiguration]] constructor initializes all fields to reasonable defaults
@@ -343,7 +352,7 @@ fDefaultCreator	=	'MPS ';
 if (size >= 4 && rsrc[0]->fDefaultType)
 	fDefaultType = rsrc[0]->fDefaultType;
 if (size >= 8 && rsrc[0]->fDefaultCreator)
-	fDefaultType = rsrc[0]->fDefaultCreator;
+	fDefaultCreator = rsrc[0]->fDefaultCreator;
 <<Inline member functions for class [[GUSIConfiguration]]>>=
 inline void GUSIConfiguration::ConfigureDefaultTypeCreator(OSType defaultType, OSType defaultCreator)
 {
