@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.20 1999/08/02 07:02:46 neeri Exp $
+% $Id: Makefile.nw,v 1.21 1999/08/26 05:45:10 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.21  1999/08/26 05:45:10  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.20  1999/08/02 07:02:46  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -124,7 +127,7 @@ lib-68k	:	source $(GUSILIBS68K)
 lib-ppc	:	source $(GUSILIBSPPC)
 lib-sc	:	source $(GUSILIBSSC)
 lib-mrc	:	source $(GUSILIBSMRC)
-liber	:	woven "Liber GUSI,ps"
+liber	:	woven "Liber GUSI.ps"
 @
 
 The GUSI distribution consists of a variety of file types.

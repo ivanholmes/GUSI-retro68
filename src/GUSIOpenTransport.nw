@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.7  1999/08/26 05:43:09  neeri
+% Supply missing Unbind
+%
 % Revision 1.6  1999/08/02 07:02:45  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -404,6 +407,7 @@ GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 			reinterpret_cast<OTNotifyProcPtr>(GUSIOTNotify), 
 			this)); 
 	AddContext();
+	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE))) {
 		GUSIContext::Yield(true);
 		MopupEvents();
@@ -473,6 +477,7 @@ int GUSIOTSocket::BindToAddress(GUSIOTTBind * addr)
 	fCompletion &= ~CompleteMask(T_BINDCOMPLETE);
 	SetAsyncMacError(OTBind(fEndpoint, addr, fSockName));
 	AddContext();
+	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_BINDCOMPLETE))) {
 		GUSIContext::Yield(true);
 		MopupEvents();
@@ -497,6 +502,7 @@ void GUSIOTSocket::Unbind()
 	fCompletion &= ~(CompleteMask(T_BINDCOMPLETE) | CompleteMask(T_UNBINDCOMPLETE));
 	SetAsyncMacError(OTUnbind(fEndpoint));
 	AddContext();
+	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_UNBINDCOMPLETE))) {
 		GUSIContext::Yield(true);
 		MopupEvents();
@@ -810,6 +816,7 @@ int GUSIOTStreamSocket::listen(int queueLength)
 	fSockName->qlen = queueLength;
 	SetAsyncMacError(OTBind(fEndpoint, fSockName, nil));
 	AddContext();
+	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_BINDCOMPLETE))) {
 		GUSIContext::Yield(true);
 		MopupEvents();
@@ -922,6 +929,7 @@ GUSIOTSocket * sock = fNextListener;
 fCompletion &= ~(CompleteMask(T_ACCEPTCOMPLETE));
 SetAsyncMacError(OTAccept(fEndpoint, fNextListener->fEndpoint, fNextListener->fPeerName));
 AddContext();
+MopupEvents();
 while (!fAsyncError && !(fCompletion & CompleteMask(T_ACCEPTCOMPLETE))) {
 	GUSIContext::Yield(true);
 	MopupEvents();
@@ -986,6 +994,7 @@ restart:
 	{
 		bool signal = false;
 		AddContext();
+		MopupEvents();
 		while (!signal && !(fEvent & (T_CONNECT|T_DISCONNECT))) {
 			signal = GUSIContext::Yield(true);
 			MopupEvents();
@@ -1025,6 +1034,7 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 			GUSISetPosixError(EWOULDBLOCK);
 		bool signal = false;
 		AddContext();
+		MopupEvents();
 		while (res == kOTNoDataErr && !(res = fAsyncError)) {
 			signal = GUSIContext::Yield(true);
 			MopupEvents();
