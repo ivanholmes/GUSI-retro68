@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.14  2000/03/06 06:24:34  neeri
+% Fix plausibility tests for A5
+%
 % Revision 1.13  1999/09/26 03:56:44  neeri
 % Sanity check for A5
 %
@@ -59,7 +62,18 @@ hook.
 
 #include "GUSIFileSpec.h"
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSIConfiguration]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
+
 <<Definition of [[GUSISetupConfig]] hook>>
 <<Inline member functions for class [[GUSIConfiguration]]>>
 #endif /* GUSI_SOURCE */
@@ -363,6 +377,7 @@ determined:
 Ptr dot = PLstrrchr(name->name, '.');
 if (dot && (name->name[0] - (dot-Ptr(name->name))) <= 4) {
 	char searchsuffix[5];
+	memset(searchsuffix, 0, 5);
 	strncpy(searchsuffix, dot+1, name->name[0] - (dot-Ptr(name->name)));
 	
 	for (int i = 0; i<fNumSuffices; i++)
