@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.11  1999/06/08 04:31:29  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.10  1999/05/30 03:09:28  neeri
 % Added support for MPW compilers
 %
@@ -80,10 +83,6 @@ first by all GUSI source files.
 
 #include <errno.h>
 #include <sys/cdefs.h>
-
-#include <memory>
-#include <utility>
-#include <algorithm>
 
 #include <ConditionalMacros.h>
 
@@ -166,6 +165,7 @@ void * GUSIGetA1()  ONEWORDINLINE(0x2009);
 SC seems to have an issue with mutable fields. 
 <<Definition of compiler features>>=
 #if defined(__SC__)
+#define mutable
 #define GUSI_MUTABLE(class, field) const_cast<class *>(this)->field
 #else
 #define GUSI_MUTABLE(class, field) field
