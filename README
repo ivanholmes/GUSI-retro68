@@ -104,6 +104,16 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.9		22Jul01
+
+ - Fixed st_blksize for files on HFS+ volumes, made st_blksize be expressed in 
+ 	terms of st_blksize, not as 512 byte blocks [Marcel Riechert, Chris Nandor, 
+	MacPerl Bug #424874].
+ - Errors in MPW calls would still not be propagated correctly in CW 68K code
+ 	[Chris Nandor, MacPerl Bug #436537].
+ - If STDOUT and STDERR were reidrected to the same file, MPW tools would not 
+ 	work correctly [Chris Nandor, MacPerl Bug #436506].
+
 Version 2.1.8		02Jul01
 
  - truncate() was broken [Chris Nandor, MacPerl Bug #436893].
