@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.9  2000/05/23 07:24:58  neeri
+% Improve formatting
+%
 % Revision 1.8  2000/03/15 07:22:07  neeri
 % Enforce alignment choices
 %
@@ -98,6 +101,7 @@ public:
 	
 #if !TYPE_LONGLONG
 	GUSITime(int32_t  val, Format format);
+	GUSITime(uint32_t val, Format format);
 #endif
 	GUSITime(int64_t val, Format format=nsecs) 	{ Construct(val, format); }
 	GUSITime(const timeval & tv);
@@ -115,8 +119,8 @@ public:
 	operator timespec();
 	operator tm();
 	
-	GUSITime GMTime();
-	GUSITime LocalTime();
+	GUSITime GM2LocalTime();
+	GUSITime Local2GMTime();
 	
 	GUSITime & operator +=(const GUSITime & other) 
 		{ fTime = S64Add(fTime, other.fTime); return *this; }
@@ -198,6 +202,11 @@ The constructors need various multiplicators.
 GUSITime::GUSITime(int32_t val, Format format)
 {
 	Construct(S64Set(val), format);
+}
+
+GUSITime::GUSITime(uint32_t val, Format format)
+{
+	Construct(S64SetU(val), format);
 }
 #endif
 
@@ -402,16 +411,20 @@ timezone & GUSITime::Zone()
 	return sTimeZone;
 }
 
-GUSITime GUSITime::GMTime()
+GUSITime GUSITime::Local2GMTime()
 {
-	GUSITime zone(sTimeZone.tz_minuteswest, seconds);
+	Now();
+	
+	GUSITime zone(static_cast<int32_t>(60*sTimeZone.tz_minuteswest), seconds);
 	
 	return *this - zone;
 }
 
-GUSITime GUSITime::LocalTime()
+GUSITime GUSITime::GM2LocalTime()
 {
-	GUSITime zone(sTimeZone.tz_minuteswest, seconds);
+	Now();
+	
+	GUSITime zone(static_cast<int32_t>(60*sTimeZone.tz_minuteswest), seconds);
 	
 	return *this+zone;
 }
