@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.13  2000/10/16 03:59:36  neeri
+% Make FSSpec a member of GUSIFileSpec instead of a base class
+%
 % Revision 1.12  2000/06/12 04:20:58  neeri
 % Introduce GUSI_*printf
 %
@@ -157,8 +160,12 @@ OSErr GUSIFSpResolve(FSSpec * spec);
 
 /* Touch folder containing the object */
 OSErr GUSIFSpTouchFolder(const FSSpec * spec);
+
+/* Get catalog information */
+OSErr GUSIFSpGetCatInfo(const FSSpec * spec, CInfoPBRec * info);
 @ %def GUSIFRefNum2FSp GUSIWD2FSp GUSIPath2FSp GUSISpecial2FSp GUSIFSp2FullPath GUSIFSp2RelPath 
-@ %def GUSIFSp2DirRelPath GUSIFSp2Encoding GUSIFSpUp GUSIFSpDown GUSIFSpIndex GUSIFSpResolve GUSIFSpTouchFolder
+@ %def GUSIFSp2DirRelPath GUSIFSp2Encoding GUSIFSpUp GUSIFSpDown GUSIFSpIndex GUSIFSpResolve
+@ %def GUSIFSpTouchFolder GUSIFSpGetCatInfo
 
 \section{Definition of [[GUSICatInfo]]}
 
@@ -554,7 +561,7 @@ GUSIIOPBWrapper<GUSICatInfo>	fInfo;
 bool							fValidInfo;
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec::GUSIFileSpec(const GUSIFileSpec & spec)
-	: fValidInfo(false), fSpec(spec.fSpec), fError(noErr)
+	: fValidInfo(false), fSpec(spec.fSpec), fError(spec.fError)
 {
 }
 @
@@ -1499,5 +1506,26 @@ char * GUSIFSp2Encoding(const FSSpec * desc)
 	GUSIFileSpec spec(*desc, true);
 	
 	return spec.EncodedPath();
+}
+@
+
+
+<<C API functions for [[GUSIFileSpec]]>>=
+OSErr GUSIFSpTouchFolder(const FSSpec * desc)
+{
+	GUSIFileSpec spec(*desc);
+	
+	return spec.TouchFolder();
+}
+
+OSErr GUSIFSpGetCatInfo(const FSSpec * desc, CInfoPBRec * info)
+{
+	GUSIFileSpec 		spec(*desc);
+	const GUSICatInfo *	gci = spec.CatInfo();
+	
+	if (gci)
+		*info = gci->Info();
+		
+	return spec.Error();
 }
 @
