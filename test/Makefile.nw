@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.17 1999/07/19 06:25:14 neeri Exp $
+% $Id: Makefile.nw,v 1.18 1999/08/02 07:03:54 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.18  1999/08/02 07:03:54  neeri
+% Getting ready for 2.0b6
+%
 % Revision 1.17  1999/07/19 06:25:14  neeri
 % Getting ready for 2.0b4
 %
@@ -420,11 +423,11 @@ LibFiles68K	=	\
 	"{{MW68KLibraries}}MSL C.68K MPW(NL_4i_8d).Lib"	\
 	"{{MW68KLibraries}}MSL C++.68K (4i_8d).Lib"		\
 	"{{MW68KLibraries}}MathLib68K (4i_8d).Lib"		\
-	"{{MW68KLibraries}}ToolLibs.o"					\
-	"{{MW68KLibraries}}PLStringFuncs.glue.lib"		\
-	"{{MW68KLibraries}}OpenTransportApp.o"			\
-	"{{MW68KLibraries}}OpenTransport.o"				\
-	"{{MW68KLibraries}}OpenTptInet.o"
+	"{{Libraries}}ToolLibs.o"						\
+	"{{Libraries}}IntEnv.o"							\
+	"{{Libraries}}OpenTransportApp.o"				\
+	"{{Libraries}}OpenTransport.o"					\
+	"{{Libraries}}OpenTptInet.o"
 DCon68K = "::DCon:Libraries:DConCW68K (4i_8d).lib"
 			
 LibFilesPPC	=	\
@@ -435,12 +438,12 @@ LibFilesPPC	=	\
 	"{{MWPPCLibraries}}MSL C++.PPC (NL).Lib"		\
 	"{{SharedLibraries}}MathLib"					\
 	"{{SharedLibraries}}ThreadsLib"					\
-	"{{MWPPCLibraries}}PPCToolLibs.o"				\
+	"{{PPCLibraries}}PPCToolLibs.o"					\
 	"{{MWPPCLibraries}}PLStringFuncsPPC.lib"		\
 	"{{SharedLibraries}}OpenTransportLib"			\
 	"{{SharedLibraries}}OpenTptInternetLib"			\
-	"{{MWPPCLibraries}}OpenTransportAppPPC.o"		\
-	"{{MWPPCLibraries}}OpenTptInetPPC.o"
+	"{{PPCLibraries}}OpenTransportAppPPC.o"			\
+	"{{PPCLibraries}}OpenTptInetPPC.o"
 DConPPC = "::DCon:Libraries:DConCWPPC.lib"
 
 LibFilesSC	=	\

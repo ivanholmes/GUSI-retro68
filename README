@@ -29,7 +29,11 @@ STLport, available at http://www.stlport.org/download.shtml, to work perfectly
 for my purposes. To install it, put it anywhere on your disk and run 
 STLport_Install.MPW.
 
-COPYING
+GUSI USER LICENSE
+
+My primary objective in distributing GUSI is to have it used as widely as 
+possible, while protecting my moral rights of authorship and limiting my 
+exposure to liability.
 
 Copyright © 1992-1999 Matthias Neeracher
 
@@ -43,6 +47,15 @@ restrictions:
   claim or by omission.
 - Altered versions must be plainly marked as such, and must not be misrepresented
   as being the original software.
+
+While I am giving C<GUSI> away for free, that does not mean that I don't like 
+getting appreciation for it. If you want to do something for me beyond your
+obligations outlined above, you can
+
+- Acknowledge the use of C<GUSI> in the about box of your application and/or
+  your documentation.
+- Send me a CD as described in 
+  http://www.iis.ee.ethz.ch/~neeri/macintosh/donations.html
 
 BUGS, QUESTIONS, SUGGESTIONS
 
@@ -75,6 +88,12 @@ Cupertino, CA 95014
 
 RELEASE NOTES
 
+Version 2.0b7	04Aug99
+
+ - Adapted to CodeWarrior Pro 5.
+ - Updated documentation.
+ - Tried to clarify license and added pointer to donations page.
+ 
 Version 2.0b6	01Aug99 (Happy 708th birthday, Switzerland!)
 
  - Philippe Lang convinced me to support the SO_ERROR socket option, and while
