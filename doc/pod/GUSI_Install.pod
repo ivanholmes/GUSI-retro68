@@ -9,9 +9,11 @@ installation and configuration problems.
 =head2 Installing GUSI
 
 To install C<GUSI>, simply unpack the distribution archive and put the C<GUSI> 
-folder somewhere on your disk. 
+folder somewhere on your disk. If you intend to use C<GUSI> with the C<MPW> shell
+and/or the C<SC/SCpp> or C<MrC/MrCpp> compilers, run the GUSI_Install.MPW
+script from C<MPW>.
 
-To use C<GUSI> in a B<Metrowerks CodeWarrior Project>
+To use C<GUSI> in a Metrowerks C<CodeWarrior> project
 
 =over 4
 
@@ -47,7 +49,7 @@ the B<link order>.
 
 =back
 
-To use C<GUSI> with the Metrowerks compilers for B<MPW>
+To use C<GUSI> with the Metrowerks compilers for C<MPW>
 
 =over 4
 
@@ -55,10 +57,30 @@ To use C<GUSI> with the Metrowerks compilers for B<MPW>
 
 Add the F<include> folder to the commandline with 
 
-	MWCxxx ... -i- -i Xxx:Yyy:GUSI:include:
+	MWCxxx ... -i- -i "{GUSI}include:"
 	
 The C<-i-> option should occur B<after> other includes but B<before> other 
 standard include directories listed on the command line.
+
+=item *
+
+Add the appropriate C<GUSI> libraries to the link.
+
+=back
+
+To use C<GUSI> with the standard C<MPW> compilers (C<SC/SCpp> and C<MrC/MrCpp>
+
+=over 4
+
+=item *
+
+Add the F<include> folder to the commandline with 
+
+	(SCxx|MrCxx) ... -includes unix -i "{GUSI}include:"
+	
+These options should occur B<before> other standard include directories listed 
+on the command line. The C<-includes unix> option tells your compiler that headers
+in subdirectories will be named by UNIX path name rules.
 
 =item *
 
@@ -150,6 +172,29 @@ Getting the modification time of a file.
 =head2 GUSI Libraries
 
 At link time, you will have to link with the appropriate C<GUSI> libraries. 
+All of the libraries contain a suffix to identify the compilers for which they
+are suitable:
+
+=over 4
+
+=item F<XXX.68K.Lib>
+
+Libraries suitable for the Metrowerks 68K C/C++ compilers.
+
+=item F<XXX.PPC.Lib>
+
+Libraries suitable for the Metrowerks PPC C/C++ compilers.
+
+=item F<XXX.SC.Lib>
+
+Libraries suitable for the MPW SC/SCpp compilers.
+
+=item F<XXX.MrC.Lib>
+
+Libraries suitable for the MPW MrC/MrCpp compilers.
+
+=back
+
 Typically, you should link with three component libraries, in this order:
 
 =over 4
@@ -160,15 +205,11 @@ A library specifying the output console, such as:
 
 =over 4
 
-=item F<GUSIMPW.68K>
-
-=item F<GUSIMPW.PPC>
+=item F<GUSI_MPW.XXX.Lib>
 
 For MPW tools.
 
-=item F<GUSISIOUX.68K>
-
-=item F<GUSISIOUX.PPC>
+=item F<GUSI_SIOUX.XXX.Lib>
 
 For programs writing to the SIOUX console.
 
@@ -180,26 +221,29 @@ A library specifying the high level stdio library, such as:
 
 =over 4
 
-=item F<GUSI_MSL.68K>
-
-=item F<GUSI_MSL.PPC>
+=item F<GUSI_MSL.XXX.Lib>
 
 For programs using the Metrowerks Standard Library stdio.
 
-=item F<GUSI_Sfio.68K>
+=item F<GUSI_Stdio.SC.Lib>
 
-=item F<GUSI_Sfio.PPC>
+For programs using the MPW stdio. This option is currently only available for 
+C<SC/SCpp>, for C<MrC/MrCpp>, you have to use C<sfio> for C<stdio> support.
+
+=item F<GUSI_Sfio.XXX.Lib>
 
 For programs using the C<sfio> library. C<sfio> is a new I/O library developed by 
 C<AT&T> with a source compatibility option with C<stdio>. As it covers only the 
-C<stdio> part of the ANSI library, you will also have to link with the Metrowerks
-Standard Library.
+C<stdio> part of the ANSI library, you will also have to link with standard library
+for your compiler. Make sure to specify C<sfio> first in your link order, though.
 
 =back
 
 =item * 
 
-The C<GUSI> library itself, i.e. F<GUSI_Core.68K>, F<GUSI_Core.PPC>.
+The C<GUSI> library itself, i.e.:
+
+=item F<GUSI_Core.XXX.Lib>
 
 =back
 
@@ -207,6 +251,77 @@ These libraries should appear B<in this order, before any other libraries>. This
 may sometimes not be practicable, especially for 68K MPW tools. For this case, it
 is possible to substitute F<GUSI_Forward.68K> in the place of F<GUSI_Core.68K> and
 use F<GUSI_Core.68K> later in the link order (usually last).
+
+In addition, you will need to link with a considerable list of standard compiler 
+libraries. Since C<GUSI> is written in C++, you will also need C++ support 
+libraries. As an example, the Open Transport MPW test tools are linked with
+the following libraries:
+
+=over 4
+
+=item Metrowerks 68K
+
+	"{MW68KLibraries}MSL MPWRuntime.68K.Lib"
+	"{MW68KLibraries}MSL Runtime68K.Lib"
+	"{MW68KLibraries}MacOS.Lib"
+	"{MW68KLibraries}MSL C.68K MPW(NL_4i_8d).Lib"
+	"{MW68KLibraries}MSL C++.68K (4i_8d).Lib"
+	"{MW68KLibraries}MathLib68K (4i_8d).Lib"
+	"{MW68KLibraries}ToolLibs.o"
+	"{MW68KLibraries}PLStringFuncs.glue.lib"
+	"{MW68KLibraries}OpenTransportApp.o"
+	"{MW68KLibraries}OpenTransport.o"	
+	"{MW68KLibraries}OpenTptInet.o"
+
+=item Metrowerks PPC
+			
+	"{MWPPCLibraries}MSL MPWCRuntime.Lib"
+	"{MWPPCLibraries}MSL RuntimePPC.Lib"
+	"{SharedLibraries}InterfaceLib"
+	"{MWPPCLibraries}MSL C.PPC MPW(NL).Lib"
+	"{MWPPCLibraries}MSL C++.PPC (NL).Lib"
+	"{SharedLibraries}MathLib"
+	"{SharedLibraries}ThreadsLib"
+	"{MWPPCLibraries}PPCToolLibs.o"
+	"{MWPPCLibraries}PLStringFuncsPPC.lib"
+	"{SharedLibraries}OpenTransportLib"
+	"{SharedLibraries}OpenTptInternetLib"
+	"{MWPPCLibraries}OpenTransportAppPPC.o"
+	"{MWPPCLibraries}OpenTptInetPPC.o"
+
+=item SC
+
+	"{CLibraries}CPlusLib.o"
+	"{CLibraries}StdCLib.o"
+	"{Libraries}MacRuntime.o"
+	"{Libraries}Interface.o"
+	"{Libraries}IntEnv.o"
+	"{Libraries}MathLib.o"
+	"{Libraries}ToolLibs.o"
+	"{CLibraries}IOStreams.far.o"
+	"{Libraries}OpenTransport.o"
+	"{Libraries}OpenTransportApp.o"
+	"{Libraries}OpenTptInet.o"
+
+=item MrC
+
+	"$(SFIO)lib:Sfio.MrC.Lib"
+	"{PPCLibraries}MrCPlusLib.o"
+	"{PPCLibraries}PPCStdCLib.o"
+	"{PPCLibraries}StdCRuntime.o"
+	"{PPCLibraries}PPCCRuntime.o"
+	"{PPCLibraries}PowerMathLib"
+	"{PPCLibraries}PPCToolLibs.o"
+	"{SharedLibraries}InterfaceLib"
+	"{SharedLibraries}ThreadsLib"
+	"{PPCLibraries}MrCIOStreams.o"
+	"{SharedLibraries}StdCLib"
+	"{SharedLibraries}OpenTransportLib"
+	"{SharedLibraries}OpenTptInternetLib"
+	"{PPCLibraries}OpenTransportAppPPC.o"
+	"{PPCLibraries}OpenTptInetPPC.o"
+
+=back
 
 =head2 Configuration
 
@@ -231,7 +346,10 @@ configuration resource (See L<GUSI_Advanced/Resources>).
 =back
 
 These hooks can conveniently be created and edited via the F<GUSIConfig> 
-application.
+application. F<GUSIConfig> saves a C++ file which you should then compile 
+and link to your application. If you want to write a configuration file
+manually, work from the templates in F<:test:GUSIConfig_MTInet.cp> and
+F<:test:GUSIConfig_OTInet.cp>.
 
 =head2 Initializing the Macintosh Toolbox
 

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.4  1999/05/30 03:06:55  neeri
+% MPW compiler compatibility, recursive mutex locks
+%
 % Revision 1.3  1999/03/17 09:05:12  neeri
 % Added GUSITimer, expanded docs
 %
@@ -49,7 +52,7 @@ __BEGIN_DECLS
 <<Pthreads function declarations>>
 __END_DECLS
 
-#endif _PTHREAD_H_
+#endif /* _PTHREAD_H_ */
 @
 
 <<sched.h>>=
@@ -64,7 +67,7 @@ __BEGIN_DECLS
 <<Sched function declarations>>
 __END_DECLS
 
-#endif _SCHED_H_
+#endif /* _SCHED_H_ */
 @
 
 <<GUSIPThread.h>>=
@@ -79,7 +82,7 @@ __BEGIN_DECLS
 <<Pthreads data types>>
 __END_DECLS
 
-#endif _GUSIPThread_
+#endif /* _GUSIPThread_ */
 @
 
 <<GUSIPThread.cp>>=

@@ -2,6 +2,7 @@ README						Basic information
 MANIFEST					This file
 Makefile.mk					Top level make file
 MacDistr					Distribution tool
+GUSI_Install.MPW			Installation script
 GUSIConfig/GUSIConfig		Configuration tool
 doc/GUSI.pdf				Documentation in PDF form
 doc/pod/GUSI.pod				... and in the original pod form.
@@ -42,6 +43,7 @@ include/GUSIPOSIX.h
 include/GUSIPThread.h
 include/GUSIPipe.h
 include/GUSIPPC.h
+include/GUSISignal.h
 include/GUSISIOUX.h
 include/GUSISocket.h
 include/GUSISocketMixins.h
@@ -93,6 +95,8 @@ lib/GUSI_MSL.68K.Lib			GUSI support for Metrowerks standard library
 lib/GUSI_MSL.PPC.Lib
 lib/GUSI_Sfio.68K.Lib			GUSI support for Sfio library
 lib/GUSI_Sfio.PPC.Lib
+lib/GUSI_Sfio.SC.Lib
+lib/GUSI_Sfio.MrC.Lib
 lib/GUSI_Stdio.SC.Lib			GUSI support for MPW Stdio library
 lib/GUSI_SIOUX.68K.Lib			GUSI support for SIOUX console library
 lib/GUSI_SIOUX.PPC.Lib
@@ -133,6 +137,7 @@ src/GUSIPOSIX.nw
 src/GUSIPThread.nw
 src/GUSIPipe.nw
 src/GUSISfio.nw
+src/GUSISignal.nw
 src/GUSISIOUX.nw
 src/GUSISocket.nw
 src/GUSISocketMixins.nw
@@ -171,6 +176,7 @@ src/tangled/GUSIPOSIX.cp
 src/tangled/GUSIPThread.cp
 src/tangled/GUSIPipe.cp
 src/tangled/GUSISfio.cp
+src/tangled/GUSISignal.cp
 src/tangled/GUSISIOUX.cp
 src/tangled/GUSISocket.cp
 src/tangled/GUSISocketMixins.cp

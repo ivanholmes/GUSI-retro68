@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.2  1999/05/30 03:09:31  neeri
+% Added support for MPW compilers
+%
 % Revision 1.1  1999/03/17 09:05:10  neeri
 % Added GUSITimer, expanded docs
 %
@@ -21,8 +24,7 @@
 #ifdef GUSI_INTERNAL
 #include "GUSINetDB.h"
 #include "GUSIContext.h"
-
-#include <OpenTransport.h>
+#include "GUSIOpenTransport.h"
 
 <<Name dropping for file GUSIOTNetDB>>
 
@@ -37,11 +39,11 @@
 #include "GUSIInternal.h"
 #include "GUSIOTNetDB.h"
 #include "GUSIOTInet.h"
-#include "GUSIContext.h"
 
 #include <sys/socket.h>
 #include <string.h>
 #include <stdlib.h>
+#include <stdio.h>
 
 #undef AF_INET
 #undef IP_OPTIONS

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.13  1999/05/30 03:09:29  neeri
+% Added support for MPW compilers
+%
 % Revision 1.12  1999/03/17 09:05:05  neeri
 % Added GUSITimer, expanded docs
 %
@@ -223,7 +226,7 @@ void 	FreeBuffer(void * buffer, size_t len);
 
 Before the nonpreemptive partner changes any of the buffer's data structures,
 the [[GUSIRingBuffer]]Êmember functions call [[Lock()]], and after the change is
-complete, they call [[Unlock()]]. An interrupt level piece of code before 
+complete, they call [[Release()]]. An interrupt level piece of code before 
 changing any data structures has to determine whether the buffer is locked by
 calling [[Locked()]]. If the buffer is locked or otherwise in an unsuitable state,
 the code can specify a procedure to be called during the next [[Release()]] by 

@@ -12,7 +12,17 @@ of the Single Unix Specification library routines:
 
 REQUIREMENTS
 
-To use GUSI with Metrowerks CodeWarrior, you need CW Pro 4 or later.
+To use GUSI with Metrowerks CodeWarrior, you need one of the following compilers:
+
+ - Metrowerks CodeWarrior Pro 4 or later.
+ - SC/SCpp 8.8.4d1c1 or later.
+ - MrC/MrCpp 4.1.0a6c1 or later.
+
+INSTALLATION
+
+If you're using GUSI in combination with the MPW shell and/or the MPW compilers,
+please run GUSI_Install.MPW. For more details, please consider reading the 
+documentation in the doc folder.
 
 COPYING
 
@@ -54,11 +64,20 @@ subscribe
 
 Mail is now processed by a daemon, so please follow the above format.
 
-Matthias Neeracher					Home: 	(408) 253 13 97
+Matthias Neeracher <neeri@iis.ee.ethz.ch>				
 20875 Valley Green Dr. #50			
-Cupertino, CA 95014					Email:	<neeri@iis.ee.ethz.ch>	
+Cupertino, CA 95014
 
 RELEASE NOTES
+
+Version 2.0b3  30Jun99
+
+ - Added support for Standard C and UNIX 98 style signal handling.
+ - Added support for using sfio with SC and MrC.
+ - Improved performance of file I/O.
+ - Tried to improve documentation for SC and MrC [Rick Waits].
+ - Added GUSI_Install.MPW installation script.
+ - Eradicated dependences on STL from GUSI headers.
 
 Version 2.0b2  07Jun99
 
@@ -73,7 +92,6 @@ Version 2.0b2  07Jun99
  - Allow recursive locks for mutexes.
  - Added a CodeWarrior project files to simplify rebuilds.
  - Some more work on PPC sockets.
- 
  
 Version 2.0b1	14Apr99
 

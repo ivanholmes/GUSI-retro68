@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.9  1999/05/29 06:26:43  neeri
+% Fixed header guards
+%
 % Revision 1.8  1999/04/29 05:33:19  neeri
 % Fix fcntl prototype
 %
@@ -76,6 +79,7 @@ __END_DECLS
 
 #include <stdlib.h>
 #include <errno.h>
+#include <algorithm>
 
 #include <Devices.h>
 

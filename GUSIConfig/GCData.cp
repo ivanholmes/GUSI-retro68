@@ -4,6 +4,9 @@
 	Contains:	Configuration data.
 
 	$Log: GCData.cp,v $
+	Revision 1.2  1999/06/24 06:39:33  neeri
+	Added SIGINT flag
+	
 	Revision 1.1  1999/04/10 03:52:46  neeri
 	Initial Version
 	
@@ -118,7 +121,7 @@ retryComment:
 			inComment = false;
 		}
 		if (strstr(line, "sSuffices[]")) {
-			inSuffices = true;
+			gGCHasConfig = inSuffices = true;
 			continue;
 		}
 		if (inSuffices) {

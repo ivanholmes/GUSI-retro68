@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.6  1999/05/29 06:26:42  neeri
+% Fixed header guards
+%
 % Revision 1.5  1999/04/29 05:00:48  neeri
 % Fix bug with bizarre uses of dup2
 %
@@ -61,6 +64,7 @@ descriptors and their [[GUSISockets]].
 #include <errno.h>
 #include <fcntl.h>
 #include <utility>
+#include <memory>
 
 GUSI_USING_STD_NAMESPACE
 
@@ -92,6 +96,8 @@ public:
 	
 	iterator & 			begin();
 	iterator & 			end();
+	
+	~GUSIDescriptorTable();
 private:
 	<<Privatissima of [[GUSIDescriptorTable]]>>
 };
@@ -101,11 +107,8 @@ private:
 
 To make sure that the instance gets destructed if it ever gets constructed, we 
 keep it in a static [[auto_ptr]]. Am I eleet or what?
-<<Privatissima of [[GUSIDescriptorTable]]>>=
-static auto_ptr<GUSIDescriptorTable>	sInstance;
-friend class auto_ptr<GUSIDescriptorTable>;
 <<Member functions for class [[GUSIDescriptorTable]]>>=
-auto_ptr<GUSIDescriptorTable>	GUSIDescriptorTable::sInstance;
+static auto_ptr<GUSIDescriptorTable>	sGUSIDescriptorTable;
 @
 
 On creation, a [[GUSIDescriptorTable]] clears all descriptors.
@@ -138,11 +141,11 @@ void GUSISetupConsoleStdio();
 
 GUSIDescriptorTable * GUSIDescriptorTable::Instance()
 {
-	if (!sInstance.get()) {
-		sInstance = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable());
+	if (!sGUSIDescriptorTable.get()) {
+		sGUSIDescriptorTable = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable());
 		GUSISetupConsole();
 	}
-	return sInstance.get();
+	return sGUSIDescriptorTable.get();
 }
 @
 
@@ -191,8 +194,6 @@ Destructing a [[GUSIDescriptorTable]] may be a bit problematic, as this
 may have effects reaching up into the stdio layer. We therefore factor 
 out the stdio aspects into the procedures [[StdioClose]] and [[StdioFlush]]
 which we then can redefine in other, stdio library specific, libraries.
-<<Privatissima of [[GUSIDescriptorTable]]>>=
-~GUSIDescriptorTable();
 <<Hooks for ANSI library interfaces>>=
 extern "C" {
 void GUSIStdioClose();	
