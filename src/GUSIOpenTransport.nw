@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.9  1999/09/09 07:20:29  neeri
+% Fix numerous bugs, add support for interface ioctls
+%
 % Revision 1.8  1999/09/03 06:31:36  neeri
 % Needed more mopups
 %
@@ -80,6 +83,7 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 #include "GUSIInternal.h"
 #include "GUSIOpenTransport.h"
 #include "GUSIDiag.h"
+#include "GUSITimer.h"
 
 #include <stdlib.h>
 #include <errno.h>
@@ -398,7 +402,7 @@ void GUSIOTSocket::MopupEvents()
 		
 		delete udErr;
 	}
-	if (fCurEvent & T_DISCONNECT) {
+	if (fCurEvent & (T_DISCONNECT | T_ORDREL)) {
 		fReadShutdown = true;
 	}
 }
@@ -409,9 +413,12 @@ provider.
 <<Privatissima of [[GUSIOTSocket]]>>=
 GUSIOTStrategy *	fStrategy;
 EndpointRef			fEndpoint;
+linger				fLinger;
 <<Initialize fields of [[GUSIOTSocket]]>>=
-fStrategy	= strategy;
-fEndpoint	= nil;
+fStrategy		= strategy;
+fEndpoint		= nil;
+fLinger.l_onoff = false;
+fLinger.l_linger= 0;
 <<Member functions for class [[GUSIOTSocket]]>>=
 GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 {
@@ -434,17 +441,45 @@ GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 }
 @
 
-The destructor tears down the connection as gracefully as possible.
+The destructor tears down the connection as gracefully as possible. It also respects
+the linger settings.
 <<Privatissima of [[GUSIOTSocket]]>>=
+virtual void close();
 virtual ~GUSIOTSocket();
 <<Member functions for class [[GUSIOTSocket]]>>=
-GUSIOTSocket::~GUSIOTSocket()
-{
-	shutdown(2);
+void GUSIOTSocket::close()
+{	
+	if (OTGetEndpointState(fEndpoint) != T_IDLE) {
+		<<Disconnect the [[GUSIOTSocket]], dammit>>
+	}
+	
+	Unbind();
 	OTCloseProvider(fEndpoint);
 	
+	GUSISocket::close();
+}
+
+GUSIOTSocket::~GUSIOTSocket()
+{
 	delete fSockName;
 }
+@
+
+Under desperate circumstances, we are prepared to employ quite a bit of 
+violence to disconnect the socket.
+<<Disconnect the [[GUSIOTSocket]], dammit>>=
+fCompletion &= ~(CompleteMask(T_DISCONNECTCOMPLETE));
+GUSIOTTCall * call = new (fEndpoint, 0) GUSIOTTCall;
+SetAsyncMacError(OTSndDisconnect(fEndpoint, call));
+delete call;
+AddContext();
+MopupEvents();
+while (!fAsyncError && !(fCompletion & CompleteMask(T_DISCONNECTCOMPLETE))) {
+	GUSIContext::Yield(true);
+	MopupEvents();
+}
+RemoveContext();
+fAsyncError = 0;
 @
 
 [[Clone]] creates another socket of the same class.
@@ -642,8 +677,9 @@ int GUSIOTSocket::getsockopt(int level, int optname, void *optval, socklen_t * o
 			len = 4;
 			break;
 		case SO_LINGER:
-			len = sizeof(struct linger);
-			break;
+			memcpy(optval, &fLinger, sizeof(struct linger));
+			
+			return 0;
 		default:
 			goto notSupported;
 		}
@@ -720,7 +756,7 @@ int GUSIOTSocket::setsockopt(int level, int optname, void *optval, socklen_t)
 			len = 4;
 			break;
 		case SO_LINGER:
-			len = sizeof(struct linger);
+			memcpy(&fLinger, optval, sizeof(struct linger));
 			break;
 		default:
 			goto notSupported;
@@ -784,8 +820,32 @@ GUSIOTSocket * GUSIOTStreamSocket::Clone()
 @
 
 <<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual void close();
 ~GUSIOTStreamSocket();
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
+void GUSIOTStreamSocket::close()
+{
+	OTSndOrderlyDisconnect(fEndpoint);	
+
+	GUSITimer	lingerer;
+	
+	if (fLinger.l_onoff) 
+		lingerer.Sleep(fLinger.l_linger*1000+1);
+		
+	AddContext();
+	MopupEvents();
+	while (OTGetEndpointState(fEndpoint) > T_IDLE)
+		if (fLinger.l_onoff && !lingerer.Primed())	// Linger timer ran out
+			break;
+		else if (GUSIContext::Yield(true))
+			break;
+		else
+			MopupEvents();
+	RemoveContext();
+	
+	GUSIOTSocket::close();
+}
+
 GUSIOTStreamSocket::~GUSIOTStreamSocket()
 {
 	delete fPeerName;
@@ -803,6 +863,10 @@ void GUSIOTStreamSocket::MopupEvents()
 	if (fCurEvent & T_CONNECT) {
 		GUSI_MESSAGE(("Connect\n"));
 		OTRcvConnect(fEndpoint, fPeerName);
+	}
+	if (fCurEvent & T_ORDREL) {
+		OTRcvOrderlyDisconnect(fEndpoint);
+		GUSI_MESSAGE(("Orderly Disconnect\n"));
 	}
 	if (fCurEvent & T_DISCONNECT) {
 		GUSIOTTDiscon *	discon = new (fEndpoint) GUSIOTTDiscon;
@@ -1155,6 +1219,23 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 			res = true;
 	return res;
 }	
+@
+
+
+[[shutdown()]] for stream sockets has to send an orderly disconnect.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual int shutdown(int how);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+int GUSIOTStreamSocket::shutdown(int how)
+{
+	switch (how) {
+	case SHUT_WR:
+	case SHUT_RDWR:
+		OTSndOrderlyDisconnect(fEndpoint);
+	}
+	
+	return GUSIOTSocket::shutdown(how);
+}
 @
 
 \section{Implementation of [[GUSIOTDatagramSocket]]}
