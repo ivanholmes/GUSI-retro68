@@ -4,12 +4,13 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIPOSIX.nw,v $
+% $Log: GUSISignal.nw,v $
+% Revision 1.1  1999/06/30 07:42:07  neeri
+% Getting ready to release 2.0b3
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Signal support}
+\chapter{Signal support}
 
 We support signals in the half assed way characteristic for GUSI's approach to 
 asynchronous issues: Delivery is very much synchronous, basically within [[Yield]]
@@ -49,7 +50,7 @@ GUSI_USING_STD_NAMESPACE
 <<POSIX functions for signal handling>>
 @
 
-\subsection{Definition of the signal handling engine}
+\section{Definition of the signal handling engine}
 
 A [[GUSISigProcess]] contains the per-process signal state. [[GetAction]] and [[SetAction]] manipulate the
 action associated with a signal, [[Pending]] returns the set of pending signals, [[Post]] marks a signal 
@@ -77,7 +78,7 @@ protected:
 @ %def GUSISigProcess
 
 A [[GUSISigContext]] contains the per-thread signal state, primarily blocking info. To support 
-pthread_kill, we have out own set of pending signals. [[GetBlocked]] and [[SetBlocked]] manipulate
+[[pthread_kill]], we have out own set of pending signals. [[GetBlocked]] and [[SetBlocked]] manipulate
 the set of blocking signals, [[Pending]] returns the set of pending signals, [[Post]] marks a 
 signal as pending (but possibly blocked), and [[Raise]] executes all eligible signals.
 <<Definition of class [[GUSISigContext]]>>=
@@ -118,7 +119,7 @@ protected:
 };
 @ %def GUSISigFactory
 
-\subsection{Implementation of the signal handling engine}
+\section{Implementation of the signal handling engine}
 
 The [[GUSISigFactory]] is a straighforward overridable singleton.
 <<Member functions for class [[GUSISigFactory]]>>=
@@ -407,7 +408,7 @@ bool GUSISigProcess::DefaultAction(int sig, const struct sigaction &)
 }
 @
 
-\subsection{Definition of the signal handling POSIX functions}
+\section{Definition of the signal handling POSIX functions}
 
 A considerable number of POSIX functions is concerned with signal handling. Many of them 
 can profit from range checking on signal numbers.
@@ -688,4 +689,3 @@ useconds_t ualarm(useconds_t delay, useconds_t interval)
 }
 @ %def ualarm
 
-\end{document}

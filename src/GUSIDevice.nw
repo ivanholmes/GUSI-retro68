@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.8  1999/07/19 06:21:02  neeri
+% Add mkdir/rmdir, fix various file manager related bugs
+%
 % Revision 1.7  1999/05/29 06:26:42  neeri
 % Fixed header guards
 %
@@ -31,9 +34,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Devices}
+\chapter{Devices}
 
 Similar to the creation of sockets, operations on files like opening or
 renaming them need to be dispatched to a variety of special cases (Most of
@@ -88,7 +89,7 @@ GUSI_USING_STD_NAMESPACE
 <<Member functions for class [[GUSIDeviceRegistry]]>>
 @
 
-\subsection{Definition of [[GUSIFileToken]]}
+\section{Definition of [[GUSIFileToken]]}
 
 A [[GUSIFileToken]] consists of a pointer to the name as a C string, of a pointer
 to the [[GUSIDevice]] the token resolves to, and, if the token refers to a
@@ -133,7 +134,7 @@ private:
 };
 @ %def GUSIFileToken
 
-\subsection{Definition of [[GUSIDevice]]}
+\section{Definition of [[GUSIDevice]]}
 
 [[GUSIDevice]] consists of a few maintenance functions and the 
 device operations. The request dispatcher first calls [[Want()]] for
@@ -156,7 +157,7 @@ protected:
 };
 @ %def GUSIDevice
 
-\subsection{Definition of [[GUSIDeviceRegistry]]}
+\section{Definition of [[GUSIDeviceRegistry]]}
 
 The [[GUSIDeviceRegistry]] is a singleton class registering all socket 
 domains.
@@ -202,7 +203,7 @@ iterator &		begin();
 iterator &		end();
 @ %def GUSIDeviceRegistry::iterator
 
-\subsection{Operations on Devices}
+\section{Operations on Devices}
 
 The [[open]] operation creates a new socket for the specified path or file
 specification.
@@ -335,7 +336,7 @@ virtual int faccess(GUSIFileToken & file, unsigned * cmd, void * arg);
 int faccess(const char * path, unsigned * cmd, void * arg);
 @
 
-\subsection{Definition of [[GUSIDirectory]]}
+\section{Definition of [[GUSIDirectory]]}
 
 [[GUSIDirectory]] is a directory handle to iterate over all entries in a 
 directory.
@@ -353,7 +354,7 @@ protected:
 };
 @ %def GUSIDirectory
 
-\subsection{Implementation of [[GUSIFileToken]]}
+\section{Implementation of [[GUSIFileToken]]}
 
 Identifying a name starting with "Dev:" as a file or a device is a dangerous job.
 Currently, there is no possibility to entirely disable device interpretation, so 
@@ -427,7 +428,7 @@ GUSIFileToken::GUSIFileToken(short fRefNum, Request request)
 }
 @
 
-\subsection{Implementation of [[GUSIDevice]]}
+\section{Implementation of [[GUSIDevice]]}
 
 By default, a device wants no files.
 <<Member functions for class [[GUSIDevice]]>>=
@@ -501,7 +502,7 @@ int GUSIDevice::faccess(GUSIFileToken &, unsigned *, void *)
 <<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
 @
 
-\subsection{Implementation of [[GUSIDeviceRegistry]]}
+\section{Implementation of [[GUSIDeviceRegistry]]}
 
 <<Definition of [[GUSISetupDevices]] hook>>=
 extern "C" void GUSISetupDevices();
@@ -733,4 +734,3 @@ inline GUSIDeviceRegistry::iterator & GUSIDeviceRegistry::end()
 	return GUSIDeviceRegistry::iterator();				
 }
 @
-\end{document}

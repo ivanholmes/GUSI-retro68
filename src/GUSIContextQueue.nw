@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContextQueue.nw,v $
+% Revision 1.5  1999/05/30 03:09:29  neeri
+% Added support for MPW compilers
+%
 % Revision 1.4  1999/03/17 09:05:06  neeri
 % Added GUSITimer, expanded docs
 %
@@ -19,9 +22,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Context Queues}
+\chapter{Context Queues}
 
 At all times through its existence, a [[GUSIContext]] will exist in various
 queues: A queue of all contexts, queues of contexts waiting on a socket
@@ -64,7 +65,7 @@ typedef struct GUSIContextQueue GUSIContextQueue;
 <<Implementation of context queues>>
 @
 
-\subsection{Definition of context queues}
+\section{Definition of context queues}
 
 We'd like to avoid having to include \texttt{GUSIContext} here, for reasons that
 should be rather obvious.
@@ -117,7 +118,7 @@ iterator 		begin();
 iterator 		end();
 @ %def GUSIContextQueue::iterator
 
-\subsection{Implementation of context queues}
+\section{Implementation of context queues}
 
 Efficiency of context queues is quite important, so we provide a custom 
 allocator for queue elements.
@@ -365,4 +366,3 @@ inline GUSIContext * GUSIContextQueue::iterator::operator->()
 }
 @
 
-\end{document}

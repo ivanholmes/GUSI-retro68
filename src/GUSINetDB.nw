@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.5  1999/05/30 03:09:30  neeri
+% Added support for MPW compilers
+%
 % Revision 1.4  1999/03/17 09:05:10  neeri
 % Added GUSITimer, expanded docs
 %
@@ -19,9 +22,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Converting Between Names and IP Addresses}
+\chapter{Converting Between Names and IP Addresses}
 
 The [[GUSINetDB]] class coordinates access to the domain name server database.
 
@@ -78,7 +79,7 @@ they reference extra chunks of memory, so we define the wrapper classes
 <<Member functions for class [[GUSIservent]]>>
 @
 
-\subsection{Definition of [[GUSINetDB]]}
+\section{Definition of [[GUSINetDB]]}
 
 <<Definition of class [[GUSINetDB]]>>=
 class GUSINetDB {
@@ -129,7 +130,7 @@ virtual void		setprotoent(int stayopen);
 virtual void		endprotoent();
 @
 
-\subsection{Definition of [[GUSIServiceDB]]}
+\section{Definition of [[GUSIServiceDB]]}
 
 [[GUSIServiceDB]] is a singleton, used as a primitive iterator. The semantics of
 these iterators conform only very superficially to real iterators:
@@ -190,7 +191,7 @@ virtual void	Reset() = 0;
 virtual void	Next()	= 0;
 @
 
-\subsection{Definition of [[GUSIhostent]] and [[GUSIservent]]}
+\section{Definition of [[GUSIhostent]] and [[GUSIservent]]}
 
 A [[GUSIhostent]] may need a lot of data, so we allocate the name data
 dynamically.
@@ -224,7 +225,7 @@ public:
 };
 @ %def GUSIservent
 
-\subsection{Implementation of [[GUSINetDB]]}
+\section{Implementation of [[GUSINetDB]]}
 
 [[GUSINetDB]] is a singleton, but typically implemented by an instance
 of a subclass (stored into [[fInstance]] by that subclass) rather than the
@@ -433,7 +434,7 @@ protoent * GUSINetDB::getprotobynumber(int proto)
 }
 @
 
-\subsection{Implementation of [[GUSIServiceDB]]}
+\section{Implementation of [[GUSIServiceDB]]}
 
 [[GUSIServiceDB]] is a singleton which is always instantiated by an instance
 of a derived class. The derived classes [[GUSIFileServiceDB]] and 
@@ -656,7 +657,7 @@ void GUSIFileServiceDB::Next()
 }
 @
 
-\subsection{Implementation of [[GUSIhostent]] and [[GUSIservent]]}
+\section{Implementation of [[GUSIhostent]] and [[GUSIservent]]}
 
 The wrapper classes are rather simple. Note that a [[GUSIhostent]] never
 shrinks.

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.15  1999/08/05 05:55:35  neeri
+% Updated for CW Pro 5
+%
 % Revision 1.14  1999/08/02 07:02:45  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -49,9 +52,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article} 
-\begin{document}
-\section{Disk files}
+\chapter{Disk files}
 
 A [[GUSIMacFileSocket]]Êimplements the operations on mac files. All instances
 of [[GUSIMacFileSocket]] are created by the [[GUSIMacFileDevice]] singleton, so
@@ -106,7 +107,7 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 <<Member functions for class [[GUSIMacDirectory]]>>
 @
 
-\subsection{Definition of [[GUSIMacFileDevice]]}
+\section{Definition of [[GUSIMacFileDevice]]}
 
 [[GUSIMacFileDevice]] is a singleton subclass of [[GUSIDevice]].
 <<Definition of class [[GUSIMacFileDevice]]>>=
@@ -130,7 +131,7 @@ protected:
 };
 @ %def GUSIMacFileDevice GUSIMacFileDevice::Want GUSIMacFileDevice::open GUSIMacFileDevice::sInstance
 
-\subsection{Definition of [[GUSIMacFileSocket]]}
+\section{Definition of [[GUSIMacFileSocket]]}
 
 <<Definition of class [[GUSIMacFileSocket]]>>=
 class GUSIMacFileSocket : 
@@ -150,7 +151,7 @@ private:
 };
 @ %def GUSIMacFileSocket
 
-\subsection{Definition of [[GUSIMacDirectory]]}
+\section{Definition of [[GUSIMacDirectory]]}
 
 <<Definition of class [[GUSIMacDirectory]]>>=
 class GUSIMacDirectory : public GUSIDirectory {
@@ -163,7 +164,7 @@ private:
 };
 @ %def GUSIMacDirectory
 
-\subsection{Implementation of [[GUSIMacFileDevice]]}
+\section{Implementation of [[GUSIMacFileDevice]]}
 
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 static auto_ptr<GUSIMacFileDevice>	sGUSIMacFileDevice;
@@ -1023,14 +1024,14 @@ int GUSIMacFileDevice::faccess(GUSIFileToken &, unsigned *, void *)
 }
 @
 
-\subsection{Implementation of [[GUSIMacFileSocket]]}
+\section{Implementation of [[GUSIMacFileSocket]]}
 
 The implementation of [[GUSIMacFileSocket]] consists of a synchronous high level
 part which mostly deals with [[GUSIRingBuffers]] and an asynchronous low
 level part. Since file sockets have some different properties than other sockets,
 it is helpful to start with the high level routines.
 
-\subsubsection{High level interface for [[GUSIMacFileSocket]]}
+\subsection{High level interface for [[GUSIMacFileSocket]]}
 
 The constructor has to initialize a rather large number of data fields.
 <<Privatissima of [[GUSIMacFileSocket]]>>=
@@ -1519,7 +1520,7 @@ bool GUSIMacFileSocket::Supports(ConfigOption config)
 @
 
 
-\subsubsection{Interrupt level routines for [[GUSIMacFileSocket]]}
+\subsection{Interrupt level routines for [[GUSIMacFileSocket]]}
 
 <<Prototypes for [[GUSIMacFileSocket]] interrupt level routines>>=
 class GUSIMacFileSocket;
@@ -1731,7 +1732,7 @@ plausibility by comparing the two fields storing the file reference number.
 GUSI_CASSERT_INTERNAL(sock->fFileRef == pb->ioParam.ioRefNum);
 @
 
-\subsection{Implementation of [[GUSIMacDirectory]]}
+\section{Implementation of [[GUSIMacDirectory]]}
 
 <<Privatissima of [[GUSIMacDirectory]]>>=
 GUSIFileSpec	fDir;
@@ -1793,4 +1794,3 @@ void GUSIMacDirectory::rewinddir()
 }
 @
 
-\end{document}

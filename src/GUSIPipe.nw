@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.8  1999/06/28 06:05:00  neeri
+% Support interrupted calls
+%
 % Revision 1.7  1999/05/29 06:26:45  neeri
 % Fixed header guards
 %
@@ -28,9 +31,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{The GUSI Pipe Socket Class}
+\chapter{The GUSI Pipe Socket Class}
 
 Pipes and socket pairs are implemented with the [[GUSIPipeSocket]] class.
 The [[GUSIPipeFactory]] singleton creates pairs of [[GUSIPipeSockets]].
@@ -66,7 +67,7 @@ The [[GUSIPipeFactory]] singleton creates pairs of [[GUSIPipeSockets]].
 <<Member functions for class [[GUSIPipeSocket]]>>
 @
 
-\subsection{Definition of [[GUSIPipeFactory]]}
+\section{Definition of [[GUSIPipeFactory]]}
 
 [[GUSIPipeFactory]] is a singleton subclass of [[GUSISocketFactory]].
 <<Definition of class [[GUSIPipeFactory]]>>=
@@ -81,7 +82,7 @@ private:
 };
 @ %def GUSIPipeFactory GUSIPipeFactory::socketpair GUSIPipeFactory::Instance
 
-\subsection{Implementation of [[GUSIPipeFactory]]}
+\section{Implementation of [[GUSIPipeFactory]]}
 
 <<Member functions for class [[GUSIPipeFactory]]>>=
 GUSISocketFactory * GUSIPipeFactory::sInstance = nil;
@@ -125,7 +126,7 @@ int GUSIPipeFactory::socketpair(int, int, int, GUSISocket * s[2])
 }
 @
 
-\subsection{Definition of [[GUSIPipeSocket]]}
+\section{Definition of [[GUSIPipeSocket]]}
 
 A [[GUSIPipeSocket]] is implemented with a simple [[GUSIBuffer]].
 <<Definition of class [[GUSIPipeSocket]]>>=
@@ -145,7 +146,7 @@ Each [[GUSIPipeSocket]] has a peer which is set with [[SetPeer]].
 void	SetPeer(GUSIPipeSocket * peer);
 @
 
-\subsection{Implementation of [[GUSIPipeSocket]]}
+\section{Implementation of [[GUSIPipeSocket]]}
 
 <<Privatissima of [[GUSIPipeSocket]]>>=
 GUSIRingBuffer 		fBuffer;
@@ -308,4 +309,3 @@ int GUSIPipeSocket::shutdown(int how)
 }
 @
 
-\end{document}

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.11  1999/06/28 05:57:03  neeri
+% Support SIGINT generation
+%
 % Revision 1.10  1999/05/29 06:26:41  neeri
 % Fixed header guards
 %
@@ -37,9 +40,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{GUSI Configuration settings}
+\chapter{GUSI Configuration settings}
 
 GUSI stores its global configuration settings in the [[GUSIConfiguration]]Ê
 singleton class. To create the instance, GUSI calls the [[GUSISetupConfig]]
@@ -81,7 +82,7 @@ hook.
 <<Member functions for class [[GUSIConfiguration]]>>
 @
 
-\subsection{Definition of configuration settings}
+\section{Definition of configuration settings}
 
 The GUSIConfiguration has a single instance with read only access, accessible
 with the static [[Instance()]] member function.
@@ -200,7 +201,7 @@ which has to call [[GUSIConfiguration::CreateInstance()]].
 extern "C" void GUSISetupConfig();
 @ %def GUSISetupConfig
 
-\subsection{Implementation of configuration settings}
+\section{Implementation of configuration settings}
 
 The sole instance of [[GUSIConfiguration]] is created on demand.
 <<Privatissima of [[GUSIConfiguration]]>>=

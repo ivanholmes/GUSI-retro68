@@ -4,11 +4,12 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMPW.nw,v $
+% $Log: GUSISIOW.nw,v $
+% Revision 1.1  1999/07/19 06:17:08  neeri
+% Add SIOW support
+%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{SIOW Support}
+\chapter{SIOW Support}
 
 SIOW support is based on MPW support, adding a few event hooks so update and activate events
 get handled during blocking calls. SIOW support is installed implecitly through [[GUSIDefaultSetupConsole]].

@@ -1,0 +1,99 @@
+\documentclass[a4paper,dvips]{book}
+\usepackage{pslatex}
+\usepackage{noweb}
+\pagestyle{noweb}
+\noweboptions{webnumbering,noidentxref,externalindex,nomargintag,smallcode,longchunks}
+\newcommand{\clearemptydoublepage}{\newpage{\pagestyle{empty}\cleardoublepage}}
+\usepackage[bookmarks=true]{hyperref}
+\begin{document}
+\frontmatter
+\title{
+\huge \textsc{Liber} \Huge GVSI\\[3ex]
+\large
+Annotated Source Code to the\\[1ex]
+\Large      
+Grand Unified Socket Library\\[5ex]
+\large
+Copyright \copyright 1992--1999 Matthias Neeracher\\[2ex]
+Woven \today\\
+for GUSI Version 2.0b8\\
+}
+\date{}
+\maketitle
+
+%
+% Table of Contents
+%
+\clearemptydoublepage
+\tableofcontents
+
+%
+% Contents
+%
+\clearemptydoublepage
+\mainmatter
+\part{Infrastructure}
+\input{woven/GUSIDiag.nww}
+\input{woven/GUSIBasics.nww}
+\input{woven/GUSIContext.nww}
+\input{woven/GUSISpecific.nww}
+\input{woven/GUSISocket.nww}
+\input{woven/GUSIBuffer.nww}
+\input{woven/GUSIFactory.nww}
+\input{woven/GUSIDevice.nww}
+\input{woven/GUSIConfig.nww}
+\input{woven/GUSIContextQueue.nww}
+\input{woven/GUSIDCon.nww}
+\input{woven/GUSITimer.nww}
+
+\clearemptydoublepage
+\part{POSIX Wrappers}
+\input{woven/GUSIDescriptor.nww}
+\input{woven/GUSIPOSIX.nww}
+\input{woven/GUSIPThread.nww}
+\input{woven/GUSISignal.nww}
+
+\clearemptydoublepage
+\part{Domain Specific Code}
+\input{woven/GUSIPipe.nww}
+\input{woven/GUSIMTInet.nww }
+\input{woven/GUSISocketMixins.nww}
+\input{woven/GUSIMTTcp.nww}
+\input{woven/GUSIFileSpec.nww}
+\input{woven/GUSIMacFile.nww}
+\input{woven/GUSINull.nww}
+\input{woven/GUSIInet.nww}
+\input{woven/GUSINetDB.nww}
+\input{woven/GUSIMTNetDB.nww}
+\input{woven/GUSIFSWrappers.nww}
+\input{woven/GUSIMTUdp.nww}
+\input{woven/GUSIOTInet.nww}
+\input{woven/GUSIOTNetDB.nww}
+\input{woven/GUSIOpenTransport.nww}
+\input{woven/GUSIPPC.nww}
+
+\clearemptydoublepage
+\part{Library Specific Code}
+\input{woven/GUSIMSL.nww}
+\input{woven/GUSISfio.nww}
+\input{woven/GUSIMPWStdio.nww}
+\input{woven/GUSIMPW.nww}
+\input{woven/GUSISIOUX.nww}
+\input{woven/GUSISIOW.nww}
+
+\clearemptydoublepage
+\part{The Build System}
+\input{woven/Makefile.nww}
+%
+% Appendixes
+%
+\clearemptydoublepage
+\appendix
+\part{Appendixes}
+\clearemptydoublepage
+\chapter{Index}
+\nowebindex
+\clearemptydoublepage
+\chapter{Names of the Sections}
+\nowebchunks
+\end{document}

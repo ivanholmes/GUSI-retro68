@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.11  1999/08/02 07:02:43  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.10  1999/06/30 07:42:06  neeri
 % Getting ready to release 2.0b3
 %
@@ -37,9 +40,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Basic MacTCP code}
+\chapter{Basic MacTCP code}
 
 A [[GUSIMTInetSocket]]Êdefines the infrastructure shared between
 MacTCP TCP and UDP sockets.
@@ -89,7 +90,7 @@ __END_DECLS
 <<Member functions for class [[GUSIMTInetSocket]]>>
 @
 
-\subsection{Definition of [[GUSIMTInetSocket]]}
+\section{Definition of [[GUSIMTInetSocket]]}
 
 MacTCP related sockets are buffered, have a standard state model, and can be
 nonblocking.
@@ -164,7 +165,7 @@ static short	Driver();
 static u_long	HostAddr();
 @ %def GUSIMTInetSocket::Driver GUSIMTInetSocket::HostAddr
 
-\subsection{Implementation of [[GUSIMTInetSocket]]}
+\section{Implementation of [[GUSIMTInetSocket]]}
 
 [[Driver()]] preserves error status in an [[OSErr]] 
 variable, initially [[1]] to convey unresolvedness.
@@ -395,4 +396,3 @@ void GUSIwithMTInetSockets()
 }
 @
 
-\end{document}

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFSWrappers.nw,v $
+% Revision 1.3  1999/07/19 06:21:02  neeri
+% Add mkdir/rmdir, fix various file manager related bugs
+%
 % Revision 1.2  1999/05/30 02:16:54  neeri
 % Cleaner definition of GUSICatInfo
 %
@@ -13,9 +16,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Pseudo-synchronous File System Calls}
+\chapter{Pseudo-synchronous File System Calls}
 
 MacOS offers a wide variety of file system APIs, but the most convenient
 of them--the [[FSpXXX]] calls only works synchronously. The routines defined

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.10  1999/07/19 06:17:08  neeri
+% Add SIOW support
+%
 % Revision 1.9  1999/07/07 04:17:41  neeri
 % Final tweaks for 2.0b3
 %
@@ -34,9 +37,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{MPW Support}
+\chapter{MPW Support}
 
 In MPW tools, we have to direct some of the I/O operations to the standard
 library functions, which we otherwise try to avoid as much as possible. 
@@ -81,7 +82,7 @@ MPW support is installed implicitly through [[GUSISetupConsoleDescriptors]]
 <<MPW implementation of [[GUSISetupConsoleDescriptors]]>>
 @
 
-\subsection{Definition of [[GUSIMPWDevice]]}
+\section{Definition of [[GUSIMPWDevice]]}
 
 A [[GUSIMPWDevice]] is a singleton class supporting the standard [[open]] and
 [[faccess]] operations and a domain specific [[stdopen]] operation to support
@@ -101,7 +102,7 @@ private:
 };
 @ %def GUSIMPWDevice
 
-\subsection{Definition of [[GUSIMPWSocket]]}
+\section{Definition of [[GUSIMPWSocket]]}
 
 A [[GUSIMPWSocket]] is a proxy class for an MPW file descriptor.
 
@@ -120,7 +121,7 @@ private:
 };
 @ %def GUSIMPWSocket
 
-\subsection{Interfacing to MPW library routines}
+\section{Interfacing to MPW library routines}
 
 As mentioned above, our interface strategy differs for 68K and PPC code. We try
 to handle this with a macro.
@@ -199,7 +200,7 @@ DECL_stdlib(MPW_faccess, "\pfaccess", int, (char *fileName, unsigned int cmd, lo
 DECL_stdlib(MPW_getenv, "\pgetenv", char *, (const char *env))
 @
 
-\subsection{Implementation of [[GUSIMPWDevice]]}
+\section{Implementation of [[GUSIMPWDevice]]}
 
 [[GUSIMPWDevice]] is a singleton class.
 <<Member functions for class [[GUSIMPWDevice]]>>=
@@ -364,7 +365,7 @@ void GUSISetupConsoleDescriptors()
 }
 @
 
-\subsection{Implementation of [[GUSIMPWSocket]]}
+\section{Implementation of [[GUSIMPWSocket]]}
 
 A [[GUSIMPWSocket]] acts as a wrapper for a file descriptor from the MPW library.
 <<Member functions for class [[GUSIMPWSocket]]>>=
@@ -481,4 +482,3 @@ char *GUSIGetEnv(const char * name)
 }
 @
 
-\end{document}

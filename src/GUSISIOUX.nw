@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISIOUX.nw,v $
+% Revision 1.5  1999/06/08 04:31:30  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.4  1999/05/29 06:26:45  neeri
 % Fixed header guards
 %
@@ -19,9 +22,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{SIOUX Support}
+\chapter{SIOUX Support}
 
 To combine GUSI with SIOUX, terminal I/O needs to interface with the SIOUX
 event handling.
@@ -57,7 +58,7 @@ SIOUX support is installed implicitly through [[GUSISetupConsoleDescriptors]]
 <<SIOUX implementation of [[GUSISetupConsoleDescriptors]]>>
 @
 
-\subsection{Definition of [[GUSISIOUXDevice]]}
+\section{Definition of [[GUSISIOUXDevice]]}
 
 A [[GUSISIOUXDevice]] is a singleton class supporting the standard [[open]]
 operation.
@@ -74,7 +75,7 @@ private:
 };
 @ %def GUSISIOUXDevice
 
-\subsection{Definition of [[GUSISIOUXSocket]]}
+\section{Definition of [[GUSISIOUXSocket]]}
 
 A [[GUSISIOUXSocket]] is another singleton class: There is only one SIOUX
 console per application.
@@ -94,7 +95,7 @@ private:
 };
 @ %def GUSISIOUXSocket
 
-\subsection{Implementation of [[GUSISIOUXDevice]]}
+\section{Implementation of [[GUSISIOUXDevice]]}
 
 [[GUSISIOUXDevice]] is a singleton class.
 <<Member functions for class [[GUSISIOUXDevice]]>>=
@@ -146,7 +147,7 @@ void GUSISetupConsoleDescriptors()
 }
 @
 
-\subsection{Implementation of [[GUSISIOUXSocket]]}
+\section{Implementation of [[GUSISIOUXSocket]]}
 
 A [[GUSISIOUXSocket]] is a dataless wrapper for the SIOUX
 library. To protect the sole instance from ever being deleted
@@ -273,4 +274,3 @@ bool GUSISIOUXSocket::select(bool * canRead, bool * canWrite, bool *)
 }
 @
 
-\end{document}

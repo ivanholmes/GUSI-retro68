@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.8  1999/08/02 07:02:46  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.7  1999/05/29 06:26:45  neeri
 % Fixed header guards
 %
@@ -28,9 +31,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Mixin Classes for Sockets}
+\chapter{Mixin Classes for Sockets}
 
 This section contains some building block classes for sockets:
 
@@ -77,7 +78,7 @@ Almost all member functions are inline, so this file is mostly a placeholder.
 #include "GUSISocketMixins.h"
 @
 
-\subsection{Definition of [[GUSISocketMixins]]}
+\section{Definition of [[GUSISocketMixins]]}
 
 [[GUSISMBlocking]] implements the [[fBlocking]] flags and the [[DoIoctl()]] and
 [[DoFcntl()]] variants to manipulate it. These two functions work like their
@@ -174,7 +175,7 @@ public:
 };
 @ %def GUSISMAsyncError
 
-\subsection{Implementation of [[GUSISocketMixins]]}
+\section{Implementation of [[GUSISocketMixins]]}
 
 Because all the member functions are simple and called in few places, it
 makes sense to inline them.
@@ -363,4 +364,3 @@ inline bool GUSISMAsyncError::DoGetSockOpt(
 }
 @
 
-\end{document}

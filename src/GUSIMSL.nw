@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.4  1999/08/02 07:02:43  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.3  1999/04/14 04:20:21  neeri
 % Override console hooks
 %
@@ -16,9 +19,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{The Interface to the MSL}
+\chapter{The Interface to the MSL}
 
 This section interfaces GUSI to the Metrowerks Standard Library (MSL)
 by reimplementing various internal MSL routines. Consequently, some of 
@@ -58,7 +59,7 @@ extern "C" {
 <<Implementation of ANSI library specific internal GUSI functions>>
 @
 
-\subsection{Implementation of MSL override functions}
+\section{Implementation of MSL override functions}
 
 All opens from the ANSI C and C++ libraries eventually call [[__open_file]], so
 that's one of our most important override candidates. We translate the file mode
@@ -256,7 +257,7 @@ int __close_console(__file_handle handle)
 }
 @
 
-\subsection{Implementation of ANSI library specific public GUSI functions}
+\section{Implementation of ANSI library specific public GUSI functions}
 
 [[fdopen()]] is an operation inherently tied to the ANSI library used.
 <<Prototypes for internal MSL functions>>=
@@ -274,7 +275,7 @@ FILE * fdopen(int fildes, const char *type)
 }
 @
 
-\subsection{Implementation of ANSI library specific internal GUSI functions}
+\section{Implementation of ANSI library specific internal GUSI functions}
 
 While there is a function [[__close_all]], it turns out that calling it is
 problematic, at least under CodeWarrior Pro 4, because it may fail 
@@ -304,4 +305,3 @@ void GUSISetupConsoleStdio()
 }
 @ 
 
-\end{document}

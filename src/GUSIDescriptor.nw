@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.8  1999/08/02 07:02:43  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.7  1999/06/30 07:42:05  neeri
 % Getting ready to release 2.0b3
 %
@@ -31,9 +34,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Mapping descriptors to sockets}
+\chapter{Mapping descriptors to sockets}
 
 POSIX routines do not, of course, operate on [[GUSISockets]] but on 
 numerical descriptors. The [[GUSIDescriptorTable]] singleton maps between
@@ -74,7 +75,7 @@ GUSI_USING_STD_NAMESPACE
 <<Member functions for class [[GUSIDescriptorTable]]>>
 @
 
-\subsection{Definition of [[GUSIDescriptorTable]]}
+\section{Definition of [[GUSIDescriptorTable]]}
 
 A [[GUSIDescriptorTable]] is another singleton class, behaving in many aspects
 like an array of [[GUSISocket]] pointers. [[InstallSocket]] installs a new socket 
@@ -106,7 +107,7 @@ private:
 };
 @
 
-\subsection{Implementation of [[GUSIDescriptorTable]]}
+\section{Implementation of [[GUSIDescriptorTable]]}
 
 To make sure that the instance gets destructed if it ever gets constructed, we 
 keep it in a static [[auto_ptr]]. Am I eleet or what?
@@ -339,4 +340,3 @@ inline GUSIDescriptorTable::iterator & GUSIDescriptorTable::end()
 }
 @
 
-\end{document}

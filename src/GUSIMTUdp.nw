@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.7  1999/08/02 07:02:44  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.6  1999/07/20 04:25:53  neeri
 % Fixed race condition in sendto()
 %
@@ -25,9 +28,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article} 
-\begin{document}
-\section{MacTCP UDP sockets}
+\chapter{MacTCP UDP sockets}
 
 A [[GUSIMTUdpSocket]]Êimplements the UDP socket class for MacTCP. All instances
 of [[GUSIMTUdpSocket]] are created by the [[GUSIMTUdpFactory]] singleton, so
@@ -79,7 +80,7 @@ __END_DECLS
 <<Member functions for class [[GUSIMTUdpFactory]]>>
 @
 
-\subsection{Definition of [[GUSIMTUdpFactory]]}
+\section{Definition of [[GUSIMTUdpFactory]]}
 
 [[GUSIMTUdpFactory]] is a singleton subclass of [[GUSISocketFactory]].
 <<Definition of [[GUSIwithMTUdpSockets]]>>=
@@ -95,7 +96,7 @@ private:
 };
 @ %def GUSIMTUdpFactory GUSIMTUdpFactory::socket GUSIMTUdpFactory::Instance
 
-\subsection{Implementation of [[GUSIMTUdpFactory]]}
+\section{Implementation of [[GUSIMTUdpFactory]]}
 
 <<Member functions for class [[GUSIMTUdpFactory]]>>=
 GUSISocketFactory * GUSIMTUdpFactory::instance = nil;
@@ -123,7 +124,7 @@ void GUSIwithMTUdpSockets()
 }
 @
 
-\subsection{Definition of [[GUSIMTUdpSocket]]}
+\section{Definition of [[GUSIMTUdpSocket]]}
 
 [[GUSIMTUdpSocket]] have no interesting data of their own.
 <<Definition of class [[GUSIMTUdpSocket]]>>=
@@ -137,13 +138,13 @@ private:
 };
 @ %def GUSIMTUdpSocket
 
-\subsection{Implementation of [[GUSIMTUdpSocket]]}
+\section{Implementation of [[GUSIMTUdpSocket]]}
 
 The implementation of [[GUSIMTUdpSocket]] consists of a synchronous high level
 part which mostly deals with [[GUSIRingBuffers]] and an asynchronous low
 level part. We'll start with the low level procedures. 
 
-\subsubsection{Interrupt level routines for [[GUSIMTUdpSocket]]}
+\subsection{Interrupt level routines for [[GUSIMTUdpSocket]]}
 
 Both [[GUSIMTUSendDone()]] and [[GUSIMTURecvDone()]] are always called with the 
 same [[UDPiopb]] in a [[GUSIMTUdpSocket]] so they can easily find out the address 
@@ -386,7 +387,7 @@ int GUSIMTUdpSocket::CreateStream()
 }
 @
 
-\subsubsection{High level interface for [[GUSIMTUdpSocket]]}
+\subsection{High level interface for [[GUSIMTUdpSocket]]}
 
 The constructor has to initialize a rather large number of data fields, and as a 
 side effect opens the MacUDP driver if necessary. No other interesting activity
@@ -621,4 +622,3 @@ GUSIMTUdpSocket::~GUSIMTUdpSocket()
 }
 @
 
-\end{document}

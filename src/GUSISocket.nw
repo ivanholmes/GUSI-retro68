@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.12  1999/06/08 04:31:31  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.11  1999/05/29 06:26:45  neeri
 % Fixed header guards
 %
@@ -40,9 +43,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{The GUSI Socket Class}
+\chapter{The GUSI Socket Class}
 
 GUSI is constructed around the [[GUSISocket]] class. This class is
 mostly an abstract superclass, but all virtual procedures are implemented
@@ -83,7 +84,7 @@ to return sensible error codes.
 <<Member functions for class [[GUSISocket]]>>
 @
 
-\subsection{Definition of [[GUSISocket]]}
+\section{Definition of [[GUSISocket]]}
 
 [[GUSISocket]] consists of a few maintenance functions and the socket operations.
 Each operation consists to a POSIX/BSD function with the file descriptor operand
@@ -279,9 +280,9 @@ that all data is written.
 virtual int fsync();
 @ %def GUSISocket::fsync
 
-\subsection{Implementation of [[GUSISocket]]}
+\section{Implementation of [[GUSISocket]]}
 
-\subsubsection{General socket management}
+\subsection{General socket management}
 
 <<Inline member functions for class [[GUSISocket]]>>=
 inline void GUSISocket::AddReference() 
@@ -312,7 +313,7 @@ bool GUSISocket::Supports(ConfigOption)
 }
 @
 
-\subsubsection{Context management}
+\subsection{Context management}
 
 <<Inline member functions for class [[GUSISocket]]>>=
 inline void GUSISocket::Wakeup()
@@ -332,7 +333,7 @@ void GUSISocket::RemoveContext(GUSIContext * context)
 }
 @
 
-\subsubsection{Operations without plausible default implementations}
+\subsection{Operations without plausible default implementations}
 
 Many socket operations by default simply return [[EOPNOTSUPP]].
 <<No default implementation, return [[EOPNOTSUPP]]>>=
@@ -392,7 +393,7 @@ int GUSISocket::fsync()
 }
 @
 
-\subsubsection{Operations with plausible default implementations}
+\subsection{Operations with plausible default implementations}
 
 By default, we assume that a socket is not a console.
 <<Member functions for class [[GUSISocket]]>>=
@@ -427,7 +428,7 @@ bool GUSISocket::select(bool *, bool *, bool *)
 }
 @
 
-\subsubsection{I/O Operations}
+\subsection{I/O Operations}
 
 As mentioned above, there are three variants of each call. If one of them
 is not implemented, the default implementation tries to emulate it with
@@ -614,4 +615,3 @@ int	GUSISocket::fstat(struct stat * buf)
 }
 @
 
-\end{document}

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.19 1999/07/19 06:18:51 neeri Exp $
+% $Id: Makefile.nw,v 1.20 1999/08/02 07:02:46 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.20  1999/08/02 07:02:46  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.19  1999/07/19 06:18:51  neeri
 % Add SIOW support
 %
@@ -65,9 +68,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Build rules for GUSI}
+\chapter{Build rules for GUSI}
 
 <<Makefile.mk>>=
 <<Paths to be configured>>
@@ -78,6 +79,7 @@
 <<Top level rules for GUSI>>
 <<Library build rules for GUSI>>
 <<Additional dependences for GUSI>>
+<<Documentation build rules for GUSI>>
 <<Object build rules for GUSI>>
 <<Bulk build rules for GUSI>>
 @
@@ -122,12 +124,14 @@ lib-68k	:	source $(GUSILIBS68K)
 lib-ppc	:	source $(GUSILIBSPPC)
 lib-sc	:	source $(GUSILIBSSC)
 lib-mrc	:	source $(GUSILIBSMRC)
+liber	:	woven "Liber GUSI,ps"
 @
 
 The GUSI distribution consists of a variety of file types.
 <<Files for GUSI>>=
 <<Noweb files for GUSI>>
 <<Tangled files for GUSI>>
+<<Woven files for GUSI>>
 <<Object files for GUSI>>
 <<Library files for GUSI>>
 @
@@ -176,6 +180,11 @@ SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC)
 MPWSOURCES	= 	$(CORESRC) $(SFIOSRC) $(MPWSRC) $(STDIOSRC) $(SIOWSRC)
 @
 
+Alternatively, the noweb sources are woven into \TeX sources.
+<<Woven files for GUSI>>=
+WOVEN		= 	$(WEBS:s/.nw/.nww/)
+@
+
 The C++ files get compiled into object files.
 <<Object files for GUSI>>=
 OBJ68K		=	{$(SOURCES)}.68K.o
@@ -203,6 +212,7 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 .SOURCE.c	:	":tangled"
 .SOURCE.cp	:	":tangled"
 .SOURCE.nws	:	":tangled"
+.SOURCE.nww	:	":woven"
 .SOURCE.o	:	":obj"
 .SOURCE.68K	:	":obj"
 .SOURCE.PPC	:	":obj"
@@ -214,10 +224,12 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 Most targets can be defined by a pattern rules, combined with a directory rule.
 <<Pattern rules for GUSI>>=
 %.nws 	: %.nw
-	notangle '-c++' -L -t -R$*.h  $< > tmp; ::scripts:update-source tmp $(@:s/nws/h/:s/:tangled/::include/)
-	notangle '-c++' -L -t -R$*.cp $< > tmp; ::scripts:update-source tmp $(@:s/nws/cp/)
+	pnotangle '-c++' -L -t -R$*.h  $< > tmp; ::scripts:update-source tmp $(@:s/nws/h/:s/:tangled/::include/)
+	pnotangle '-c++' -L -t -R$*.cp $< > tmp; ::scripts:update-source tmp $(@:s/nws/cp/)
 	Set EzDepend 1
 	echo > $@
+%.nww	: %.nw
+	pnoweave -t4 -x -n -db GUSI.db $< > $@
 %.68K.o		:	%
 	Set Echo 0
 	Set Src68K "{{Src68K}} $<"
@@ -239,6 +251,8 @@ obj :
 
 tangled :
 	NewFolder	tangled
+woven :
+	NewFolder	woven
 
 "::include:mpw:" : 
 	NewFolder "::include:mpw:"
@@ -302,6 +316,19 @@ GUSIInternal.h	:	GUSIBasics.nw
 	nountangle '-c++' -t '-Rsys/ppc.h' 		$<	> ::include:sys:ppc.h
 @
 
+<<Documentation build rules for GUSI>>=
+"Liber GUSI.ps"  : GUSI.dvi
+	dvips -o "Liber GUSI.ps" GUSI.dvi
+
+GUSI.dvi : GUSI.tex
+	biglatex GUSI
+	pnoindex GUSI
+	biglatex GUSI
+
+GUSI.tex : $(WOVEN)
+	setfile -m . $@
+@
+
 <<Bulk build rules for GUSI>>=
 Objects68K	:	obj "::lib" $(OBJ68K) 
 	Set Echo 1
@@ -321,4 +348,3 @@ ObjectsSC	:	obj "::include:mpw:" "::lib" $(OBJSC)
 ObjectsMrC	:	obj "::lib" $(OBJMRC) 	
 @
 
-\end{document}

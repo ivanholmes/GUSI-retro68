@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.7  1999/07/19 06:21:02  neeri
+% Add mkdir/rmdir, fix various file manager related bugs
+%
 % Revision 1.6  1999/06/28 06:00:53  neeri
 % add support for generating temp names from basename
 %
@@ -25,9 +28,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{File specifications}
+\chapter{File specifications}
 
 While the Macintosh toolbox has a convenient type [[FSSpec]] to pass to
 file system routines, it lacks manipulation functions. We provide them here.
@@ -81,7 +82,7 @@ in GUSI 1.
 <<Member functions for class [[GUSIFileSpec]]>>
 @
 
-\subsection{Definition of [[GUSICatInfo]]}
+\section{Definition of [[GUSICatInfo]]}
 
 [[GUSICatInfo]] is a wrapper for [[CInfoPBRec]]. Since the latter is a [[union]], we cannot
 inherit from it.
@@ -115,7 +116,7 @@ public:
 @ %def GUSICatInfo
 
 
-\subsection{Definition of [[GUSIFileSpec]]}
+\section{Definition of [[GUSIFileSpec]]}
 
 A [[GUSIFileSpec]] is a manipulation friendly version of an [[FSSpec]]. Due to
 conversion operators, a [[GUSIFileSpec]] can be used whereever a [[const FSSpec]]
@@ -357,7 +358,7 @@ private:
 };
 @ %def GUSITempFileSpec
 
-\subsection{Implementation of [[GUSICatInfo]]}
+\section{Implementation of [[GUSICatInfo]]}
 
 All of the member functions for [[GUSICatInfo]] are inline.
 <<Inline member functions for class [[GUSICatInfo]]>>=
@@ -404,7 +405,7 @@ inline bool GUSICatInfo::Locked() const
 }
 @
 
-\subsection{Implementation of [[GUSIFileSpec]]}
+\section{Implementation of [[GUSIFileSpec]]}
 
 [[sError]] contains the error code for failed calls. [[Error]] returns the value.
 <<Privatissima of [[GUSIFileSpec]]>>=

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISpecific.nw,v $
+% Revision 1.6  1999/05/30 03:09:31  neeri
+% Added support for MPW compilers
+%
 % Revision 1.5  1999/04/29 04:58:20  neeri
 % Fix key destruction bug
 %
@@ -22,9 +25,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Thread Specific Variables}
+\chapter{Thread Specific Variables}
 
 It is often useful to have variables which maintain a different value 
 for each process. The [[GUSISpecific]] class implements such a mechanism
@@ -71,7 +72,7 @@ GUSI_USING_STD_NAMESPACE
 @
 
 
-\subsection{Definition of Thread Specific Variables}
+\section{Definition of Thread Specific Variables}
 
 A [[GUSISpecific]]Êinstance contains a variable ID and a per-process 
 destructor.
@@ -142,7 +143,7 @@ template <class T, GUSISpecificDestructor D>
 }
 @ %def GUSISpecificData
 
-\subsection{Implementation of Thread Specific Variables}
+\section{Implementation of Thread Specific Variables}
 
 [[GUSISpecific]] is trivial to implement, so we keep all of the members inline.
 <<Member functions for class [[GUSISpecific]]>>=
@@ -289,4 +290,3 @@ void GUSISpecificTable::Destruct(GUSISpecific * key)
 @
 
 
-\end{document}

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINull.nw,v $
+% Revision 1.5  1999/05/29 06:26:44  neeri
+% Fixed header guards
+%
 % Revision 1.4  1999/04/29 05:34:22  neeri
 % Support stat/fstat
 %
@@ -19,9 +22,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article} 
-\begin{document}
-\section{Null device}
+\chapter{Null device}
 
 A [[GUSINullSocket]]Êimplements the null socket class for MacTCP. All instances
 of [[GUSINullSocket]] are created by the [[GUSINullDevice]] singleton, so
@@ -60,7 +61,7 @@ there is no point in exporting the class itself.
 <<Member functions for class [[GUSINullSocket]]>>
 @
 
-\subsection{Definition of [[GUSINullDevice]]}
+\section{Definition of [[GUSINullDevice]]}
 
 [[GUSINullDevice]] is a singleton subclass of [[GUSIDevice]].
 <<Definition of class [[GUSINullDevice]]>>=
@@ -77,7 +78,7 @@ protected:
 };
 @ %def GUSINullDevice GUSINullDevice::Want GUSINullDevice::open GUSINullDevice::sInstance
 
-\subsection{Definition of [[GUSINullSocket]]}
+\section{Definition of [[GUSINullSocket]]}
 
 <<Definition of class [[GUSINullSocket]]>>=
 class GUSINullSocket : 
@@ -89,7 +90,7 @@ public:
 };
 @ %def GUSINullSocket
 
-\subsection{Implementation of [[GUSINullDevice]]}
+\section{Implementation of [[GUSINullDevice]]}
 
 You can use [[GUSINullSocket]]s directly from C++, but the usual way to use them
 is to call [[GUSIwithNullSockets]] to have [["Dev:Null"]] mapped to them.
@@ -173,7 +174,7 @@ int GUSINullDevice::stat(GUSIFileToken &, struct stat * buf)
 }
 @
 
-\subsection{Implementation of [[GUSINullSocket]]}
+\section{Implementation of [[GUSINullSocket]]}
 
 The implementation of [[GUSINullSocket]] is trivial.
 
@@ -223,4 +224,3 @@ bool GUSINullSocket::Supports(ConfigOption config)
 }
 @
 
-\end{document}

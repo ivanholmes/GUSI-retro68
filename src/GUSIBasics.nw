@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.13  1999/08/02 07:02:42  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.12  1999/06/28 05:56:01  neeri
 % Get rid of STL includes in header
 %
@@ -43,9 +46,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Common routines for GUSI}
+\chapter{Common routines for GUSI}
 
 This section defines various services used by all parts of GUSI:
 
@@ -125,7 +126,7 @@ first by all GUSI source files.
 <<Implementation of event handling>>
 @
 
-\subsection{Definition of compiler features}
+\section{Definition of compiler features}
 
 If possible, we use unnamed namespaces to wrap internal code.
 <<Definition of compiler features>>=
@@ -195,7 +196,7 @@ The MPW compilers don't predeclare [[qd]].
 #endif
 @
 
-\subsection{Definition of hook handling}
+\section{Definition of hook handling}
 
 GUSI supports a number of hooks. Every one of them has a different prototype, 
 but is passed as a [[GUSIHook]]. Hooks are encoded with an [[OSType]].
@@ -236,7 +237,7 @@ extern GUSIExecFn	gGUSIExecHook;
 #endif /* GUSI_INTERNAL */
 @ %def gGUSISpinHook gGUSIExecHook
 
-\subsection{Definition of error handling}
+\section{Definition of error handling}
 
 Like a good POSIX citizen, GUSI reports all errors in the [[errno]] global
 variable. This happens either through the [[GUSISetPosixError]] routine, which
@@ -275,7 +276,7 @@ private:
 };
 @ %def GUSIErrorSaver
 
-\subsection{Definition of event handling}
+\section{Definition of event handling}
 
 [[GUSIHandleNextEvent()]] events by calling handlers installed 
 using the [[GUSI_EventHook]] mechanism. 
@@ -283,7 +284,7 @@ using the [[GUSI_EventHook]] mechanism.
 void GUSIHandleNextEvent(long sleepTime);
 @
 
-\subsection{Implementation of hook handling}
+\section{Implementation of hook handling}
 
 Each hook is represented by a hook variable and a piece of code in the set and
 get routine.
@@ -402,7 +403,7 @@ case GUSI_EventHook + kHighLevelEvent:
 	return (GUSIHook) ((gGUSIEventMask & highLevelEventMask) ? 0 : -1);
 @
 
-\subsection{Implementation of error handling}
+\section{Implementation of error handling}
 
 <<Implementation of error handling>>=
 int GUSISetPosixError(int error)
@@ -627,7 +628,7 @@ int GUSISetMacHostError(OSErr error)
 }
 @ %def h_errno
 
-\subsection{Implementation of event handling}
+\section{Implementation of event handling}
 
 <<Implementation of event handling>>=
 void GUSIHandleNextEvent(long sleepTime)
@@ -654,5 +655,3 @@ void GUSIHandleNextEvent(long sleepTime)
 		gGUSIEventHook[event.what](&event);
 }
 @
-
-\end{document}

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.5  1999/08/02 07:02:45  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.4  1999/05/29 06:26:44  neeri
 % Fixed header guards
 %
@@ -19,9 +22,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Open Transport TCP/IP sockets}
+\chapter{Open Transport TCP/IP sockets}
 
 For TCP and UDP, the strategy classes do most of the work, the derived socket 
 classes only have to do option management.
@@ -73,7 +74,7 @@ __END_DECLS
 <<Implementation of [[GUSIwithOTInetSockets]]>>
 @
 
-\subsection{Definition of Open Transport Internet hooks}
+\section{Definition of Open Transport Internet hooks}
 
 <<Definition of [[GUSIwithOTInetSockets]]>>=
 void GUSIwithOTInetSockets();
@@ -81,7 +82,7 @@ void GUSIwithOTTcpSockets();
 void GUSIwithOTUdpSockets();
 @ %def GUSIwithOTInetSockets
 
-\subsection{Definition of [[GUSIOTTcpFactory]]}
+\section{Definition of [[GUSIOTTcpFactory]]}
 
 The only way that the [[GUSIOTTcpFactory]] differs from the [[GUSIOTFactory]]
 is that it defines a strategy and an instantiation mechanism.
@@ -99,7 +100,7 @@ private:
 };
 @ %def GUSIOTTcpFactory
 
-\subsection{Definition of [[GUSIOTUdpFactory]]}
+\section{Definition of [[GUSIOTUdpFactory]]}
 
 The [[GUSIOTUdpFactory]] is the datagram equivalent of [[GUSIOTTcpFactory]].
 It returns its own socket typ to support multicasting.
@@ -117,7 +118,7 @@ private:
 };
 @ %def GUSIOTUdpFactory
 
-\subsection{Definition of [[GUSIOTInetStrategy]]}
+\section{Definition of [[GUSIOTInetStrategy]]}
 
 TCP and UDP sockets use different creation configurations, but the same 
 address packing routines.
@@ -129,7 +130,7 @@ protected:
 };
 @ %def GUSIOTInetStrategy
 
-\subsection{Definition of [[GUSIOTTcpStrategy]]}
+\section{Definition of [[GUSIOTTcpStrategy]]}
 
 The [[GUSIOTTcpStrategy]] defines the configuration for TCP sockets
 <<Definition of class [[GUSIOTTcpStrategy]]>>=
@@ -139,7 +140,7 @@ protected:
 };
 @ %def GUSIOTTcpStrategy
 
-\subsection{Definition of [[GUSIOTMInetOptions]]}
+\section{Definition of [[GUSIOTMInetOptions]]}
 
 The options common to TCP and UDP sockets are implemented in the mixin class
 [[GUSIOTMInetOptions]].
@@ -155,7 +156,7 @@ protected:
 };
 @ %def GUSIOTMInetOptions
 
-\subsection{Definition of [[GUSIOTUdpStrategy]]}
+\section{Definition of [[GUSIOTUdpStrategy]]}
 
 The [[GUSIOTUdpStrategy]] defines the configuration for UDP sockets
 <<Definition of class [[GUSIOTUdpStrategy]]>>=
@@ -165,7 +166,7 @@ protected:
 };
 @ %def GUSIOTUdpStrategy
 
-\subsection{Definition of [[GUSIOTUdpSocket]]}
+\section{Definition of [[GUSIOTUdpSocket]]}
 
 A [[GUSIOTUdpSocket]] supports UDP datagram services over Open Transport.
 <<Definition of class [[GUSIOTUdpSocket]]>>=
@@ -179,7 +180,7 @@ protected:
 };
 @ %def GUSIOTUdpSocket
 
-\subsection{Definition of [[GUSIOTTcpSocket]]}
+\section{Definition of [[GUSIOTTcpSocket]]}
 
 A [[GUSIOTUdpSocket]] supports TCP stream services over Open Transport.
 <<Definition of class [[GUSIOTTcpSocket]]>>=
@@ -193,7 +194,7 @@ protected:
 };
 @ %def GUSIOTTcpSocket
 
-\subsection{Implementation of [[GUSIOTTcpFactory]]}
+\section{Implementation of [[GUSIOTTcpFactory]]}
 
 <<Privatissima of [[GUSIOTTcpFactory]]>>=
 static GUSISocketFactory *	sInstance;
@@ -232,7 +233,7 @@ GUSISocket * GUSIOTTcpFactory::socket(int domain, int type, int protocol)
 }
 @
 
-\subsection{Implementation of [[GUSIOTUdpFactory]]}
+\section{Implementation of [[GUSIOTUdpFactory]]}
 
 <<Privatissima of [[GUSIOTUdpFactory]]>>=
 static GUSISocketFactory *	sInstance;
@@ -271,7 +272,7 @@ GUSISocket * GUSIOTUdpFactory::socket(int domain, int type, int protocol)
 }
 @
 
-\subsection{Implementation of [[GUSIOTInetStrategy]]}
+\section{Implementation of [[GUSIOTInetStrategy]]}
 
 [[GUSIOTInetStrategy]] defines the packing and unpacking functions.
 <<Member functions for class [[GUSIOTInetStrategy]]>>=
@@ -322,7 +323,7 @@ if (!GUSI_ASSERT_CLIENT(
 	return GUSISetPosixError(EINVAL);
 @
 
-\subsection{Implementation of [[GUSIOTMInetOptions]]}
+\section{Implementation of [[GUSIOTMInetOptions]]}
 
 <<Member functions for class [[GUSIOTMInetOptions]]>>=
 bool GUSIOTMInetOptions::DoGetSockOpt(
@@ -455,7 +456,7 @@ notSupported:
 }
 @
 
-\subsection{Implementation of [[GUSIOTTcpStrategy]]}
+\section{Implementation of [[GUSIOTTcpStrategy]]}
 
 [[GUSIOTTcpStrategy]] merely needs to define the creation options.
 <<Member functions for class [[GUSIOTTcpStrategy]]>>=
@@ -465,7 +466,7 @@ const char * GUSIOTTcpStrategy::ConfigPath()
 }
 @
 
-\subsection{Implementation of [[GUSIOTTcpSocket]]}
+\section{Implementation of [[GUSIOTTcpSocket]]}
 
 [[getsockopt]] and [[setsockopt]] for [[GUSIOTTcpSocket]] add the options
 for multicast.
@@ -569,7 +570,7 @@ notSupported:
 }
 @
 
-\subsection{Implementation of [[GUSIOTUdpStrategy]]}
+\section{Implementation of [[GUSIOTUdpStrategy]]}
 
 [[GUSIOTUdpStrategy]] merely needs to define the creation options.
 <<Member functions for class [[GUSIOTUdpStrategy]]>>=
@@ -579,7 +580,7 @@ const char * GUSIOTUdpStrategy::ConfigPath()
 }
 @
 
-\subsection{Implementation of [[GUSIOTUdpSocket]]}
+\section{Implementation of [[GUSIOTUdpSocket]]}
 
 [[getsockopt]] and [[setsockopt]] for [[GUSIOTUdpSocket]] add the options
 for multicast.
@@ -709,7 +710,7 @@ notSupported:
 }
 @
 
-\subsection{Implementation of Open Transport Internet hooks}
+\section{Implementation of Open Transport Internet hooks}
 
 <<Implementation of [[GUSIwithOTInetSockets]]>>=
 void GUSIwithOTTcpSockets()
@@ -731,4 +732,3 @@ void GUSIwithOTInetSockets()
 }
 @
 
-\end{document}

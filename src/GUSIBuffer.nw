@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.14  1999/06/30 07:42:05  neeri
+% Getting ready to release 2.0b3
+%
 % Revision 1.13  1999/05/30 03:09:29  neeri
 % Added support for MPW compilers
 %
@@ -46,9 +49,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Buffering for GUSI}
+\chapter{Buffering for GUSI}
 
 This section defines four classes that handle buffering for GUSI: 
 [[GUSIScatterer]], [[GUSIGatherer]], and their common ancestor
@@ -96,7 +97,7 @@ normal code and the other interrupt level code.
 <<Member functions for class [[GUSIRingBuffer::Peeker]]>>
 @
 
-\subsection{Definition of scattering/gathering}
+\section{Definition of scattering/gathering}
 
 A [[GUSIScattGath]] translates between an array of [[iovecs]]Êand a simple buffer,
 allocating scratch space if necessary.
@@ -163,7 +164,7 @@ public:
 };
 @ %def GUSIGatherer
 
-\subsection{Definition of ring buffering}
+\section{Definition of ring buffering}
 
 A [[GUSIRingBuffer]] typically has on one side a non-preeemptive piece of code
 and on the other side a piece of interrupt code. To transfer data from and to
@@ -270,7 +271,7 @@ void	Peek(void * to, size_t & len);
 void 	Peek(const GUSIScatterer & scatter, size_t & len);
 @ %def GUSIRingBuffer::Peeker
  
-\subsection{Implementation of scattering/gathering}
+\section{Implementation of scattering/gathering}
 
 A [[GUSIScattGath]]Êalways consists of [[fIo]], an array of [[iovecs]], [[fCount]],
 the number of sections in the array, and [[fLen]], the total size of the data area.
@@ -442,7 +443,7 @@ for (int count = fCount; count-- && length; ++io)	{
 }
 @
 
-\subsection{Implementation of ring buffering}
+\section{Implementation of ring buffering}
 
 The buffer area of a ring buffer extends between [[fBuffer]]Êand [[fEnd]]. [[fValid]] 
 contains the number of valid bytes, while [[fFree]] and [[fSpare]]Ê(Whose purpose
@@ -1029,4 +1030,3 @@ inline void GUSIRingBuffer::Peek(const GUSIScatterer & scatter, size_t & len)
 }
 @
 
-\end{document}

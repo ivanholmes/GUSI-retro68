@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.3  1999/06/28 06:05:00  neeri
+% Support interrupted calls
+%
 % Revision 1.2  1999/06/08 04:31:30  neeri
 % Getting ready for 2.0b2
 %
@@ -13,9 +16,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{The GUSI PPC Socket Class}
+\chapter{The GUSI PPC Socket Class}
 
 The [[GUSIPPCSocket]] class implements communication via the Program-Program
 Communications Toolbox (For a change, the PPC does not stand for ``PowerPC'' 
@@ -69,7 +70,7 @@ The [[GUSIPPCFactory]] singleton creates [[GUSIPPCSockets]].
 <<Interrupt level routines for [[GUSIPPCSocket]]>>
 @
 
-\subsection{Definition of [[GUSIPPCFactory]]}
+\section{Definition of [[GUSIPPCFactory]]}
 
 [[GUSIPPCFactory]] is a singleton subclass of [[GUSISocketFactory]].
 <<Definition of class [[GUSIPPCFactory]]>>=
@@ -83,7 +84,7 @@ private:
 };
 @ %def GUSIPPCFactory GUSIPPCFactory::socketpair GUSIPPCFactory::Instance
 
-\subsection{Implementation of [[GUSIPPCFactory]]}
+\section{Implementation of [[GUSIPPCFactory]]}
 
 <<Member functions for class [[GUSIPPCFactory]]>>=
 GUSISocketFactory * GUSIPPCFactory::sInstance = nil;
@@ -103,7 +104,7 @@ GUSISocket * GUSIPPCFactory::socket(int, int, int)
 }
 @
 
-\subsection{Definition of [[GUSIPPCSocket]]}
+\section{Definition of [[GUSIPPCSocket]]}
 
 A [[GUSIPPCSocket]] is implemented with the usual read and write
 buffers.
@@ -124,12 +125,12 @@ protected:
 };
 @ %def GUSIPPCSocket
 
-\subsection{Implementation of [[GUSIPPCSocket]]}
+\section{Implementation of [[GUSIPPCSocket]]}
 
 The implementation of [[GUSIPPCSocket]] is similar to many other socket classes.
 Let's start, once more, with the interrupt level routines.
 
-\subsubsection{Interrupt level routines for [[GUSIPPCSocket]]}
+\subsection{Interrupt level routines for [[GUSIPPCSocket]]}
 
 Both [[GUSIPPCSendDone()]] and [[GUSIPPCRecvDone()]] are always called with the 
 same [[TCPiopb]] in a  [[GUSIPPCSocket]] so they can easily find out the address 
@@ -380,7 +381,7 @@ void GUSIPPCDone(PPCParamBlockPtr pb)
 }
 @
 
-\subsubsection{High level interface for [[GUSIPPCSocket]]}
+\subsection{High level interface for [[GUSIPPCSocket]]}
 
 <<Privatissima of [[GUSIPPCSocket]]>>=
 LocationNameRec		fLocation;
@@ -899,4 +900,3 @@ for (int i = 0; i<fNumListeners; i++)
 	}
 @
 
-\end{document}

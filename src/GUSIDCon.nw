@@ -5,18 +5,20 @@
 % Language	:	C++
 % 
 % $Log: GUSIDCon.nw,v $
+% Revision 1.2  1999/05/29 06:26:41  neeri
+% Fixed header guards
+%
 % Revision 1.1  1999/03/17 09:05:06  neeri
 % Added GUSITimer, expanded docs
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article} 
-\begin{document}
-\section{DCon interface}
+\chapter{DCon interface}
 
 A [[GUSIDConSocket]]Êimplements an interface to DCon, Cache Computing's 
 debugging console. For more information about DCon, see
-http://www.cache-computing.com/products/dcon/
+\href{http://www.cache-computing.com/products/dcon/}{Cache Computing's site} 
+at \verb|http://www.cache-computing.com/products/dcon/|.
 
 All instances of [[GUSIDConSocket]] are created by the [[GUSIDConDevice]] 
 singleton, so
@@ -54,7 +56,7 @@ there is no point in exporting the class itself.
 <<Member functions for class [[GUSIDConSocket]]>>
 @
 
-\subsection{Definition of [[GUSIDConDevice]]}
+\section{Definition of [[GUSIDConDevice]]}
 
 [[GUSIDConDevice]] is a singleton subclass of [[GUSIDevice]].
 <<Definition of class [[GUSIDConDevice]]>>=
@@ -69,7 +71,7 @@ protected:
 };
 @ %def GUSIDConDevice GUSIDConDevice::Want GUSIDConDevice::open GUSIDConDevice::sInstance
 
-\subsection{Definition of [[GUSIDConSocket]]}
+\section{Definition of [[GUSIDConSocket]]}
 
 A [[GUSIDConSocket]] writes to the console or to a file.
 <<Definition of class [[GUSIDConSocket]]>>=
@@ -84,7 +86,7 @@ public:
 };
 @ %def GUSIDConSocket
 
-\subsection{Implementation of [[GUSIDConDevice]]}
+\section{Implementation of [[GUSIDConDevice]]}
 
 You can use [[GUSIDConSocket]]s directly from C++, but the usual way to use them
 is to call [[GUSIwithDConSockets]] to have [["Dev:DCon"]] and [["Dev:DCon:xxx"]]
@@ -133,7 +135,7 @@ GUSISocket * GUSIDConDevice::open(GUSIFileToken & file, int)
 }
 @
 
-\subsection{Implementation of [[GUSIDConSocket]]}
+\section{Implementation of [[GUSIDConSocket]]}
 
 The implementation of [[GUSIDConSocket]] is trivial.
 
@@ -191,4 +193,3 @@ int GUSIDConSocket::isatty()
 }
 @
 
-\end{document}

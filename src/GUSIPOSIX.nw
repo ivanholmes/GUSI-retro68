@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.11  1999/07/19 06:21:03  neeri
+% Add mkdir/rmdir, fix various file manager related bugs
+%
 % Revision 1.10  1999/07/07 04:17:42  neeri
 % Final tweaks for 2.0b3
 %
@@ -37,9 +40,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{POSIX/Socket Wrappers}
+\chapter{POSIX/Socket Wrappers}
 
 Now everything is in place to define the POSIX and socket routines
 themselves. As opposed to our usual practice, we don't declare the 
@@ -93,7 +94,7 @@ functions.
 <<MPW function wrappers>>
 @
 
-\subsection{Implementation of POSIX wrappers}
+\section{Implementation of POSIX wrappers}
 
 [[pipe]] is in fact a special case of [[socketpair]], but we bypass the domain 
 registry because pipe sockets are not installed as a domain.
@@ -565,7 +566,7 @@ time_t mktime(struct tm *timeptr)
 }
 @ %def mktime
 
-\subsection{Implementation of Socket wrappers}
+\section{Implementation of Socket wrappers}
 
 [[getdtablesize]] returns the size of the descriptor table.
 <<Socket function wrappers>>=
@@ -1159,7 +1160,7 @@ servent	*getservent()
 }
 @ %def getservent
 
-\subsection{Implementation of MPW wrappers}
+\section{Implementation of MPW wrappers}
 
 [[fgetfileinfo]] and [[fsetfileinfo]] manipulate the MacOS type/creator codes.
 <<MPW function wrappers>>=
@@ -1188,4 +1189,3 @@ int faccess(const char * path, unsigned * cmd, void * arg)
 }
 @ %def faccess
 
-\end{document}

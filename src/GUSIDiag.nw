@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.9  1999/08/02 07:02:43  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.8  1999/05/29 06:26:42  neeri
 % Fixed header guards
 %
@@ -31,9 +34,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Assertions and diagnostic messages}
+\chapter{Assertions and diagnostic messages}
 
 GUSI reports on three kinds of error conditions:
 
@@ -80,7 +81,7 @@ __END_DECLS
 <<Implementation of diagnostics>>
 @
 
-\subsection{Definition of diagnostics}
+\section{Definition of diagnostics}
 
 Depending on the diagnostic level, messages get printed to the DCon console.
 <<Definition of diagnostic logfile>>=
@@ -213,7 +214,7 @@ the condition as the message.
 #define GUSI_SASSERT_EXTERNAL(COND, MSG)		(COND)
 @
 
-\item [[GUSI_DIAG_CAUTIOUS]] checks and logs internal and client errors.
+[[GUSI_DIAG_CAUTIOUS]] checks and logs internal and client errors.
 <<Diagnostics for [[GUSI_DIAG_CAUTIOUS]]>>=
 #define GUSI_ASSERT_INTERNAL(COND, ARGLIST)		((COND) ||ÊGUSI_LOG ARGLIST)
 #define GUSI_ASSERT_CLIENT(COND, ARGLIST)		((COND) ||ÊGUSI_LOG ARGLIST)
@@ -234,7 +235,7 @@ logs client and external errors.
 #define GUSI_SASSERT_EXTERNAL(COND, MSG)		((COND) ||ÊGUSI_LOG ("%s", MSG))
 @
 
-\subsection{Implementation of diagnostics}
+\section{Implementation of diagnostics}
 
 Ultimately, the whole macro jungle above expands into only three rather simple
 routines. The simplest of them is [[GUSI_pos]].
@@ -300,4 +301,3 @@ void vdfprintf(const char *,const char *,va_list)
 }
 @
 
-\end{document}

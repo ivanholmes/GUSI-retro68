@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.5  1999/08/02 07:02:46  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.4  1999/07/07 04:17:43  neeri
 % Final tweaks for 2.0b3
 %
@@ -19,9 +22,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Timing functions}
+\chapter{Timing functions}
 
 This section defines mechanisms to measure time. The basic mechanism is
 [[GUSITimer]] which can wake up a [[GUSIContext]] at some later time.
@@ -66,7 +67,7 @@ typedef struct GUSITimer GUSITimer;
 @
 
 
-\subsection{Definition of timing}
+\section{Definition of timing}
 
 [[GUSITime]] is an universal (if somewhat costly) format for 
 the large variety of timing formats used in MacOS and POSIX.
@@ -169,7 +170,7 @@ protected:
 #endif
 @
 
-\subsection{Implementation of [[GUSITime]]}
+\section{Implementation of [[GUSITime]]}
 
 The constructors need various multiplicators.
 <<Member functions for class [[GUSITime]]>>=
@@ -396,7 +397,7 @@ GUSITime GUSITime::LocalTime()
 }
 @
 
-\subsection{Implementation of [[GUSITimer]]}
+\section{Implementation of [[GUSITimer]]}
 
 [[GUSITimerProc]] wakes up the context.
 <<Member functions for class [[GUSITimer]]>>=
@@ -502,4 +503,3 @@ GUSITimer::~GUSITimer()
 }
 @
 
-\end{document}

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.6  1999/07/07 04:17:42  neeri
+% Final tweaks for 2.0b3
+%
 % Revision 1.5  1999/06/30 07:42:07  neeri
 % Getting ready to release 2.0b3
 %
@@ -22,9 +25,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Pthreads Wrappers}
+\chapter{Pthreads Wrappers}
 
 As opposed to POSIX.1, with which I think I'm reasonable competent by now,
 I have little practical experience, let alone in-depth familiarity with
@@ -32,7 +33,7 @@ Pthreads, so I'm going by what I learned from
 
 \begin{itemize}
 \item Reading B. Nicols, D. Buttlar, and Jacqueline Proulx, Farrell, 
-      _Pthreads Programming_, O'Reilly & Associates
+      ``Pthreads Programming'', O'Reilly \& Associates
 \item Taking a few glimpses at Chris Provenzano's pthreads implementation.
 \item Reading the news:comp.programming.threads newsgroup.
 \end{itemize}
@@ -101,7 +102,7 @@ __END_DECLS
 <<Implementation of Pthread varia>>
 @
 
-\subsection{Definition of Pthreads data types}
+\section{Definition of Pthreads data types}
 
 A shocking revelation right at the beginning: A [[pthread_t]] is in fact a 
 pointer to a [[GUSIContext]], but no non-GUSI specific code shall ever know
@@ -151,7 +152,7 @@ typedef void *			   pthread_condattr_t;
 #define PTHREAD_COND_INITIALIZER	0
 @ %def pthread_cond_t PTHREAD_COND_INITIALIZER
 
-\subsection{PThread Attribute Management}
+\section{PThread Attribute Management}
 
 On creation of a thread, we can specify various attributes via a thread
 attribute.
@@ -252,7 +253,7 @@ int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size)
 }
 @ %def pthread_attr_getstacksize pthread_attr_setstacksize
 
-\subsection{Creation and Destruction of PThreads}
+\section{Creation and Destruction of PThreads}
 
 First, we define wrapper to map the different calling conventions of Pthreads 
 and Macintosh threads.
@@ -356,7 +357,7 @@ int pthread_exit(void *value)
 }
 @ %def pthread_exit
 
-\subsection{Pthread thread specific data}
+\section{Pthread thread specific data}
 
 Thread specific data offers a possibility to quickly look up a value that may be 
 different for every thread.
@@ -410,7 +411,7 @@ int pthread_setspecific(pthread_key_t key, void * value)
 }
 @ %def pthread_getspecific
 
-\subsection{Synchronization mechanisms of PThreads}
+\section{Synchronization mechanisms of PThreads}
 
 Since we're only dealing with cooperative threads, all synchronization 
 mechanisms can be implemented using means that might look naive to a student
@@ -592,7 +593,7 @@ int pthread_cond_broadcast(pthread_cond_t * cond)
 }
 @ %def pthread_cond_broadcast
 
-\subsection{Pthread varia}
+\section{Pthread varia}
 
 [[pthread_self]] returns the current thread.
 <<Pthreads function declarations>>=
@@ -645,4 +646,3 @@ int sched_yield()
 }
 @ %def sched_yield
 
-\end{document}
