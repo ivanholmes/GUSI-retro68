@@ -25,6 +25,7 @@ include/GUSIDevice.h
 include/GUSIDiag.h
 include/GUSIFactory.h
 include/GUSIFileSpec.h
+include/GUSIForeignThreads.h
 include/GUSIFSWrappers.h
 include/GUSIInet.h
 include/GUSIInternal.h
@@ -87,7 +88,11 @@ include/utime.h
 lib/GUSI_Core.68K.Lib			GUSI Core 
 lib/GUSI_Core.PPC.Lib			
 lib/GUSI_Core.SC.Lib			
-lib/GUSI_Core.MrC.Lib			
+lib/GUSI_Core.MrC.Lib
+lib/GUSI_ForeignThreads.68K.Lib	GUSI support for non-GUSI created threads
+lib/GUSI_ForeignThreads.PPC.Lib
+lib/GUSI_ForeignThreads.SC.Lib
+lib/GUSI_ForeignThreads.MrC.Lib
 lib/GUSI_Forward.68K.Lib		GUSI Forwarding library (68K only)
 lib/GUSI_MPW.68K.Lib			GUSI MPW support 
 lib/GUSI_MPW.PPC.Lib
@@ -120,6 +125,7 @@ src/GUSIDevice.nw
 src/GUSIDiag.nw
 src/GUSIFactory.nw
 src/GUSIFileSpec.nw
+src/GUSIForeignThreads.nw
 src/GUSIFSWrappers.nw
 src/GUSIInet.nw
 src/GUSIMPW.nw
@@ -162,6 +168,7 @@ src/tangled/GUSIDevice.cp
 src/tangled/GUSIDiag.cp
 src/tangled/GUSIFactory.cp
 src/tangled/GUSIFileSpec.cp
+src/tangled/GUSIForeignThreads.cp
 src/tangled/GUSIFSWrappers.cp
 src/tangled/GUSIInet.cp
 src/tangled/GUSIMPW.cp
