@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.12  2000/06/12 04:20:58  neeri
+% Introduce GUSI_*printf
+%
 % Revision 1.11  2000/05/23 07:00:00  neeri
 % Improve formatting
 %
@@ -124,6 +127,8 @@ OSErr GUSIWD2FSp(short wd, ConstStr31Param name, FSSpec * desc);
 OSErr GUSIPath2FSp(const char * path, FSSpec * desc);	
 /* ... a special object. 				*/
 OSErr GUSISpecial2FSp(OSType object, short vol, FSSpec * desc);	
+/* ... a temporary file path.		    */
+OSErr GUSIMakeTempFSp(short vol, long dirID, FSSpec * desc);
 
 /*
  * Convert a FSSpec into...
@@ -196,7 +201,7 @@ conversion operators, a [[GUSIFileSpec]] can be used whereever a [[const FSSpec]
 is specified. For any long term storage, [[FSSpec]] should be used rather than the
 much bulkier [[GUSIFileSpec]].
 <<Definition of class [[GUSIFileSpec]]>>=
-class GUSIFileSpec : private FSSpec {
+class GUSIFileSpec {
 public:
 	<<Constructors for [[GUSIFileSpec]]>>
 	<<Error handling in [[GUSIFileSpec]]>>
@@ -297,6 +302,9 @@ private:
 const_pointer operator&() const;
 
 const FSSpec * operator->() const;
+
+friend class pointer;
+friend class const_pointer;
 @
 
 Each [[GUSIFileSpec]] has an implicit [[GUSICatInfo]] record associated with it.
@@ -541,30 +549,20 @@ char * GUSIFileSpec::CScratch(bool extend)
 A [[GUSIFileSpec]] has a [[GUSICatInfo]] embedded and a flag [[fValidInfo]] indicating
 that it is valid. 
 <<Privatissima of [[GUSIFileSpec]]>>=
+FSSpec							fSpec;
 GUSIIOPBWrapper<GUSICatInfo>	fInfo;
 bool							fValidInfo;
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec::GUSIFileSpec(const GUSIFileSpec & spec)
-	: fValidInfo(false)
+	: fValidInfo(false), fSpec(spec.fSpec), fError(noErr)
 {
-	vRefNum = spec.vRefNum;
-	parID   = spec.parID;
-	if (*spec.name < 64)
-		PLstrcpy(name, spec.name);
-	fError	= noErr;
 }
 @
 
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec::GUSIFileSpec(const FSSpec & spec, bool useAlias)							
-	: fValidInfo(false)
+	: fValidInfo(false), fSpec(spec), fError(noErr)
 {
-	vRefNum = spec.vRefNum;
-	parID   = spec.parID;
-	if (*spec.name < 64)
-		PLstrcpy(name, spec.name);
-	fError	= noErr;
-
 	if (!useAlias)
 		Resolve();
 }
@@ -576,18 +574,18 @@ GUSIFileSpec::GUSIFileSpec(short vRefNum, long parID, ConstStr31Param name, bool
 {
 	OSErr	err;
 	
-	if ((err = FSMakeFSSpec(vRefNum, parID, name, this)) && (err != fnfErr)) {
-		this->vRefNum	=	vRefNum;
-		this->parID		=	parID;
-		memcpy(this->name, name, *name+1);
+	if ((err = FSMakeFSSpec(vRefNum, parID, name, &fSpec)) && (err != fnfErr)) {
+		fSpec.vRefNum	=	vRefNum;
+		fSpec.parID		=	parID;
+		memcpy(fSpec.name, name, *name+1);
 	}
 	fError	= noErr;
 	
 	if (!useAlias)
 		Resolve();	
 		
-	if (EqualString(this->name, name, false, true))
-		memcpy(this->name, name, *name+1);		
+	if (EqualString(fSpec.name, name, false, true))
+		memcpy(fSpec.name, name, *name+1);		
 }
 @
 
@@ -595,14 +593,14 @@ GUSIFileSpec::GUSIFileSpec(short vRefNum, long parID, ConstStr31Param name, bool
 GUSIFileSpec::GUSIFileSpec(short wd, ConstStr31Param name, bool useAlias)
 	: fValidInfo(false)
 {
-	if ((fError = FSMakeFSSpec(wd, 0, name, this)) && (fError != fnfErr))
+	if ((fError = FSMakeFSSpec(wd, 0, name, &fSpec)) && (fError != fnfErr))
 		return;
 	
 	if (!useAlias)
 		Resolve();
 		
-	if (EqualString(this->name, name, false, true))
-		memcpy(this->name, name, *name+1);		
+	if (EqualString(fSpec.name, name, false, true))
+		memcpy(fSpec.name, name, *name+1);		
 }
 @
 
@@ -610,7 +608,7 @@ GUSIFileSpec::GUSIFileSpec(short wd, ConstStr31Param name, bool useAlias)
 GUSIFileSpec::GUSIFileSpec(OSType object, short vol)
 	: fValidInfo(false)
 {
-	fError = FindFolder(vol, object, true, &vRefNum, &parID);
+	fError = FindFolder(vol, object, true, &fSpec.vRefNum, &fSpec.parID);
 }
 @
 
@@ -620,15 +618,15 @@ GUSIFileSpec::GUSIFileSpec(short fRefNum)
 {
 	GUSIIOPBWrapper<FCBPBRec>	fcb;
 
-	fcb->ioNamePtr	= 	name;
+	fcb->ioNamePtr	= 	fSpec.name;
 	fcb->ioRefNum	=	fRefNum;
 	fcb->ioFCBIndx	= 	0;
 
 	if (fError = GUSIFSGetFCBInfo(&fcb))
 		return;
 
-	vRefNum 	=	fcb->ioFCBVRefNum;
-	parID		=	fcb->ioFCBParID;
+	fSpec.vRefNum 	=	fcb->ioFCBVRefNum;
+	fSpec.parID		=	fcb->ioFCBParID;
 }
 @
 
@@ -645,8 +643,8 @@ GUSIFileSpec::GUSIFileSpec(const char * path, bool useAlias)
 	const char *	nextPath;
 	bool			fullSpec	= 	false;
 	
-	vRefNum = 0;
-	parID	= 0;
+	fSpec.vRefNum 	= 0;
+	fSpec.parID		= 0;
 	
 	<<Try decoding the path as an encoded [[FSSpec]]>>
 	<<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>
@@ -698,26 +696,26 @@ bool ReadHex(const char * path, int bytes, char * result)
 <<Try decoding the path as an encoded [[FSSpec]]>>=
 if (*path == 0x11 && path[13] == ':')			// Magic DC1 character
 	if (
-		!ReadHex(path+1, 2, (char *)&vRefNum) || !ReadHex(path+5, 4, (char *)&parID)
+		!ReadHex(path+1, 2, (char *)&fSpec.vRefNum) || !ReadHex(path+5, 4, (char *)&fSpec.parID)
 	) {
-		vRefNum = 0;
-		parID   = 0;
+		fSpec.vRefNum = 0;
+		fSpec.parID   = 0;
 	} else
 		path += 13;
 @
 
 <<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>=
-if (!vRefNum && !parID)
+if (!fSpec.vRefNum && !fSpec.parID)
 	GetDefaultDirectory();
 int 		pathLen = (int)strlen(path);
 StringPtr	ppath  	= PScratch();
 if (pathLen < 256 && ppath) {
 	memcpy(ppath+1, path, ppath[0] = pathLen);
 	
-	short 	saveVRefNum	=	vRefNum;
-	long	saveParID	=	parID;
+	short 	saveVRefNum	=	fSpec.vRefNum;
+	long	saveParID	=	fSpec.parID;
 	
-	switch (fError = FSMakeFSSpec(vRefNum, parID, ppath, this)) {
+	switch (fError = FSMakeFSSpec(fSpec.vRefNum, fSpec.parID, ppath, &fSpec)) {
 	case fnfErr:
 		fError = noErr;
 		
@@ -729,13 +727,13 @@ if (pathLen < 256 && ppath) {
 		while ((nextPath = strchr(path, ':')) && nextPath[1])
 			path = nextPath+1;
 		memcpy(ppath+1, path, ppath[0] = strlen(path) - (nextPath != 0));
-		if (EqualString(name, ppath, false, true))
-			memcpy(name, ppath, ppath[0]+1);		
+		if (EqualString(fSpec.name, ppath, false, true))
+			memcpy(fSpec.name, ppath, ppath[0]+1);		
 		
 		return;
 	default:
-		vRefNum	=	saveVRefNum;
-		parID	= 	saveParID;
+		fSpec.vRefNum	=	saveVRefNum;
+		fSpec.parID		= 	saveParID;
 		break;
 	}
 }
@@ -753,7 +751,7 @@ if (path[0] == ':') {
 		return;
 	}
 
-	memcpy(this->name+1, (char *) path, *this->name = nextPath - path);
+	memcpy(fSpec.name+1, (char *) path, fSpec.name[0] = nextPath - path);
 		
 	if (GetVolume())
 		return;
@@ -778,14 +776,14 @@ while (!fError && *++path == ':')
 <<Inline member functions for class [[GUSIFileSpec]]>>=
 inline OSErr GUSIFileSpec::SetDefaultDirectory()
 {
-	return fError = HSetVol(nil, vRefNum, parID);
+	return fError = HSetVol(nil, fSpec.vRefNum, fSpec.parID);
 }
 
 inline OSErr GUSIFileSpec::GetDefaultDirectory()
 {
-	name[0] 		= 0;
+	fSpec.name[0] 	= 0;
 	fValidInfo		= false;
-	return fError 	= HGetVol(nil, &vRefNum, &parID);
+	return fError 	= HGetVol(nil, &fSpec.vRefNum, &fSpec.parID);
 }
 @
 
@@ -794,25 +792,25 @@ If [[name]] is used, we have to make sure that it ends with a colon.
 OSErr GUSIFileSpec::GetVolume(short index)
 {
 	fValidInfo	=	false;
-	if (name[0] || index>=0) {
+	if (fSpec.name[0] || index>=0) {
 		GUSIIOPBWrapper<ParamBlockRec>	vol;
 		
-		vol->volumeParam.ioVRefNum		=	vRefNum;
-		vol->volumeParam.ioNamePtr		=	name;
+		vol->volumeParam.ioVRefNum	=	fSpec.vRefNum;
+		vol->volumeParam.ioNamePtr	=	fSpec.name;
 		vol->volumeParam.ioVolIndex	=	index;
 		
-		if (index < 0 && name[name[0]] != ':')
-			name[++name[0]] = ':';
+		if (index < 0 && fSpec.name[fSpec.name[0]] != ':')
+			fSpec.name[++fSpec.name[0]] = ':';
 	
 		if (fError = GUSIFSGetVInfo(&vol))
 			return fError;
 		
-		vRefNum	=	vol->volumeParam.ioVRefNum;
+		fSpec.vRefNum	=	vol->volumeParam.ioVRefNum;
 	} else {
-		fError 	= 	noErr;
-		vRefNum	= 	0;
+		fError 			= 	noErr;
+		fSpec.vRefNum	= 	0;
 	}
-	parID		=	fsRtParID;
+	fSpec.parID			=	fsRtParID;
 	
 	return fError;
 }
@@ -828,12 +826,12 @@ the root pseudo directory.
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec & GUSIFileSpec::operator--()
 {
-	if (parID == fsRtParID) {
-		vRefNum 	= ROOT_MAGIC_COOKIE;
-		parID   	= 0;
-		name[0] 	= 0;
-		fError		= noErr;
-		fValidInfo	= false;
+	if (fSpec.parID == fsRtParID) {
+		fSpec.vRefNum 	= ROOT_MAGIC_COOKIE;
+		fSpec.parID   	= 0;
+		fSpec.name[0] 	= 0;
+		fError			= noErr;
+		fValidInfo		= false;
 	} else 
 		DirInfo();
 	
@@ -845,10 +843,10 @@ GUSIFileSpec & GUSIFileSpec::operator--()
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec & GUSIFileSpec::operator++()
 {
-	if (!parID && vRefNum == ROOT_MAGIC_COOKIE) {
-		vRefNum	=	0;
-		parID	=	fsRtParID;
-		name[0]	=	0;
+	if (!fSpec.parID && fSpec.vRefNum == ROOT_MAGIC_COOKIE) {
+		fSpec.vRefNum	=	0;
+		fSpec.parID		=	fsRtParID;
+		fSpec.name[0]	=	0;
 		
 		goto punt;
 	} 
@@ -864,9 +862,9 @@ GUSIFileSpec & GUSIFileSpec::operator++()
 		goto punt;
 	}
 	
-	parID		= fInfo->DirInfo().ioDrDirID;
-	name[0] 	= 0;
-	fValidInfo	= false;
+	fSpec.parID		= fInfo->DirInfo().ioDrDirID;
+	fSpec.name[0] 	= 0;
+	fValidInfo		= false;
 
 punt:	
 	return *this;
@@ -887,9 +885,9 @@ GUSIFileSpec & GUSIFileSpec::AddPathComponent(const char * name, int length, boo
 		if (!++(*this))
 			goto punt;
 	
-	memcpy(this->name+1, name, *this->name = length);
+	memcpy(fSpec.name+1, name, fSpec.name[0] = length);
 		
-	if (parID == fsRtParID)
+	if (fSpec.parID == fsRtParID)
 		GetVolume();
 
 punt:	
@@ -901,7 +899,7 @@ punt:
 <<Inline member functions for class [[GUSIFileSpec]]>>=
 inline GUSIFileSpec &	GUSIFileSpec::operator+=(ConstStr31Param name)
 {
-	return AddPathComponent((char *) name+1, *name, true);
+	return AddPathComponent((char *) name+1, name[0], true);
 }
 
 inline GUSIFileSpec &	GUSIFileSpec::operator+=(const char * name)
@@ -927,7 +925,7 @@ GUSIFileSpec operator+(const FSSpec & spec, const char * name)
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec & GUSIFileSpec::operator[](short index)
 {
-	if (parID == fsRtParID) 
+	if (fSpec.parID == fsRtParID) 
 		GetVolume(index);
 	else 
 		CatInfo(index);
@@ -939,25 +937,25 @@ GUSIFileSpec & GUSIFileSpec::operator[](short index)
 <<Member functions for class [[GUSIFileSpec]]>>=
 void GUSIFileSpec::SetVRef(short vref)
 {
-	vRefNum 	= vref;
-	fValidInfo	= false;
+	fSpec.vRefNum 	= vref;
+	fValidInfo		= false;
 }
 
 void GUSIFileSpec::SetParID(long parid)
 {
-	parID	 	= parid;
+	fSpec.parID	 	= parid;
+	fValidInfo		= false;
+}
+
+void GUSIFileSpec::SetName(ConstStr63Param name)
+{
+	PLstrcpy(fSpec.name, name);
 	fValidInfo	= false;
 }
 
-void GUSIFileSpec::SetName(ConstStr63Param nam)
+void GUSIFileSpec::SetName(const char * name)
 {
-	PLstrcpy(name, nam);
-	fValidInfo	= false;
-}
-
-void GUSIFileSpec::SetName(const char * nam)
-{
-	memcpy(name+1, nam, *name = strlen(nam));
+	memcpy(fSpec.name+1, name, fSpec.name[0] = strlen(name));
 	fValidInfo	= false;
 }
 @
@@ -984,11 +982,11 @@ const GUSICatInfo * GUSIFileSpec::CatInfo(short index)
 	if (fValidInfo && !index)	// Valid already
 		return &fInfo.fPB;
 		
-	fInfo->DirInfo().ioVRefNum 	= vRefNum;
-	fInfo->DirInfo().ioDrDirID 	= parID;
-	fInfo->DirInfo().ioNamePtr 	= (StringPtr) name;
+	fInfo->DirInfo().ioVRefNum 		= fSpec.vRefNum;
+	fInfo->DirInfo().ioDrDirID 		= fSpec.parID;
+	fInfo->DirInfo().ioNamePtr 		= (StringPtr) fSpec.name;
 	fInfo->DirInfo().ioFDirIndex 	= index;
-	fInfo->DirInfo().ioACUser 	= 0;
+	fInfo->DirInfo().ioACUser 		= 0;
 		
 	fValidInfo = !(fError = GUSIFSGetCatInfo(&fInfo)) && index>=0;
 		
@@ -1006,7 +1004,7 @@ inline const GUSICatInfo * GUSIFileSpec::CatInfo() const
 inline const GUSICatInfo * GUSIFileSpec::DirInfo()
 {
 	if (CatInfo(-1)) {
-		parID 		= fInfo->DirInfo().ioDrParID;
+		fSpec.parID = fInfo->DirInfo().ioDrParID;
 		fValidInfo	= true;
 		
 		return &fInfo.fPB;
@@ -1036,9 +1034,9 @@ char * GUSIFileSpec::FullPath() const
 	*(path += sScratchSize-1) = 0;
 	
 	for (;;) {
-		if (PrependPathComponent(path, current.name, directory))
+		if (PrependPathComponent(path, current.fSpec.name, directory))
 			return nil;
-		if (current.parID == fsRtParID)
+		if (current.fSpec.parID == fsRtParID)
 			return path;
 		if (!--current)
 			return nil;
@@ -1075,10 +1073,10 @@ char *	GUSIFileSpec::RelativePath(const FSSpec & dir) const
 	GUSIFileSpec current(dir);
 	if (current.GetVolume(0))
 		return FullPath();
-	short	relVRef = current.vRefNum;
-	long	relDirID= current.parID;
+	short	relVRef = current.fSpec.vRefNum;
+	long	relDirID= current.fSpec.parID;
 	current = *this;
-	if (current.GetVolume(0) || current.vRefNum != relVRef)
+	if (current.GetVolume(0) || current.fSpec.vRefNum != relVRef)
 		return FullPath();
 		
 	char * 					path 		= CScratch();
@@ -1092,14 +1090,14 @@ char *	GUSIFileSpec::RelativePath(const FSSpec & dir) const
 	*(path += sScratchSize-1) = 0;
 	
 	for (;;) {
-		if (PrependPathComponent(path, current.name, directory))
+		if (PrependPathComponent(path, current.fSpec.name, directory))
 			return nil;
-		if (current.parID == relDirID) {
+		if (current.fSpec.parID == relDirID) {
 			if (directory)
 				*--path = ':';
 			return path;
 		}
-		if (current.parID == fsRtParID)
+		if (current.fSpec.parID == fsRtParID)
 			return path;
 			if (!--current)
 			return nil;
@@ -1124,7 +1122,7 @@ char * GUSIFileSpec::EncodedPath() const
 	if (!CScratch())
 		return nil;
 
-	GUSI_sprintf(sScratch, "\021%04hX%08X:%#s", vRefNum, parID, name);
+	GUSI_sprintf(sScratch, "\021%04hX%08X:%#s", fSpec.vRefNum, fSpec.parID, fSpec.name);
 	
 	return sScratch;
 }
@@ -1146,7 +1144,7 @@ OSErr GUSIFileSpec::Resolve(bool gently)
 	
 	fValidInfo	=	false;
 	
-	return fError = ResolveAliasFile(this, true, &isFolder, &wasAlias);
+	return fError = ResolveAliasFile(&fSpec, true, &isFolder, &wasAlias);
 }
 @
 
@@ -1195,7 +1193,7 @@ char * GUSIFileSpec::AliasPath() const
 
 <<Get the [[AliasHandle]] for the alias file and detach it>>=
 short	oldRes	=	CurResFile();
-short	res 	= 	FSpOpenResFile(this, fsRdPerm);
+short	res 	= 	FSpOpenResFile(&fSpec, fsRdPerm);
 if (res == -1) {
 	GUSI_MUTABLE(GUSIFileSpec, fError) 	= 	ResError();
 	alias	=	nil;
@@ -1235,17 +1233,17 @@ Comparisons are again a bit tricky because of the volume numbers.
 <<Member functions for class [[GUSIFileSpec]]>>=
 bool operator==(const GUSIFileSpec & one, const GUSIFileSpec & other)
 {
-	if (one.parID != other.parID || !EqualString(one.name, other.name, false, true))
+	if (one.fSpec.parID != other.fSpec.parID || !EqualString(one.fSpec.name, other.fSpec.name, false, true))
 		return false;
-	if (one.vRefNum == other.vRefNum)
+	if (one.fSpec.vRefNum == other.fSpec.vRefNum)
 		return true;
 	GUSIFileSpec current;
 	current = one;
 	current.GetVolume(0);
-	short vRef1 = current.vRefNum;
+	short vRef1 = current.fSpec.vRefNum;
 	current = other;
 	current.GetVolume(0);
-	short vRef2 = current.vRefNum;
+	short vRef2 = current.fSpec.vRefNum;
 	
 	return vRef1 == vRef2;
 }
@@ -1266,11 +1264,11 @@ Reference conversion is straightforward, as is [[operator->]].
 <<Inline member functions for class [[GUSIFileSpec]]>>=
 inline GUSIFileSpec::operator const FSSpec &() const
 {
-	return *this;
+	return fSpec;
 }
 inline const FSSpec * GUSIFileSpec::operator->() const
 {
-	return this;
+	return &fSpec;
 }
 @
 
@@ -1287,7 +1285,7 @@ inline GUSIFileSpec::const_pointer::operator const GUSIFileSpec *() const
 }
 inline GUSIFileSpec::const_pointer::operator const FSSpec *() const
 {
-	return &static_cast<const FSSpec &>(*ptr);
+	return &ptr->fSpec;
 }
 inline GUSIFileSpec::const_pointer GUSIFileSpec::operator&() const
 {
@@ -1306,7 +1304,7 @@ inline GUSIFileSpec::pointer::operator GUSIFileSpec *() const
 }
 inline GUSIFileSpec::pointer::operator const FSSpec *() const
 {
-	return &static_cast<const FSSpec &>(*ptr);
+	return &ptr->fSpec;
 }
 inline GUSIFileSpec::pointer GUSIFileSpec::operator&()
 {
@@ -1436,7 +1434,7 @@ into an auxiliary procedure.
 static OSErr GUSIFileSpec2FSp(const GUSIFileSpec & spec, FSSpec * desc)
 {
 	if (!spec.Error())
-		*desc = static_cast<const FSSpec &>(spec);
+		*desc = spec;
 	
 	return spec.Error();
 }
@@ -1452,6 +1450,12 @@ OSErr GUSIPath2FSp(const char * path, FSSpec * desc)
 	{ return GUSIFileSpec2FSp(GUSIFileSpec(path, true), desc); 		}
 OSErr GUSISpecial2FSp(OSType object, short vol, FSSpec * desc)
 	{ return GUSIFileSpec2FSp(GUSIFileSpec(object, vol), desc); 	}
+@
+
+The temporary constructor is only a little bit trickier.
+<<C API functions for [[GUSIFileSpec]]>>=
+OSErr GUSIMakeTempFSp(short vol, long dirID, FSSpec * desc)
+	{ return GUSIFileSpec2FSp((dirID ? GUSITempFileSpec(vol, dirID) : GUSITempFileSpec(vol)), desc); 		} 
 @
 
 The manipulators look a bit like constructors.
