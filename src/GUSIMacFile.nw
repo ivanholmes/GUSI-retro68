@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.14  1999/08/02 07:02:45  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.13  1999/07/19 06:21:03  neeri
 % Add mkdir/rmdir, fix various file manager related bugs
 %
@@ -93,6 +96,7 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 #include <TextUtils.h>
 #include <Resources.h>
 
+<<Prototypes for [[GUSIMacFileSocket]] interrupt level routines>>
 <<Definition of class [[GUSIMacFileSocket]]>>
 <<Definition of class [[GUSIMacDirectory]]>>
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>
@@ -1517,14 +1521,22 @@ bool GUSIMacFileSocket::Supports(ConfigOption config)
 
 \subsubsection{Interrupt level routines for [[GUSIMacFileSocket]]}
 
+<<Prototypes for [[GUSIMacFileSocket]] interrupt level routines>>=
+class GUSIMacFileSocket;
+
+static void GUSIMFRead(GUSIMacFileSocket * sock);
+static void GUSIMFReadDone(ParamBlockRec * pb);
+static void GUSIMFWrite(GUSIMacFileSocket * sock);
+static void GUSIMFWriteDone(ParamBlockRec * pb);
+static void GUSIMFWakeup(ParamBlockRec * pb);
 <<Privatissima of [[GUSIMacFileSocket]]>>=
 ParamBlockRec				fReadPB;
 ParamBlockRec				fWritePB;
-friend static void 			GUSIMFRead(GUSIMacFileSocket * sock);
-friend static void 			GUSIMFReadDone(ParamBlockRec * pb);
-friend static void 			GUSIMFWrite(GUSIMacFileSocket * sock);
-friend static void 			GUSIMFWriteDone(ParamBlockRec * pb);
-friend static void 			GUSIMFWakeup(ParamBlockRec * pb);
+friend void 				GUSIMFRead(GUSIMacFileSocket * sock);
+friend void 				GUSIMFReadDone(ParamBlockRec * pb);
+friend void 				GUSIMFWrite(GUSIMacFileSocket * sock);
+friend void 				GUSIMFWriteDone(ParamBlockRec * pb);
+friend void 				GUSIMFWakeup(ParamBlockRec * pb);
 static IOCompletionUPP		sReadProc;
 static IOCompletionUPP		sWriteProc;
 static IOCompletionUPP		sWakeupProc;

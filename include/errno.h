@@ -1,7 +1,7 @@
 /*  Metrowerks Standard Library  Version 2.4  1998 March 10  */
 
-/*  $Date: 1999/03/17 09:05:00 $ 
- *  $Revision: 1.3 $ 
+/*  $Date: 1999/05/29 06:30:53 $ 
+ *  $Revision: 1.4 $ 
  *  $NoKeywords: $ 
  *
  *		Copyright © 1995-1998 Metrowerks, Inc.
@@ -23,7 +23,7 @@
 
 #include <sys/errno.h>
 
-#if defined(__cplusplus) && defined(_MSL_USING_NAMESPACE)
+#if defined(__cplusplus) && defined(_MSL_USING_NAMESPACE) && (__MSL__ < 0x5000)
 	using namespace std;
 #endif
 
