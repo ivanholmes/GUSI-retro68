@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.23 2001/01/17 08:55:37 neeri Exp $
+% $Id: Makefile.nw,v 1.24 2001/01/22 04:31:11 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.24  2001/01/22 04:31:11  neeri
+% Last minute changes for 2.1.5
+%
 % Revision 1.23  2001/01/17 08:55:37  neeri
 % Make LP tools configurable
 %
@@ -220,6 +223,7 @@ C/C++ library untouched.
 <<Build rules for [[TestMTTcp]]>>
 <<Build rules for [[TestFileSpecs]]>>
 <<Build rules for [[TestHTGet]]>>
+<<Build rules for [[TestHTGet_OT]]>>
 <<Build rules for [[TestDuplicate]]>>
 @
 
@@ -292,6 +296,20 @@ TestHTGet.SC : TestHTGet.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestHTGet.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.cp}.o.SC
 TestHTGet.MrC : TestHTGet.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestHTGet.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.cp}.o.MrC
+@
+
+[[TestHTGet_OT]] executes a HTTP GET request using Open Transport.
+<<Build rules for [[TestHTGet_OT]]>>=
+tests	::	TestHTGet_OT.68K TestHTGet_OT.PPC TestHTGet_OT.SC TestHTGet_OT.MrC
+
+TestHTGet_OT.68K : TestHTGet.cp.o.68K $(GUSI68K)
+	${Link68K} -o TestHTGet_OT.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHTGet.cp GUSIConfig_OTINET.cp}.o.68K
+TestHTGet_OT.PPC : TestHTGet.cp.o.PPC $(GUSIPPC)
+	${LinkPPC} -o TestHTGet_OT.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHTGet.cp GUSIConfig_OTINET.cp}.o.PPC
+TestHTGet_OT.SC : TestHTGet.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestHTGet.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestHTGet.cp GUSIConfig_OTINET.cp}.o.SC
+TestHTGet_OT.MrC : TestHTGet.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestHTGet_OT.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestHTGet.cp GUSIConfig_OTINET.cp}.o.MrC
 @
 
 [[TestDuplicate]] duplicates a file.
