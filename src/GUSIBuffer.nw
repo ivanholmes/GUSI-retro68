@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.17  2000/03/15 07:22:06  neeri
+% Enforce alignment choices
+%
 % Revision 1.16  1999/09/09 07:19:18  neeri
 % Fix read-ahead switch-off
 %
@@ -76,6 +79,7 @@ normal code and the other interrupt level code.
 #include <MacTypes.h>
 
 #include "GUSIDiag.h"
+#include "GUSIBasics.h"
 
 #include <ConditionalMacros.h>
 
@@ -210,10 +214,10 @@ GUSIRingBuffer(size_t bufsiz);
 operator void*();
 @ %def GUSIRingBuffer::GUSIRingBuffer GUSIRingBuffer::~GUSIRingBuffer
 
-The direct interface to [[GUSIRingBuffer]] is straightforward: [[Produce()]] copies
-memory into the buffer, [[Consume()]]Êcopies memory from the buffer, [[Free()]]
-determines how much space there is for [[Produce()]]Êand [[Valid()]]Êdetermines
-how much space there is for [[Consume()]].
+The direct interface to [[GUSIRingBuffer]] is straightforward: [[Produce]] copies
+memory into the buffer, [[Consume]]Êcopies memory from the buffer, [[Free]]
+determines how much space there is for [[Produce]]Êand [[Valid]]Êdetermines
+how much space there is for [[Consume]].
 <<Direct interface for [[GUSIRingBuffer]]>>=
 void	Produce(void * from, size_t & len);
 void 	Produce(const GUSIGatherer & gather, size_t & len, size_t & offset);
@@ -225,14 +229,14 @@ size_t	Free();
 size_t	Valid();
 @ %def GUSIRingBuffer::Produce GUSIRingBuffer::Consume GUSIRingBuffer::Free GUSIRingBuffer::Valid
 
-[[ProduceBuffer()]]Êtries to find in the ring buffer a contiguous free block of
+[[ProduceBuffer]]Êtries to find in the ring buffer a contiguous free block of
 memory of the specified size [[len]] or otherwise the biggest available free 
-block, returns a pointer to it and sets [[len]] to its length. [[ValidBuffer()]]
+block, returns a pointer to it and sets [[len]] to its length. [[ValidBuffer]]
 specifies that the next [[len]]Êbytes of the ring buffer now contain valid data.
 
 [[ConsumeBuffer]] returns a pointer to the next valid byte and sets [[len]] to 
 the minimum of the number of contiguous valid bytes and the value of len on 
-entry. [[FreeBuffer()]] specifies that the next [[len]] bytes of the ring 
+entry. [[FreeBuffer]] specifies that the next [[len]] bytes of the ring 
 buffer were consumed and are no longer needed.
 <<Indirect interface for [[GUSIRingBuffer]]>>=
 void *	ProduceBuffer(size_t & len);
@@ -242,12 +246,12 @@ void 	FreeBuffer(void * buffer, size_t len);
 @ %def GUSIRingBuffer::ProduceBuffer GUSIRingBuffer::ConsumeBuffer GUSIRingBuffer::ValidBuffer GUSIRingBuffer::FreeBuffer
 
 Before the nonpreemptive partner changes any of the buffer's data structures,
-the [[GUSIRingBuffer]]Êmember functions call [[Lock()]], and after the change is
-complete, they call [[Release()]]. An interrupt level piece of code before 
+the [[GUSIRingBuffer]]Êmember functions call [[Lock]], and after the change is
+complete, they call [[Release]]. An interrupt level piece of code before 
 changing any data structures has to determine whether the buffer is locked by
-calling [[Locked()]]. If the buffer is locked or otherwise in an unsuitable state,
-the code can specify a procedure to be called during the next [[Release()]] by 
-calling [[Defer()]]. A deferred procedure should call [[ClearDefer()]] to avoid
+calling [[Locked]]. If the buffer is locked or otherwise in an unsuitable state,
+the code can specify a procedure to be called during the next [[Release]] by 
+calling [[Defer]]. A deferred procedure should call [[ClearDefer]] to avoid
 getting activated again at the next opportunity.
 <<Synchronization support for [[GUSIRingBuffer]]>>=
 void 		Lock();
@@ -260,7 +264,7 @@ void		ClearDefer();
 
 It is possible to switch buffer sizes during the existence of a buffer, but we
 have to be somewhat careful, since some asynchronous call may still be writing
-into the old buffer. [[PurgeBuffers()]], called at safe times, cleans up old
+into the old buffer. [[PurgeBuffers]], called at safe times, cleans up old
 buffers.
 <<Buffer switching for [[GUSIRingBuffer]]>>=
 void		SwitchBuffer(size_t bufsiz);
@@ -486,8 +490,8 @@ fFree			=	bufsiz;
 fInUse			=	false;
 @
 
-The relationships between the various pointers are captured by [[Invariant()]] which
-uses the auxiliary function [[Distance()]] to determine the distance between two
+The relationships between the various pointers are captured by [[Invariant]] which
+uses the auxiliary function [[Distance]] to determine the distance between two
 pointers in the presence of wrap around areas.
 <<Privatissima of [[GUSIRingBuffer]]>>=
 bool	Invariant();
@@ -581,7 +585,7 @@ void GUSIRingBuffer::PurgeBuffers()
 }
 @
 
-[[ObsoleteBuffer()]] swaps the data structures of [[fNewBuffer]] and the current
+[[ObsoleteBuffer]] swaps the data structures of [[fNewBuffer]] and the current
 buffer and finally prepends [[fNewBuffer]] to [[fOldBuffer]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void GUSIRingBuffer::ObsoleteBuffer()
@@ -618,7 +622,7 @@ GUSIRingBuffer::~GUSIRingBuffer()
 @
 
 Since the direct interface is built on the indirect interface, we deal with the latter 
-first. [[ProduceBuffer()]]Êis the most complicated member function, as it has the most
+first. [[ProduceBuffer]]Êis the most complicated member function, as it has the most
 freedom in how to do its job.
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void * GUSIRingBuffer::ProduceBuffer(size_t & len)
@@ -652,7 +656,7 @@ while (fNewBuffer) {
 }
 @
 
-At the core of [[ProduceBuffer()]] is the code to calculate the best possible free block
+At the core of [[ProduceBuffer]] is the code to calculate the best possible free block
 in [[streak]] and adjust [[len]].
 <<Calculate the size of a free block in [[GUSIRingBuffer]] and adjust [[len]]>>=
 size_t	streak	=	fEnd - fProduce;
@@ -666,7 +670,7 @@ if (len > streak)
 
 To keep free space as contiguous as possible, we reset the production and consumption
 pointers whenever the buffer becomes empty. Since this code is only called from 
-[[ProduceBuffer()]], we know that there is no outstanding data producing call. This
+[[ProduceBuffer]], we know that there is no outstanding data producing call. This
 is also a good opportunity to switch buffers.
 <<Reset pointers if [[GUSIRingBuffer]] is empty>>=
 if (!fValid) {
@@ -689,7 +693,7 @@ if (streak < (fFree >> 1) && streak < len) {
 }
 @
 
-Compared to [[ProduceBuffer()]], [[ConsumeBuffer()]]Êis quite simple as we don't have the 
+Compared to [[ProduceBuffer]], [[ConsumeBuffer]]Êis quite simple as we don't have the 
 option of skipping anything.
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void * GUSIRingBuffer::ConsumeBuffer(size_t & len)
@@ -717,7 +721,7 @@ while (fNewBuffer && !fValid && !fInUse)
 	ObsoleteBuffer();
 @
 
-[[ValidBuffer()]] concludes an action started by [[ProduceBuffer]]Êby advancing [[fProduce]].
+[[ValidBuffer]] concludes an action started by [[ProduceBuffer]]Êby advancing [[fProduce]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void GUSIRingBuffer::ValidBuffer(void * buffer, size_t len)
 {
@@ -742,7 +746,7 @@ void GUSIRingBuffer::ValidBuffer(void * buffer, size_t len)
 }
 @
 
-[[FreeBuffer()]] concludes an action started by [[ConsumeBuffer]]Êby advancing [[fConsume]].
+[[FreeBuffer]] concludes an action started by [[ConsumeBuffer]]Êby advancing [[fConsume]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void GUSIRingBuffer::FreeBuffer(void *, size_t len)
 {
@@ -763,7 +767,7 @@ void GUSIRingBuffer::FreeBuffer(void *, size_t len)
 }
 @
 
-Now for the direct interface. [[Produce()]] combines [[ProduceBuffer]]Êwith [[ValidBuffer]].
+Now for the direct interface. [[Produce]] combines [[ProduceBuffer]]Êwith [[ValidBuffer]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void GUSIRingBuffer::Produce(void * from, size_t & len)
 {
@@ -785,7 +789,7 @@ void GUSIRingBuffer::Produce(void * from, size_t & len)
 }
 @
 
-[[Consume()]] combines [[ConsumeBuffer]]Êwith [[FreeBuffer]].
+[[Consume]] combines [[ConsumeBuffer]]Êwith [[FreeBuffer]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void GUSIRingBuffer::Consume(void * to, size_t & len)
 {
@@ -814,7 +818,8 @@ strategy.
 <<Privatissima of [[GUSIRingBuffer]]>>=
 void IterateIOVec(const GUSIScattGath & sg, size_t & len, size_t & offset, bool produce);
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::IterateIOVec(const GUSIScattGath & sg, size_t & len, size_t & offset, bool produce)
+void GUSIRingBuffer::IterateIOVec(
+	const GUSIScattGath & sg, size_t & len, size_t & offset, bool produce)
 {
 	const iovec *	vec = sg.IOVec();
 	iovec 			io  = vec[0];
