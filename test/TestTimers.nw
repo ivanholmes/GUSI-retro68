@@ -1,0 +1,87 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestTimers.nw		-	Test the GUSITiimer class
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIBasics.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Testing the [[GUSITimer]]Êclass}
+
+This is a test program for the [[GUSITimer]] class. We test it by solving
+the Hamming Problem: Printing all multiples of 3, 5, and 7, in ascending
+order, without duplicates. We solve this with three threads sleeping 300
+500, and 700 milliseconds at a time.
+
+<<TestTimers.cp>>=
+#include "GUSIBasics.h"
+
+#include <iostream.h>
+#include <iomanip.h>
+
+<<Global status for [[TestTimers]]>>
+<<Thread procedure for [[TestTimers]]>>
+<<Main program for [[TestTimers]]>>
+@
+
+The only global status we need is [[gLastNumber]], which serves both to eliminate
+duplicates and to terminate the program
+<<Global status for [[TestTimers]]>>=
+long gLastNumber	=	0;
+@
+
+The main program is quite simple.
+<<Main program for [[TestTimers]]>>=
+void main()
+{
+	void * 		dontCare;
+	ThreadID	mul3;
+	ThreadID	mul5;
+	ThreadID	mul7;
+	
+	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 3, 20480, kCreateIfNeeded, &dontCare, &mul3);
+	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 5, 20480, kCreateIfNeeded, &dontCare, &mul5);
+	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 7, 20480, kCreateIfNeeded, &dontCare, &mul7);
+
+	while (gLastNumber < 20) {
+		cout << "Main Yielding " << TickCount() << "\n";
+		GUSIContext::Current()->Yield(false);
+		cout << "Main Back " << TickCount() << "\n";
+	}
+	
+	DisposeThread(mul3, 0, false);
+	DisposeThread(mul5, 0, false);
+	DisposeThread(mul7, 0, false);
+}
+@
+
+And so is the multiplier thread itself.
+<<Thread procedure for [[TestTimers]]>>=
+pascal void * MultiplierThread(void * inc)
+{
+	long	cur			= 0;
+	long	incr		= (long) inc;
+	
+	GUSITimer * timer 	= new GUSITimer();
+	
+	for (;;) {
+		cout << incr << " Yielding " << TickCount() << "\n";
+		timer->Sleep(incr*1000);
+		GUSIContext::Current()->Yield(true);
+		cout << incr << " Back     " << TickCount() << "\n";
+		cur += incr;
+		if (gLastNumber > cur)
+			cout << "Oops... wanted to print " << cur
+				 << " but we are already at " << gLastNumber << "." << "\n";
+		else if (gLastNumber == cur)
+			;
+		else 
+			cout << setw(5) << (gLastNumber = cur) << setw(12) << TickCount() << "\n";
+	}
+}
+@
+
+\end{document}

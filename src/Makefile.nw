@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id$
+% $Id: Makefile.nw,v 1.1.1.1 1996/11/03 02:43:33 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
-% $Log: Makefile,v $
+% $Log: Makefile.nw,v $
+# Revision 1.1.1.1  1996/11/03  02:43:33  neeri
+# Imported into CVS
+#
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -13,31 +16,49 @@
 \section{Build rules for GUSI}
 
 <<Makefile.mk>>=
+<<Compiler options for GUSI>>
+<<Libraries for GUSI tests>>
 <<Source files for GUSI>>
 <<Directory locations for GUSI>>
 <<Pattern rules for GUSI>>
 <<Top level rules for GUSI>>
+<<Test build rules for GUSI>>
 <<Object build rules for GUSI>>
+<<Bulk build rules for GUSI>>
+@
+
+Our build target for development is the Metrowerks C/C++ compiler.
+<<Compiler options for GUSI>>=
+COpt		=	-sym on -i ::include
+C68K		=	MWC68K ${COpt} -model far -mbg on
+CPPC		=	MWCPPC ${COpt} -traceback
+ROptions 	= 	-i :
+Lib68K		=	MWLink68K -xm library -sym on
+LibPPC		=	MWLinkPPC -xm library -sym on
+LOpt		= 	-sym on -w -xm mpwtool
+Link68K		=	MWLink68K ${LOpt} -model far
+LinkPPC		=	MWLinkPPC ${LOpt} 
 @
 
 <<Top level rules for GUSI>>=
 all		:	source html
-.PHONY 	:	source html
-source 	:	$(BUILDS) $(HEADERS) $(SOURCES)
+.PHONY 	:	source html tests
+source 	:	$(SOURCES)
 html 	:	$(HTMLS)
 @
 
 Almost all GUSI source files are built from nowebs.
 <<Source files for GUSI>>=
-SRCWEBS		=	GUSISocket.nw	GUSIDiag.nw		GUSIBasics.nw	GUSIBuffer.nw
+SRCWEBS		=	GUSIDiag.nw		GUSIBasics.nw
+TESTWEBS	=	TestTimers.nw
 BUILDWEBS	=	Makefile.nw
-WEBS		=	$(SRCWEBS) $(BUILDWEBS)
+WEBS		=	$(SRCWEBS) $(BUILDWEBS) $(TESTWEBS)
 WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/)
 WEBSOURCES	=	$(SRCWEBS:s/.nw/.cp/)
-SOURCES		=	$(WEBSOURCES)
+TESTSOURCES = 	$(TESTWEBS:s/.nw/.cp/)
+SOURCES		=	$(WEBSOURCES) $(WEBHEADERS) $(TESTSOURCES)
 BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
-OBJ68K		=	$(SOURCES:s/.cp/.68K.o/)
-OBJPPC		=	$(SOURCES:s/.cp/.68K.o/)
+OBJ68K		=	:Obj:{$(WEBSOURCES)}.68K.o
 HTMLS		=	$(WEBS:s/.nw/.html/)
 @
 
@@ -47,7 +68,8 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 <<Directory locations for GUSI>>=
 .SOURCE.nw	:	"::web"
 .SOURCE.h	:	"::include"
-.SOURCE.o	:	obj
+.SOURCE.o	:	Obj
+.SOURCE.68K	:	Obj
 .SOURCE.html:	"::HTML"
 @
 
@@ -61,15 +83,61 @@ Most targets can be defined by a pattern rules, combined with a directory rule.
 	nountangle -make -t -R$*.mk 		$<	> $@
 %.html	: %.nw
 	noweave -filter l2h -x -html -t4 	$<	> $@
-%.68K.o	: %.cp
-	Set Src "{{Src}} $<"
+%.68K.o		:	%
+	Set Echo 0
+	Set Src68K "{{Src68K}} $<"
+%.PPC.o		:	%
+	Set Echo 0
+	Set SrcPPC "{{SrcPPC}} $<"
+%.o.68K		:	%
+	$(C68K) -t -ext .o.68K $< -o :Obj:
+%.o.PPC		:	%
+	$(CPPC) -t -ext .o.PPC $< -o :Obj:
 @
 
 <<Object build rules for GUSI>>=
-startsrc .PHONY	:
-	Set Src ""
-object .PHONY	:	startsrc $(OBJECTS) 
-	echo {{Src}}
+Obj :
+	NewFolder	Obj
+@
+
+<<Bulk build rules for GUSI>>=
+Objects68K	:	Obj $(OBJ68K) 
+	Set Echo 1
+	If "{{Src68K}}" != "" 
+		${C68K} -t -fatext {{Src68K}} -o :Obj:
+	End
+	echo > Objects68K
+	
+ObjectsPPC	:	Obj $(OBJPPC) 	
+	Set Echo 1
+	If "{{SrcPPC}}" != "" 
+		${CPPC} -t -fatext {{SrcPPC}} -o :Obj:
+	End
+	echo > ObjectsPPC
+@
+
+<<Test build rules for GUSI>>=
+<<Build rules for [[TestTimers]]>>
+@
+
+<<Build rules for [[TestTimers]]>>=
+tests 	::	source Objects68K
+tests	::	TestTimers
+
+TestTimers : TestTimers.cp.o.68K
+	${Link68K} -o TestTimers :Obj:{TestTimers.cp.o.68K $(OBJ68K)} $(LibFiles68K)
+@
+
+<<Libraries for GUSI tests>>=
+LibFiles68K	=	\
+			"{{MW68KLibraries}}MPWRuntime.68K.lib"		\
+			"{{MW68KLibraries}}MPW ANSI (4i/8d) C.68K.Lib"	\
+			"{{MW68KLibraries}}ANSI (N/4i/8d) C++.68K.Lib"	\
+			"{{MW68KLibraries}}MathLib68K (4i/8d).Lib"	\
+			"{{MW68KLibraries}}MacOS.Lib"			\
+			"{{MW68KLibraries}}CPlusPlus.lib"		\
+			"{{MW68KLibraries}}ToolLibs.o"			\
+			"{{MW68KLibraries}}PLStringFuncs.glue.lib"
 @
 
 \end{document}
