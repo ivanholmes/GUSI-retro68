@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.22  2001/04/01 07:45:06  neeri
+% pre_select needs to call overridden method
+%
 % Revision 1.21  2001/03/20 08:12:55  neeri
 % Further select repairs
 %
@@ -376,9 +379,9 @@ uint16_t		fEvent;
 uint32_t		fNewCompletion;
 uint32_t		fCurCompletion;
 uint32_t		fCompletion;
-friend pascal void GUSIOTNotify(GUSIOTSocket *, OTEventCode, OTResult, void *);
+friend pascal void GUSIOTNotify(void *, OTEventCode, OTResult, void *);
 <<Privatissima of [[GUSIOTStreamSocket]]>>=
-friend pascal void GUSIOTNotify(GUSIOTSocket *, OTEventCode, OTResult, void *);
+friend pascal void GUSIOTNotify(void *, OTEventCode, OTResult, void *);
 <<Initialize fields of [[GUSIOTSocket]]>>=
 fNewEvent 		= 0;
 fEvent 			= 0;
@@ -391,8 +394,9 @@ inline uint32_t CompleteMask(OTEventCode code)
 }
 
 pascal void GUSIOTNotify(
-	GUSIOTSocket * sock, OTEventCode code, OTResult result, void *cookie)
+	void *contextPtr, OTEventCode code, OTResult result, void *cookie)
 {
+	GUSIOTSocket * sock = static_cast<GUSIOTSocket *>(contextPtr);
 	GUSI_MESSAGE1(("GUSIOTNotify %08x %d\n", code, result));
 	switch (code & 0x7f000000L) {
 	case 0:
@@ -474,7 +478,7 @@ GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 		OTAsyncOpenEndpoint(
 			fStrategy->CreateConfiguration(), 
 			0, fStrategy->EndpointInfo(), 
-			reinterpret_cast<OTNotifyProcPtr>(GUSIOTNotify), 
+			NewOTNotifyUPP(GUSIOTNotify), 
 			this)); 
 	AddContext();
 	MopupEvents();

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.18  2001/01/22 04:31:11  neeri
+% Last minute changes for 2.1.5
+%
 % Revision 1.17  2001/01/17 08:40:17  neeri
 % Prevent inlining of overridable functions
 %
@@ -472,6 +475,7 @@ checks before getting to the point.
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::DoAutoInitGraf()
 {
+#if !TARGET_API_MAC_CARBON
 	Ptr curA5 = LMGetCurrentA5();
 	
 	if (!(reinterpret_cast<long>(curA5) & 1) 
@@ -480,6 +484,7 @@ void GUSIConfiguration::DoAutoInitGraf()
 	)
 		if (*reinterpret_cast<GrafPtr **>(curA5) != &qd.thePort)
 			InitGraf(&qd.thePort);
+#endif
 	fAutoInitGraf	=	false;	
 }
 @
@@ -525,6 +530,7 @@ bool CmdPeriod(const EventRecord * event);
 void GUSIConfiguration::CheckInterrupt()
 {
 	if (fSigInt) {
+#if !TARGET_API_MAC_CARBON
 		EvQElPtr		eventQ;
 
 		for (eventQ = (EvQElPtr) LMGetEventQueue()->qHead; eventQ; )
@@ -534,6 +540,13 @@ void GUSIConfiguration::CheckInterrupt()
 				break; 
 			} else
 				eventQ = (EvQElPtr)eventQ->qLink;
+#else
+		if(CheckEventQueueForUserCancel())
+		{
+			raise(SIGINT);
+			FlushEvents(-1, 0);
+		}
+#endif
 	}
 }
 @

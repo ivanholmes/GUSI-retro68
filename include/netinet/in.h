@@ -159,6 +159,7 @@ typedef struct {
  * Options for use with [gs]etsockopt at the IP level.
  * First word of comment is data type; bool is stored in int.
  */
+#if UNIVERSAL_INTERFACES_VERSION < 0x0337
 #define	IP_OPTIONS			 0x01
 #define	IP_TOS				 0x02
 #define	IP_TTL				 0x03
@@ -175,6 +176,7 @@ typedef struct {
 #define	IP_DROP_MEMBERSHIP 0x1014		/* drop an IP group membership		*/
 #define	IP_BROADCAST_IF	 0x1015		/* Set interface for broadcasts 	*/
 #define	IP_RCVIFADDR		 0x1016		/* Set interface for broadcasts 	*/
+#endif
 
 /*
  * Defaults and limits for options

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.8  2000/10/29 19:17:04  neeri
+% Accommodate MSL's non-compliant fopen signature
+%
 % Revision 1.7  2000/10/16 04:34:22  neeri
 % Releasing 2.1.2
 %
@@ -288,10 +291,15 @@ int __close_console(__file_handle handle)
 FILE * __find_unopened_file();
 // __handle_reopen is declared in <stdio.h>
 <<Implementation of ANSI library specific public GUSI functions>>=
-#if __MSL__ >= 0x6000
+#if __MSL__ >= 0x6000 && __MSL__ < 0x7000
 #define fdopen _fdopen
 #endif
+
+#if !defined (__MWERKS__) || __MWERKS__ < 0x2401 // should be MSL, but which one (alex) ?
 FILE * fdopen(int fildes, char *type)
+#else
+FILE * fdopen(int fildes, const char *type)
+#endif
 {
 	FILE			*str;
 

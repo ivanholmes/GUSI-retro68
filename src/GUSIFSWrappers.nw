@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFSWrappers.nw,v $
+% Revision 1.8  2001/07/23 06:31:37  neeri
+% Use PBXGetVolInfoSync to get correct block size for stat() (MacPerl Bug #424874)
+%
 % Revision 1.7  2001/01/17 08:45:49  neeri
 % Make open calls synchronous
 %
@@ -105,15 +108,19 @@ OSErr GUSIFSGetFCBInfo(GUSIIOPBWrapper<FCBPBRec> * fcb)
 @ %def GUSIFSGetFCBInfo
 
 <<Declarations of C++ [[GUSIFSWrappers]]>>=
+#if !TARGET_API_MAC_CARBON
 OSErr GUSIFSGetVInfo(GUSIIOPBWrapper<ParamBlockRec> * pb);
+#endif
 OSErr GUSIFSHGetVInfo(GUSIIOPBWrapper<HParamBlockRec> * pb);
 <<Implementation of [[GUSIFSWrappers]]>>=
+#if !TARGET_API_MAC_CARBON
 OSErr GUSIFSGetVInfo(GUSIIOPBWrapper<ParamBlockRec> * pb)
 {
 	pb->StartIO();
 	PBGetVInfoAsync(&pb->fPB);
 	return pb->FinishIO();
 }
+#endif
 OSErr GUSIFSHGetVInfo(GUSIIOPBWrapper<HParamBlockRec> * pb)
 {
 	pb->StartIO();
@@ -126,10 +133,15 @@ OSErr GUSIFSHGetVInfo(GUSIIOPBWrapper<HParamBlockRec> * pb)
 According to Andreas Grosam, [[PBOpenAsync]] may cause the file not to be closed properly when the
 process quits, so we call that call synchronously.
 <<Declarations of C++ [[GUSIFSWrappers]]>>=
+#if !TARGET_API_MAC_CARBON
 OSErr GUSIFSOpen(GUSIIOPBWrapper<ParamBlockRec> * pb);
+#endif
 <<Declarations of C [[GUSIFSWrappers]]>>=
+#if !TARGET_API_MAC_CARBON
 OSErr GUSIFSOpenDriver(StringPtr name, short * refNum);
+#endif
 <<Implementation of [[GUSIFSWrappers]]>>=
+#if !TARGET_API_MAC_CARBON
 OSErr GUSIFSOpen(GUSIIOPBWrapper<ParamBlockRec> * pb)
 {
 	pb->StartIO();
@@ -148,6 +160,7 @@ OSErr GUSIFSOpenDriver(StringPtr name, short * refNum)
 	
 	return err;
 }
+#endif
 @ %def GUSIFSOpen GUSIFSOpenDriver
 
 <<Declarations of C++ [[GUSIFSWrappers]]>>=

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.11  2001/05/09 08:26:32  neeri
+% Hostname needs to return a name, not a dotted decimal tuple (MacPerl Bug #421705)
+%
 % Revision 1.10  2001/04/01 07:42:27  neeri
 % Reopen on kOTProviderIsClosed
 %
@@ -67,6 +70,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 
+#if UNIVERSAL_INTERFACES_VERSION < 0x0337
 #undef AF_INET
 #undef IP_OPTIONS
 #undef IP_TOS
@@ -77,6 +81,7 @@
 #undef IP_MULTICAST_LOOP
 #undef IP_ADD_MEMBERSHIP
 #undef IP_DROP_MEMBERSHIP
+#endif
 
 #include <OpenTptInternet.h>
 
@@ -125,7 +130,7 @@ uint32_t		fCompletion;
 OSStatus		fAsyncError;
 InetSvcRef		fSvc;
 GUSIContext *	fCreationContext;
-friend pascal void GUSIOTNetDBNotify(GUSIOTNetDB *, OTEventCode, OTResult, void *);
+friend pascal void GUSIOTNetDBNotify(void *, OTEventCode, OTResult, void *);
 <<Initialize fields of [[GUSIOTNetDB]]>>=
 fEvent 				= 0;
 fCompletion			= 0;
@@ -139,8 +144,9 @@ inline uint32_t CompleteMask(OTEventCode code)
 }
 
 pascal void GUSIOTNetDBNotify(
-	GUSIOTNetDB * netdb, OTEventCode code, OTResult result, void *cookie)
+	void *contextPtr, OTEventCode code, OTResult result, void *cookie)
 {
+	GUSIOTNetDB * netdb = static_cast<GUSIOTNetDB *>(contextPtr);
 	GUSI_MESSAGE(("GUSIOTNetDBNotify %08x %d\n", code, result));
 	GUSIContext *	context = netdb->fCreationContext;
 	
@@ -206,7 +212,7 @@ bool GUSIOTNetDB::Resolver()
 		OSStatus syncError = OTAsyncOpenInternetServices(
 			kDefaultInternetServicesPath, 
 			0,
-			reinterpret_cast<OTNotifyProcPtr>(GUSIOTNetDBNotify),
+			NewOTNotifyUPP(GUSIOTNetDBNotify),
 			this);
 		if (!syncError)
 			while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE)))

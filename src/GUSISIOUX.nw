@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISIOUX.nw,v $
+% Revision 1.8  2000/05/23 07:18:03  neeri
+% Improve formatting
+%
 % Revision 1.7  2000/03/06 06:03:29  neeri
 % Check device families for file paths
 %
@@ -254,6 +257,7 @@ bool select(bool * canRead, bool * canWrite, bool *);
 <<Member functions for class [[GUSISIOUXSocket]]>>=
 static bool input_pending()
 {
+#if !TARGET_API_MAC_CARBON
 	QHdrPtr eventQueue = LMGetEventQueue();
 	EvQElPtr element = (EvQElPtr)eventQueue->qHead;
 	
@@ -265,6 +269,9 @@ static bool input_pending()
 	}
 	
 	return false;
+#else
+	return false; // what to do ?
+#endif
 }
 
 bool GUSISIOUXSocket::select(bool * canRead, bool * canWrite, bool *)

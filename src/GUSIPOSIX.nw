@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.25  2001/07/03 05:40:16  neeri
+% Fix truncate (MacPerl Bugs #436893)
+%
 % Revision 1.24  2001/05/10 07:37:02  neeri
 % Only copy required number of words in select (MacPerl Bug #421357)
 %
@@ -112,6 +115,7 @@ time_t time(time_t * timer);
 struct tm * localtime(const time_t * timer);
 struct tm * gmtime(const time_t * timer);
 time_t mktime(struct tm *timeptr);
+int faccess(const char * path, unsigned * cmd, void * arg);
 __END_DECLS
 
 #endif /* _GUSIPOSIX_ */

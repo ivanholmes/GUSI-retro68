@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.9  2000/10/29 19:13:57  neeri
+% Numerous fixes to make it actually work
+%
 % Revision 1.8  2000/10/16 04:34:23  neeri
 % Releasing 2.1.2
 %
@@ -167,8 +170,8 @@ PPCParamBlockRec	fSendPB;
 PPCParamBlockRec	fRecvPB;
 friend void 		GUSIPPCSend(GUSIPPCSocket * sock);
 friend void 		GUSIPPCRecv(GUSIPPCSocket * sock);
-friend void 		GUSIPPCSendDone(PPCParamBlockPtr pb);
-friend void 		GUSIPPCRecvDone(PPCParamBlockPtr pb);
+friend pascal void 		GUSIPPCSendDone(PPCParamBlockPtr pb);
+friend pascal void 		GUSIPPCRecvDone(PPCParamBlockPtr pb);
 static PPCCompUPP	sSendProc;
 static PPCCompUPP	sRecvProc;
 @ %def GUSIPPCSocket::fSendPB GUSIPPCSocket::fSendPB GUSIPPCSend GUSIPPCRecv
@@ -190,7 +193,7 @@ if (!sRecvProc)
 [[GUSIPPCSendDone]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
 If a send fails, the whole send buffer is cleared.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCSendDone(PPCParamBlockPtr pb)
+pascal void GUSIPPCSendDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
 		reinterpret_cast<GUSIPPCSocket *>((char *)pb-offsetof(GUSIPPCSocket, fSendPB));
@@ -246,7 +249,7 @@ void GUSIPPCSend(GUSIPPCSocket * sock)
 
 [[GUSIPPCRecvDone]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCRecvDone(PPCParamBlockPtr pb)
+pascal void GUSIPPCRecvDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
 		reinterpret_cast<GUSIPPCSocket *>((char *)pb-offsetof(GUSIPPCSocket, fRecvPB));
@@ -308,7 +311,7 @@ bool		fRestartListen;
 char		fNumListeners;
 char		fCurListener;
 char		fNextListener;
-friend void GUSIPPCListenDone(PPCParamBlockPtr pb);
+friend pascal void GUSIPPCListenDone(PPCParamBlockPtr pb);
 friend void GUSIPPCListen(GUSIPPCSocket * sock);
 static PPCCompUPP sListenProc;
 @ %def GUSIPPCSocket::fListeners GUSIPPCSocket::fListenLock
@@ -343,7 +346,7 @@ next passive open, if possible. Blocking on [[fInputBuffer]] is somewhat
 bizarre; we're not actually using the buffer, just its lock. The only 
 times this lock is used is when the socket is shutting down.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCListenDone(PPCParamBlockPtr pb)
+pascal void GUSIPPCListenDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
 		(GUSIPPCSocket *)((char *)pb-offsetof(GUSIPPCSocket, fRecvPB));
@@ -388,7 +391,7 @@ void GUSIPPCListen(GUSIPPCSocket * sock)
 Some functions simply need to wake up the socket again. These are always called
 on [[fSendPB]], because [[fRecvPB]] might be in use by a [[PPCInform]] call.
 <<Privatissima of [[GUSIPPCSocket]]>>=
-friend void GUSIPPCDone(PPCParamBlockPtr pb);
+friend pascal void GUSIPPCDone(PPCParamBlockPtr pb);
 static PPCCompUPP sDoneProc;
 @ %def GUSIPPCSocket::GUSIPPCDone GUSIPPCSocket::sDoneProc
 <<Member functions for class [[GUSIPPCSocket]]>>=
@@ -399,7 +402,7 @@ if (!sDoneProc)
 @
 
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCDone(PPCParamBlockPtr pb)
+pascal void GUSIPPCDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
 		(GUSIPPCSocket *)((char *)pb-offsetof(GUSIPPCSocket, fSendPB));

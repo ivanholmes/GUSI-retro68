@@ -122,7 +122,7 @@ int	fcntl __P((int, int, ...));
 /* This properly belongs into stdio.h, but that header is outside of
    GUSI's control
 */
-#if defined(__MWERKS__) & !defined(_SFSTDIO_H)
+#if defined(__MSL__) && __MSL__ < 0x7000 && !defined(_SFSTDIO_H)
 FILE * fdopen(int fildes, char *type);
 #else
 FILE * fdopen(int fildes, const char *type);

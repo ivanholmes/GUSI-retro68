@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.14  2001/01/17 08:55:16  neeri
+% Detect and return ETIMEDOUT condition
+%
 % Revision 1.13  2000/10/29 20:31:53  neeri
 % Releasing 2.1.3
 %
@@ -312,8 +315,9 @@ struct CreateArg {
 		: fRealProc(realProc), fRealArg(realArg) {}
 };
 
-static pascal void * GUSIThreadEntryProcWrapper(CreateArg * arg)
+static pascal void * GUSIThreadEntryProcWrapper(void *threadParam)
 {
+	CreateArg * arg = static_cast<CreateArg *>(threadParam);
 	CreateArg	fixedArg = *arg;
 	
 	delete arg;
@@ -338,7 +342,7 @@ int pthread_create(
 	GUSIContext::Setup(true);
 	*thread = static_cast<GUSIPThread *>(
 		GUSIContextFactory::Instance()->CreateContext(
-				reinterpret_cast<ThreadEntryProcPtr>(GUSIThreadEntryProcWrapper),
+				NewThreadEntryUPP(GUSIThreadEntryProcWrapper),
 				new CreateArg(proc, arg), 
 				attr[0]->fStackSize));
 	switch (thread[0]->Error()) {

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.12  2001/01/17 08:48:04  neeri
+% Introduce Expired(), Reset()
+%
 % Revision 1.11  2000/10/29 18:36:32  neeri
 % Fix time_t signedness issues
 %
@@ -278,7 +281,7 @@ reason, S64Divide is not defined for native functions.
 <<Member functions for class [[GUSITime]]>>=
 time_t GUSITime::Deconstruct(int64_t & rem)
 {
-#if TYPE_LONGLONG
+#if TYPE_LONGLONG && (!TARGET_API_MAC_CARBON || UNIVERSAL_INTERFACES_VERSION < 0x0334) // S64Mod is not anymore in Carbon....
 	rem = S64Mod(fTime, S64Set(1000000000));
 	return static_cast<time_t>(U32SetU(SInt64ToUInt64(S64Div(fTime, S64Set(1000000000)))));
 #else
@@ -442,11 +445,13 @@ GUSITime GUSITime::GM2LocalTime()
 
 [[GUSITimerProc]] wakes up the context.
 <<Member functions for class [[GUSITimer]]>>=
-static void GUSITimerProc(TMTask * tm)
+static DEFINE_API_STDCALL(void) GUSITimerProc(TMTask * tm)
 {
 	GUSITimer * timer = static_cast<GUSITimer *>(tm);
 	
+#if !TARGET_API_MAC_CARBON
 	GUSIProcess::A5Saver	saveA5(timer->Context());
+#endif
 	
 	timer->Wakeup();
 }
@@ -491,7 +496,7 @@ GUSITimer::GUSITimer(bool wakeup, GUSIContext * context)
 		context 	= GUSIContext::CreateCurrent();
 	if (wakeup) {
 		if (!sTimerProc)
-			sTimerProc 	= NewTimerProc(GUSITimerProcEntry);
+			sTimerProc 	= NewTimerUPP(GUSITimerProcEntry);
 		tmAddr 			= sTimerProc;
 	} else
 		tmAddr  		= 0;

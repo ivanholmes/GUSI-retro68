@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.26  2001/07/23 06:31:37  neeri
+% Use PBXGetVolInfoSync to get correct block size for stat() (MacPerl Bug #424874)
+%
 % Revision 1.25  2001/05/09 08:23:38  neeri
 % Make opendir() on nonexistent directories fail
 %
@@ -1584,18 +1587,18 @@ bool GUSIMacFileSocket::Supports(ConfigOption config)
 class GUSIMacFileSocket;
 
 static void GUSIMFRead(GUSIMacFileSocket * sock);
-static void GUSIMFReadDone(ParamBlockRec * pb);
+static DEFINE_API_STDCALL(void) GUSIMFReadDone(ParamBlockRec * pb);
 static void GUSIMFWrite(GUSIMacFileSocket * sock);
-static void GUSIMFWriteDone(ParamBlockRec * pb);
-static void GUSIMFWakeup(ParamBlockRec * pb);
+static DEFINE_API_STDCALL(void) GUSIMFWriteDone(ParamBlockRec * pb);
+static DEFINE_API_STDCALL(void) GUSIMFWakeup(ParamBlockRec * pb);
 <<Privatissima of [[GUSIMacFileSocket]]>>=
 ParamBlockRec				fReadPB;
 ParamBlockRec				fWritePB;
 friend void 				GUSIMFRead(GUSIMacFileSocket * sock);
-friend void 				GUSIMFReadDone(ParamBlockRec * pb);
+friend DEFINE_API_STDCALL(void) 				GUSIMFReadDone(ParamBlockRec * pb);
 friend void 				GUSIMFWrite(GUSIMacFileSocket * sock);
-friend void 				GUSIMFWriteDone(ParamBlockRec * pb);
-friend void 				GUSIMFWakeup(ParamBlockRec * pb);
+friend DEFINE_API_STDCALL(void) 				GUSIMFWriteDone(ParamBlockRec * pb);
+friend DEFINE_API_STDCALL(void) 				GUSIMFWakeup(ParamBlockRec * pb);
 static IOCompletionUPP		sReadProc;
 static IOCompletionUPP		sWriteProc;
 static IOCompletionUPP		sWakeupProc;
@@ -1622,11 +1625,11 @@ IOCompletionUPP	GUSIMacFileSocket::sWriteProc	= 0;
 IOCompletionUPP	GUSIMacFileSocket::sWakeupProc	= 0;
 <<Initialize fields of [[GUSIMacFileSocket]]>>=
 if (!fReadShutdown && !sReadProc)
-	sReadProc = NewIOCompletionProc(GUSIMFReadDoneEntry);
+	sReadProc = NewIOCompletionUPP(GUSIMFReadDoneEntry);
 if (!fWriteShutdown && !sWriteProc)
-	sWriteProc = NewIOCompletionProc(GUSIMFWriteDoneEntry);
+	sWriteProc = NewIOCompletionUPP(GUSIMFWriteDoneEntry);
 if (!sWakeupProc)
-	sWakeupProc = NewIOCompletionProc(GUSIMFWakeupEntry);
+	sWakeupProc = NewIOCompletionUPP(GUSIMFWakeupEntry);
 @
 
 The write and read parameter blocks are highly specialized and never really
@@ -1648,12 +1651,14 @@ if (!fWriteShutdown) {
 [[GUSIMFWriteDone]] does all its work between [[fWritePB]] and [[fOutputBuffer]].
 If a write fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
-static void GUSIMFWriteDone(ParamBlockRec * pb)
+static DEFINE_API_STDCALL(void) GUSIMFWriteDone(ParamBlockRec * pb)
 {
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
-	GUSIProcess::A5Saver saveA5(sock->Process());	
+#if !TARGET_API_MAC_CARBON
+	GUSIProcess::A5Saver saveA5(sock->Process());
+#endif
 	GUSI_SMESSAGE("Write done.\n");
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWriteDone), pb);
@@ -1716,12 +1721,14 @@ sock->fWritePB.ioParam.ioPosMode = fsAtMark +
 [[GUSIMFReadDone]] does all its work between [[fReadPB]] and [[fInputBuffer]].
 If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
-static void GUSIMFReadDone(ParamBlockRec * pb)
+static DEFINE_API_STDCALL(void) GUSIMFReadDone(ParamBlockRec * pb)
 {
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
+#if !TARGET_API_MAC_CARBON
 	GUSIProcess::A5Saver saveA5(sock->Process());	
+#endif
 	GUSI_MESSAGE(("Read done (0x%x/%d).\n", pb->ioParam.ioActCount, pb->ioParam.ioResult));
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFReadDone), pb);
@@ -1777,7 +1784,7 @@ else if (free > sock->fBlockSize)
 
 [[GUSIMFWakeup]] simply wakes up its socket.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
-static void GUSIMFWakeup(ParamBlockRec * pb)
+static DEFINE_API_STDCALL(void) GUSIMFWakeup(ParamBlockRec * pb)
 {
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
