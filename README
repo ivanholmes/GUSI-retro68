@@ -104,6 +104,15 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.8		02Jul01
+
+ - truncate() was broken [Chris Nandor, MacPerl Bug #436893].
+ - errors of MPW calls wouldn't be propagated correctly in MWPPC code 
+ 	[Chris Nandor, MacPerl Bug #436537].
+ - open(..., O_CREAT|O_EXCL) would fail with MPW sockets [Thomas Wegner, MacPerl Bug #425901].
+ - S_ISFIFO and S_ISSOCK were broken (a bug apparently inherited straight from BSD).
+   [Thomas Wegner, MacPerl Bug #430930].
+ 
 Version 2.1.7		15Apr01
 
  - Path resolution of absolute paths with embedded aliases was broken.
