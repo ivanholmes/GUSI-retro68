@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.2  1998/08/01 21:32:03  neeri
+% About ready for 2.0a1
+%
 % Revision 1.1  1998/01/25 21:02:44  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -121,8 +124,8 @@ void GUSISetupConsoleStdio();
 }
 <<Member functions for class [[GUSIDescriptorTable]]>>=
 <<Default implementation of [[GUSISetupConsole]]>>
-<<Inline member functions for class [[GUSIDescriptorTable]]>>=
-inline GUSIDescriptorTable * GUSIDescriptorTable::Instance()
+
+GUSIDescriptorTable * GUSIDescriptorTable::Instance()
 {
 	if (!sInstance.get()) {
 		sInstance = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable());

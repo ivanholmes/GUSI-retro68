@@ -77,7 +77,6 @@ off_t	 lseek __P((int, off_t, int));
 __END_DECLS
 
 #include <machine/ansi.h>
-#include <machine/types.h>
 
 /* To avoid ugly namespace issues, we borrow all ANSI C defined types
    from ANSI headers 

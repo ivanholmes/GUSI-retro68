@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.6  1998/08/01 21:32:01  neeri
+% About ready for 2.0a1
+%
 % Revision 1.5  1998/01/25 20:53:52  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -49,6 +52,7 @@ singleton class.
 #include "GUSIConfig.h"
 #include "GUSIDiag.h"
 #include "GUSIContext.h"
+#include "GUSIFSWrappers.h"
 
 #include <PLStringFuncs.h>
 #include <Resources.h>
@@ -177,7 +181,7 @@ void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
 {
 	FInfo	info;	
 
-	if (FSpGetFInfo(&name, &info))
+	if (GUSIFSGetFInfo(&name, &info))
 		return;
 	info.fdType 	=	fDefaultType;
 	info.fdCreator	=	fDefaultCreator;
@@ -185,7 +189,7 @@ void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
 	<<Try matching file suffix rules>>
 
 determined:	
-	FSpSetFInfo(&name, &info);
+	GUSIFSSetFInfo(&name, &info);
 }
 @
 

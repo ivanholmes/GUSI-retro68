@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.5  1998/01/25 20:53:50  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.4  1996/12/22 19:57:54  neeri
 % TCP streams work
 %
@@ -31,6 +34,7 @@ This section defines various services used by all parts of GUSI:
 global variables.
 \item Waiting for completion of asynchronous calls.
 \item Event handling.
+\item Compiler features.
 \end{itemize}
 
 To protect our name space further, we maintain a strict C interface unless 
@@ -61,6 +65,7 @@ first by all GUSI source files.
 #include <utility>
 #include <algorithm>
 
+<<Definition of compiler features>>
 <<Definition of hook handling>>
 <<Definition of error handling>>
 <<Definition of event handling>>
@@ -76,6 +81,7 @@ first by all GUSI source files.
 #include "GUSIDiag.h"
 
 #include <sys/errno.h>
+#include <netdb.h>
 
 #include <Types.h>
 #include <Events.h>
@@ -85,11 +91,19 @@ first by all GUSI source files.
 #include <LowMem.h>
 #include <AppleEvents.h>
 #include <QuickDraw.h>
+#include <MacTCP.h>
 
 <<Implementation of hook handling>>
 <<Implementation of error handling>>
 <<Implementation of event handling>>
 @
+
+\subsection{Definition of compiler features}
+
+If possible, we use unnamed namespaces to wrap internal code.
+<<Definition of compiler features>>=
+#define GUSI_COMPILER_HAS_NAMESPACE
+@ %def GUSI_COMPILER_HAS_NAMESPACE
 
 \subsection{Definition of hook handling}
 
@@ -142,16 +156,17 @@ of [[GUSISetMacError]] is not always appropriate, so some routines will have to
 preprocess some error codes. 
 
 The domain name routines use an analogous variable [[h_errno]], which is 
-manipulated with [[GUSISetHostError]].
+manipulated with [[GUSISetHostError]] and [[GUSISetMacHostError]].
 
 All routines return 0 if 0 was passed and -1 otherwise.
 <<Definition of error handling>>=
 typedef short OSErr;
 
-int 	GUSISetPosixError(int error);
-int 	GUSISetMacError(OSErr error);
-int 	GUSISetHostError(int error);
-@ %def GUSISetPosixError GUSISetMacError GUSISetHostError
+int GUSISetPosixError(int error);
+int GUSISetMacError(OSErr error);
+int GUSISetHostError(int error);
+int GUSISetMacHostError(OSErr error);
+@ %def GUSISetPosixError GUSISetMacError GUSISetHostError GUSISetMacHostError
 
 POSIX routines should never set [[errno]] from nonzero to zero. On the other
 hand, it's sometimes useful to see whether some particular region of the
@@ -363,6 +378,29 @@ int GUSISetHostError(int error)
 		return -1;
 	} else
 		return 0;
+}
+
+int GUSISetMacHostError(OSErr error)
+{
+	switch (error) {
+	case noErr: 
+		return 0;
+	case nameSyntaxErr:
+	case noNameServer:
+	case authNameErr:
+		h_errno = HOST_NOT_FOUND;	
+		break;
+	case noResultProc:
+	case dnrErr:
+	default:
+		h_errno = NO_RECOVERY;
+		break;
+	case noAnsErr:
+	case outOfMemory:
+		h_errno = TRY_AGAIN;
+		break;
+	}
+	return -1;
 }
 @ %def h_errno
 

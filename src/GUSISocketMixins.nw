@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.3  1998/01/25 20:53:59  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.2  1997/11/13 21:12:13  neeri
 % Fall 1997
 %
@@ -111,10 +114,10 @@ public:
 	GUSISMInputBuffer();
 	bool 			DoGetSockOpt(
 						int * result, int level, int optname, 
-						void *optval, int * optlen);
+						void *optval, socklen_t * optlen);
 	bool 			DoSetSockOpt(
 						int * result, int level, int optname, 
-						void *optval, int optlen);	
+						void *optval, socklen_t optlen);	
 	bool 			DoIoctl(int * result, unsigned int request, va_list arg);
 };
 @ %def GUSISMInputBuffer GUSISMInputBuffer::fInputBuffer 
@@ -130,10 +133,10 @@ public:
 	GUSISMOutputBuffer();
 	bool 		DoGetSockOpt(
 						int * result, int level, int optname, 
-						void *optval, int * optlen);
+						void *optval, socklen_t * optlen);
 	bool 		DoSetSockOpt(
 						int * result, int level, int optname, 
-						void *optval, int optlen);	
+						void *optval, socklen_t optlen);	
 };
 @ %def GUSISMOutputBuffer
 
@@ -196,7 +199,7 @@ inline GUSISMInputBuffer::GUSISMInputBuffer() : fInputBuffer(8192)	{}
 <<Inline member functions for class [[GUSISMInputBuffer]]>>=
 inline bool GUSISMInputBuffer::DoGetSockOpt(
 					int * result, int level, int optname, 
-					void *optval, int *)
+					void *optval, socklen_t *)
 {
 	if (level == SOL_SOCKET && optname == SO_RCVBUF) {
 		*(int *)optval = (int)fInputBuffer.Size();
@@ -211,7 +214,7 @@ inline bool GUSISMInputBuffer::DoGetSockOpt(
 <<Inline member functions for class [[GUSISMInputBuffer]]>>=
 inline bool GUSISMInputBuffer::DoSetSockOpt(
 					int * result, int level, int optname, 
-					void *optval, int)
+					void *optval, socklen_t)
 {
 	if (level == SOL_SOCKET && optname == SO_RCVBUF) {
 		fInputBuffer.SwitchBuffer(*(int *)optval);
@@ -243,7 +246,7 @@ inline GUSISMOutputBuffer::GUSISMOutputBuffer() : fOutputBuffer(8192)	{}
 <<Inline member functions for class [[GUSISMOutputBuffer]]>>=
 inline bool GUSISMOutputBuffer::DoGetSockOpt(
 					int * result, int level, int optname, 
-					void *optval, int *)
+					void *optval, socklen_t *)
 {
 	if (level == SOL_SOCKET && optname == SO_SNDBUF) {
 		*(int *)optval = (int)fOutputBuffer.Size();
@@ -258,7 +261,7 @@ inline bool GUSISMOutputBuffer::DoGetSockOpt(
 <<Inline member functions for class [[GUSISMOutputBuffer]]>>=
 inline bool GUSISMOutputBuffer::DoSetSockOpt(
 					int * result, int level, int optname, 
-					void *optval, int)
+					void *optval, socklen_t)
 {
 	if (level == SOL_SOCKET && optname == SO_SNDBUF) {
 		fOutputBuffer.SwitchBuffer(*(int *)optval);

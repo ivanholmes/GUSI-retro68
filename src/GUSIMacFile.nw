@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.3  1998/08/01 21:28:58  neeri
+% Add directory operations
+%
 % Revision 1.2  1998/02/11 12:57:14  neeri
 % PowerPC Build
 %
@@ -42,14 +45,21 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 <<GUSIMacFile.cp>>=
 #include "GUSIInternal.h"
 #include "GUSIMacFile.h"
+#include "GUSIFSWrappers.h"
 #include "GUSISocketMixins.h"
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
+#include "GUSIConfig.h"
 
 #include <sys/fcntl.h>
+#include <sys/stat.h>
 #include <stddef.h>
+#include <unistd.h>
 
+#include <Aliases.h>
 #include <Devices.h>
+#include <TextUtils.h>
+#include <Resources.h>
 
 <<Definition of class [[GUSIMacFileSocket]]>>
 <<Definition of class [[GUSIMacDirectory]]>>
@@ -143,9 +153,9 @@ GUSISocket * GUSIMacFileDevice::open(GUSIFileToken & file, int flags)
 	
 	<<Translate [[flags]] into [[permission]]>>
 tryOpen:
-	<<Attempt [[FSpOpen]] into [[fileRef]]>>
+	<<Attempt [[Open]] into [[fileRef]]>>
 	<<If file didn't exist, try to create it and [[goto tryOpen]] if successful>>
-	<<Handle errors from [[FSpOpen]]>>
+	<<Handle errors from [[Open]]>>
 	<<Handle [[O_EXCL]] and [[O_TRUNC]]>>
 	
 	return open(fileRef, flags);
@@ -166,18 +176,21 @@ case O_RDWR:
 @
 
 Now, we attempt to open the data or resource fork of the file.
-<<Attempt [[FSpOpen]] into [[fileRef]]>>=
+<<Attempt [[Open]] into [[fileRef]]>>=
 if (flags & O_RSRC)
-	err = FSpOpenRF(&file, permission, &fileRef);
+	err = GUSIFSOpenRF(&file, permission, &fileRef);
 else
-	err = FSpOpenDF(&file, permission, &fileRef);
+	err = GUSIFSOpenDF(&file, permission, &fileRef);
 @
 
 If the file did not exist, we try to create it. We don't need to worry 
 about special casing for [[O_RSRC]] here, I think.
 <<If file didn't exist, try to create it and [[goto tryOpen]] if successful>>=
 if (err == fnfErr && (flags & O_CREAT)) {
-	err = FSpCreate(&file, 'MPS ', 'TEXT', -1);	// MUST touch folder here!
+	if (!(err = GUSIFSCreate(&file))) {
+		GUSIConfiguration::Instance()->SetDefaultFType(file);
+		file.TouchFolder();
+	}
 	if (!err || err == dupFNErr) {
 		flags &= ~(O_CREAT | O_EXCL); 			// Avoid loop or false positive
 		goto tryOpen;							// Retry
@@ -185,8 +198,8 @@ if (err == fnfErr && (flags & O_CREAT)) {
 }
 @
 
-Now we check whether the [[FSpOpen]] ultimately succeeded.
-<<Handle errors from [[FSpOpen]]>>=
+Now we check whether the [[Open]] ultimately succeeded.
+<<Handle errors from [[Open]]>>=
 switch (err) {
 case afpObjectTypeErr:
 	return GUSISetPosixError(EISDIR), static_cast<GUSIMacFileSocket *>(nil);
@@ -233,7 +246,211 @@ virtual int remove(GUSIFileToken & file);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 int GUSIMacFileDevice::remove(GUSIFileToken & file)
 {
-	return GUSISetMacError(FSpDelete(&file));
+	return GUSISetMacError(GUSIFSDelete(&file));
+}
+@
+
+[[rename]] can be a surprisingly difficult operation.
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int rename(GUSIFileToken & file, const char * newname);
+@
+
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::rename(GUSIFileToken & file, const char * newname)
+{
+	OSErr			err;
+	GUSIFileSpec	newfile(newname, true);
+	
+	<<Ensure that file to rename exists and new name resides on same volume>>
+	bool	samename = EqualString(file->name, newfile->name, true, true);
+	bool    samedir  = file->parID == newfile->parID;
+	bool    newexists= newfile.Exists();
+	<<Handle special renaming cases by recursing>>
+	<<Move existing [[target]] out of the way>>
+	if (samedir)
+		err = GUSIFSRename(&file, newfile->name);
+	else if (samename) 
+		err = GUSIFSCatMove(&file, newfile->parID);
+	else 
+		err = GUSIFSMoveRename(&file, &newfile);
+
+cleanuptarget:
+	<<Clean up existing target>>
+		
+	return GUSISetMacError(err);
+}
+@
+
+We can only move a file around a volume.
+<<Ensure that file to rename exists and new name resides on same volume>>=
+if (!file.Exists())
+	return GUSISetMacError(file.Error());
+if (file->vRefNum != newfile->vRefNum)
+	return GUSISetPosixError(EXDEV);
+@
+
+If one of the two files is locked, or if the two names are distinct only by case,
+we call ourselves recursively, wrapped in the special case code. These conditions
+are rare, so some inefficiency is not all that tragic.
+<<Handle special renaming cases by recursing>>=
+if (samename && samedir)
+	return 0;
+if (file.CatInfo()->Locked()) {
+	GUSIFSRstFLock(&file);
+	int res = rename(file, newname);
+	GUSIFSSetFLock(res ? &file : &newfile);
+	return res;
+}
+if (newexists && file.CatInfo()->Locked()) {
+	GUSIFSRstFLock(&newfile);
+	int res = rename(file, newname);
+	if (res)
+		GUSIFSSetFLock(&newfile);
+	return res;
+}
+if (samedir && !samename && EqualString(file->name, newfile->name, false, true))
+	newexists = false;
+@
+
+If the target name refers to an existing file, we stash it away until we're
+sure the rename succeeded.
+<<Move existing [[target]] out of the way>>=
+GUSIFileSpec	target;
+if (newexists) {
+	GUSITempFileSpec target(newfile->vRefNum, newfile->parID);
+	if (err = GUSIFSRename(&newfile, target->name))
+		return GUSISetMacError(err);
+}
+<<Clean up existing target>>=
+if (newexists)
+	if (!err)
+		GUSIFSDelete(&target);
+	else
+		GUSIFSRename(&target, newfile->name);
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int stat(GUSIFileToken & file, struct stat * buf);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::stat(GUSIFileToken & file, struct stat * buf)
+{
+	GUSISocket * sock = open(file, O_RDONLY);
+	if (!sock)
+		return -1;
+		
+	int res = sock->fstat(buf);
+	
+	delete sock;
+	
+	return res;
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int chmod(GUSIFileToken & file, mode_t mode);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::chmod(GUSIFileToken & file, mode_t mode)
+{
+	if (file.IsDevice())
+		return GUSISetPosixError(EINVAL);
+	if (!file.Exists())
+		return GUSISetPosixError(ENOENT);
+	if (file.IsFile()) 
+		if (mode & S_IWUSR) {
+			if (file.CatInfo()->Locked())
+				GUSIFSRstFLock(&file);
+		} else {
+			if (!file.CatInfo()->Locked())
+				GUSIFSSetFLock(&file);
+		}
+	
+	return 0;
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int utime(GUSIFileToken & file, const utimbuf * times);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::utime(GUSIFileToken & file, const utimbuf * times)
+{
+	if (file.IsDevice())
+		return GUSISetPosixError(EINVAL);
+	if (!file.Exists())
+		return GUSISetPosixError(ENOENT);
+	GUSIIOPBWrapper<GUSICatInfo>	info;
+	info.fPB = *file.CatInfo();
+	info->hFileInfo.ioDirID = file->parID;
+	if (times)
+		info->hFileInfo.ioFlMdDat = times->modtime;
+	return GUSISetMacError(GUSIFSSetCatInfo(&info));
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int access(GUSIFileToken & file, int mode);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::access(GUSIFileToken & file, int mode)
+{
+	if (file.IsDevice())
+		return GUSISetPosixError(EINVAL);
+		
+	const GUSICatInfo * info	= file.CatInfo();
+
+	if (!info)
+		switch (file.Error()) {
+			case afpAccessDenied:
+				return GUSISetPosixError(EACCES);
+			case ioErr:
+				return GUSISetPosixError(EIO);
+			case bdNamErr:
+			case fnfErr:
+			case nsvErr:
+			case paramErr:
+			case dirNFErr:
+			case afpObjectTypeErr:
+				/* ENOENT */
+			default:
+				return GUSISetPosixError(ENOENT);		/* Don't know what the error is. */
+		}
+	
+	// 
+	// Under our simplifying assumptions, we don't check AppleShare permissions,
+	// so if we managed to do a GetCatInfo, R_OK and F_OK are already assumed
+	// to be true
+	//
+	if (mode & W_OK) {
+		//
+		// Check if volume is locked
+		//
+		GUSIIOPBWrapper<HParamBlockRec>	vol;
+		
+		vol->volumeParam.ioNamePtr	= nil;
+		vol->volumeParam.ioVolIndex	= 0;
+		vol->volumeParam.ioVRefNum	= file->vRefNum;
+
+		if (GUSIFSHGetVInfo(&vol))
+			return GUSISetPosixError(EINVAL);	// Should never happen
+			
+		if (vol->volumeParam.ioVAtrb & 0x8080)
+			return GUSISetPosixError(EROFS);	// Yup, volume is locked
+		
+		//
+		// Check if file is locked
+		//
+		if (info->Locked())
+			return GUSISetPosixError(EACCES); // Yup, file is locked
+	}
+
+   // 
+   // Check executability via Exec hook
+   //
+#if 0
+   if (mode & X_OK)
+   	if (!GUSIExec(ref))
+   		return GUSISetPosixError(EACCES);
+#endif
+
+	return 0;
 }
 @
 
@@ -242,12 +459,346 @@ virtual GUSIDirectory * opendir(GUSIFileToken & file);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 GUSIDirectory * GUSIMacFileDevice::opendir(GUSIFileToken & file)
 {
-	GUSIFileSpec & spec(file);
-	++spec;
+	return new GUSIMacDirectory(static_cast<FSSpec &>(++file));
+}
+@
 
-	FSSpec  fss(file);
+[[symlink]] has to reproduce the Finder's alias creation process, which is
+quite complex.
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int symlink(GUSIFileToken & to, const char * newlink);
+@
+
+[[VRef2Icon]] finds the driver icon for a volume.
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+static OSErr VRef2Icon(short vRef, Handle * icon)
+{
+	OSErr	err;
+	short 	cRef;
+
+	{
+		<<Get volume information into [[vRef]] and [[cRef]]>>
+	}
+	{
+		<<Get volume icon>>
+	}
 	
-	return new GUSIMacDirectory(fss);
+	return noErr;
+}
+<<Get volume information into [[vRef]] and [[cRef]]>>=
+GUSIIOPBWrapper<HParamBlockRec>	hpb;
+hpb->volumeParam.ioVRefNum	=	vRef;
+hpb->volumeParam.ioNamePtr	=	nil;
+hpb->volumeParam.ioVolIndex	=	0;
+if (err = GUSIFSHGetVInfo(&hpb))
+	return err;
+vRef 						=	hpb->volumeParam.ioVDrvInfo;
+cRef						=	hpb->volumeParam.ioVDRefNum;
+<<Get volume icon>>=
+GUSIIOPBWrapper<ParamBlockRec>	pb;
+pb->cntrlParam.ioVRefNum	=	vRef;
+pb->cntrlParam.ioCRefNum	=	cRef;
+pb->cntrlParam.csCode	=	21;
+
+if (err = pb.Control())
+	return err;
+
+PtrToHand(*(Ptr *) pb->cntrlParam.csParam, icon, 256);
+@
+
+[[AliasTypeExpert]] finds the right file type, creator, icon location and icon
+ID for the alias. This is complicated by many special cases.
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+typedef OSType	AliasTypeMap[2];
+
+static AliasTypeMap sMap[]	=	{
+	<<Special folder types and their alias types>>
+	{     0,      0}
+};
+
+static void AliasTypeExpert(
+	const GUSIFileSpec & file, 
+	OSType * 			fCreator, 
+	OSType * 			fType,
+	GUSIFileSpec * 		iconFile,
+	short * 			iconID)
+{
+	const GUSICatInfo *		info = file.CatInfo();
+	
+	*fCreator 	= 'MACS';
+	*iconFile	= file;
+	*iconID		= kCustomIconResource;
+	
+	if (!info->IsFile())	{
+		<<Determine [[fType]] for folder and volume aliases>>
+		if (file->parID == fsRtParID)	{
+			iconFile->SetParID(fsRtDirID);
+			iconFile->SetName("\pIcon\n");
+		} else {
+			*iconFile += "\pIcon\n";
+		}
+	} else {
+		*fType	=	info->hFileInfo.ioFlFndrInfo.fdType;
+		*fCreator=	info->hFileInfo.ioFlFndrInfo.fdCreator;
+	}
+
+	return;
+error:
+	*fType		=	0;
+	*fCreator	=	0;
+}
+@
+
+One of the complex issues is the various AppleShare related aliases, but those
+should not change too much.
+<<Determine [[fType]] for folder and volume aliases>>=
+GetVolParmsInfoBuffer				volParms;
+
+if (!GUSIFSGetVolParms(file->vRefNum, &volParms) && volParms.vMServerAdr)	
+	if (file->parID == fsRtParID)
+		*fType	=	'srvr';
+	else if (!info->HasRdPerm())
+		*fType 	=	'fadr';
+	else
+		*fType	=	'faet';
+else if (file->parID == fsRtParID)
+	*fType	=	'hdsk';
+else if (info->DirIsMounted())
+	*fType = 'famn';
+else if (info->DirIsExported())
+	*fType = 'fash';
+else if (info->DirIsShared())
+	*fType = 'faet';
+else 
+	*fType = 'fdrp';
+<<Check for special folder>>
+@
+
+This is the current list of special folders. I suppose it should be revised 
+occasionally. In fact, it is probably already out of date.
+<<Special folder types and their alias types>>=
+{'amnu', 'faam'},
+{'ctrl', 'fact'},
+{'extn', 'faex'},
+{'pref', 'fapf'},
+{'prnt', 'fapn'},
+{'empt', 'trsh'},
+{'trsh', 'trsh'},
+{'strt', 'fast'},
+{'macs', 'fasy'},
+<<Check for special folder>>=
+if (file->parID != fsRtParID && info->dirInfo.ioDrDirID < 9) {
+	short vRef;
+	long  dirID;
+	
+	for (AliasTypeMap * mapp = sMap; **mapp; ++mapp)
+		if (FindFolder(file->vRefNum, (*mapp)[0], false, &vRef, &dirID))
+			continue;
+		else if (dirID == info->dirInfo.ioDrDirID) {
+			*fType = (*mapp)[1];
+
+			break;
+		}
+}
+@
+
+[[AddIconsToFile]] adds the appropriate icons to the alias file as the custom
+icon. The mechanical part of the work is performed by [[CopyIconFamily]]
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+static OSType sIconTypes[]	=	{
+	'ICN#',
+	'ics#',
+	'icl4',
+	'ics4',
+	'icl8', 
+	'ics8',
+	0
+};
+
+static bool CopyIconFamily(
+	short srcResFile, short srcID, short dstResFile, short dstID)
+{
+	Handle	icon;
+	bool	success	=	false;
+
+	for (OSType * types = sIconTypes; *types; ++types)	{
+		UseResFile(srcResFile);
+		if (icon = Get1Resource(*types, srcID))	{
+			UseResFile(dstResFile);
+			DetachResource(icon);
+			AddResource(icon, *types, dstID, "\p");
+		
+			success = success || !ResError();
+		}
+	}
+	
+	return success;
+}
+
+static bool AddIconsToFile(
+	const GUSIFileSpec &	origFile, 	short aliasFile, 
+	const GUSIFileSpec & 	iconFile,  	short iconID, 
+	bool  plainDisk)
+{
+	bool 	hasCustomIcons 	= false;
+	short	iFile 			= FSpOpenResFile(&iconFile, fsRdPerm);
+	
+	if (iFile != -1) {
+		hasCustomIcons = 
+			CopyIconFamily(iFile, iconID, aliasFile, kCustomIconResource);
+		CloseResFile(iFile);
+	}
+	if (!hasCustomIcons && plainDisk) {
+		Handle icon;
+		if (!VRef2Icon(origFile->vRefNum, &icon))	{
+			AddResource(icon, 'ICN#', kCustomIconResource, "\p");
+			
+			hasCustomIcons = !ResError();
+		}
+	}
+				
+	return hasCustomIcons;
+}
+@
+
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::symlink(GUSIFileToken & to, const char * newlink)
+{
+	if (!to.Exists())
+		return GUSISetPosixError(EIO);
+	if (to.IsDevice())
+		return GUSISetPosixError(EINVAL);
+
+	OSType			fileType;
+	OSType			fileCreator;
+	short			iconID;
+	short			aliasFile;
+	AliasHandle		alias;
+	bool			customIcon;
+	GUSIFileSpec	iconFile;
+	FInfo			info;
+			
+	<<Create and open [[aliasFile]]>>
+		
+	if (NewAlias(nil, &to, &alias))
+		goto closeFile;
+	
+	AddResource((Handle) alias, 'alis', 0, to->name);
+	if (ResError())
+		goto deleteAlias;
+	
+	customIcon = AddIconsToFile(to, aliasFile, iconFile, iconID,
+		fileType == 'hdsk' && fileCreator == 'MACS');
+		
+	CloseResFile(aliasFile);
+
+	GUSIFSGetFInfo(&newnm, &info);
+	info.fdFlags	|=	kIsAlias | (customIcon ? kHasCustomIcon : 0);
+	info.fdFlags	&= ~kHasBeenInited;
+	GUSIFSSetFInfo(&newnm, &info);
+	newnm.TouchFolder();
+	
+	return 0;
+
+deleteAlias:
+	DisposeHandle((Handle) alias);
+closeFile:
+	CloseResFile(aliasFile);
+deleteFile:
+	GUSIFSDelete(&newnm);	
+	
+	return GUSISetPosixError(EIO);
+}
+<<Create and open [[aliasFile]]>>=
+GUSIFileSpec	newnm(newlink, true);
+
+if (newnm.Error())
+	return GUSISetPosixError(EIO);
+if (newnm.Exists())
+	return GUSISetPosixError(EEXIST);
+
+AliasTypeExpert(to, &fileCreator, &fileType, &iconFile, &iconID);
+FSpCreateResFile(&newnm, fileCreator, fileType, smSystemScript);
+
+if (ResError())
+	return GUSISetPosixError(EIO);
+
+aliasFile = FSpOpenResFile(&newnm, fsRdWrPerm);
+if (aliasFile == -1)
+	goto deleteFile;
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int readlink(GUSIFileToken & link, char * buf, int bufsize);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::readlink(GUSIFileToken & link, char * buf, int bufsize)
+{
+	if (link.IsDevice())
+		return GUSISetPosixError(EINVAL);
+	
+	char * resPath = link.AliasPath();	
+
+	if (!(resPath))
+		if (link.Error() == resFNotFound)
+			return GUSISetPosixError(EINVAL);
+		else
+			return GUSISetMacError(link.Error());
+		
+	int len = strlen(resPath);
+	strncpy(buf, resPath, bufsize);
+	
+	if (len >= bufsize)
+		return GUSISetPosixError(ENAMETOOLONG);
+	else
+		return len;
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int fgetfileinfo(GUSIFileToken & file, OSType * creator, OSType * type);
+virtual int fsetfileinfo(GUSIFileToken & file, OSType creator, OSType type);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::fgetfileinfo(GUSIFileToken & file, OSType * creator, OSType * type)
+{
+	FInfo	info;	
+
+	if (file.IsDevice())
+		return GUSISetPosixError(EINVAL);		
+	if (file.Error() || !file.Exists() || GUSIFSGetFInfo(&file, &info))
+		return GUSISetPosixError(EIO);
+	if (creator)
+		*creator	= info.fdCreator;
+	if (type)
+		*type 		= info.fdType;
+}
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::fsetfileinfo(GUSIFileToken & file, OSType creator, OSType type)
+{
+	FInfo	info;	
+
+	if (file.IsDevice())
+		return GUSISetPosixError(EINVAL);		
+	if (file.Error() || !file.Exists() || GUSIFSGetFInfo(&file, &info))
+		return GUSISetPosixError(EIO);
+		
+	info.fdType 	=	type;
+	info.fdCreator	=	creator;
+	info.fdFlags	&= ~kHasBeenInited;
+	
+	if (GUSIFSSetFInfo(&file, &info))
+		return GUSISetPosixError(EIO);
+}
+@
+
+[[faccess]] is a somewhat curious case in that [[GUSIMacFileDevice]] 
+accepts responsibility for handling it, but then does not, in fact, handle
+it.
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int faccess(GUSIFileToken & file, unsigned * cmd, void * arg);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::faccess(GUSIFileToken &, unsigned *, void *)
+{
+	return GUSISetPosixError(EINVAL);
 }
 @
 
@@ -260,9 +811,7 @@ it is helpful to start with the high level routines.
 
 \subsubsection{High level interface for [[GUSIMacFileSocket]]}
 
-The constructor has to initialize a rather large number of data fields, and as a 
-side effect opens the MacTCP driver if necessary. No other interesting activity
-occurs.
+The constructor has to initialize a rather large number of data fields.
 <<Privatissima of [[GUSIMacFileSocket]]>>=
 short	fFileRef;
 bool	fAppend;
@@ -293,15 +842,27 @@ optimization can actually pessimize applications, we're very conservative
 by only turning it on for readonly files and by turning it off as soon as
 [[lseek]] is called. [[SyncRead]] puts the socket into a predictable state
 afterwards.
+
+[[fPosition]] contains the next position where operations apply, not counting
+read-ahead data, but counting write-behind. [[fReadAhead]] indicates that a
+read-ahead should be started on the first read operation. [[fBeyondEOF]] indicates
+that [[fPosition]] resulted from a seek beyond the current end of file position.
+<<Privatissima of [[GUSIMacFileSocket]]>>=
+bool	fReadAhead;
+bool	fBeyondEOF;
+long	fPosition;
+<<Initialize fields of [[GUSIMacFileSocket]]>>=
+fPosition	= 0;
+fReadAhead	= !fReadShutdown;
+fBeyondEOF	= false;
 <<Privatissima of [[GUSIMacFileSocket]]>>=
 void SyncRead();
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 void GUSIMacFileSocket::SyncRead()
 {
+	fReadAhead    = false;
 	fReadShutdown = true;
 	<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
-	if (!fInputBuffer.Valid())
-		return;
 	<<Discard data in input buffer of [[GUSIMacFileSocket]]>>
 }
 @
@@ -320,15 +881,7 @@ if (fReadPB.ioParam.ioResult == 1) {
 If there was data in the buffer, we need to move the file position back by
 the amount of data. 
 <<Discard data in input buffer of [[GUSIMacFileSocket]]>>=
-fReadPB.ioParam.ioCompletion= sWakeupProc;
-fReadPB.ioParam.ioPosMode	= fsFromMark;
-fReadPB.ioParam.ioPosOffset	= -fInputBuffer.Valid();
-AddContext();
-PBSetFPosAsync(&fReadPB);
-while (fReadPB.ioParam.ioResult == 1)
-	GUSIContext::Yield(true);
-RemoveContext();
-fReadPB.ioParam.ioPosMode	= fsAtMark;
+fPosition += fInputBuffer.Valid();
 for (long valid; valid = fInputBuffer.Valid(); )
 	fInputBuffer.FreeBuffer(nil, valid);
 @
@@ -341,14 +894,22 @@ ssize_t GUSIMacFileSocket::read(GUSIScatterer buffer)
 	long	rest 	= buffer.Length();
 	long	offset	= 0;
 	
+	if (fBeyondEOF)
+		return 0;
+
 	<<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>
 	<<Read directly from file into [[buffer]] if necessary>>
+	<<Start read-ahead if necessary>>
+	long done = buffer.Length() - rest;
+	fPosition += done;
+
+	return int(done);
 }
 @
 
 As long as there has been no [[fReadShutdown]], we use the read-ahead buffer.
 <<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>=
-while ((!fReadShutdown || fInputBuffer.Valid()) && rest) {
+while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 	if (fInputBuffer.Valid()) {
 		long len = rest;
 		fInputBuffer.Consume(buffer, len, offset);
@@ -374,18 +935,25 @@ if (!rest)
 fReadPB.ioParam.ioCompletion 	= sWakeupProc;
 fReadPB.ioParam.ioBuffer		= Ptr(buffer.Buffer())+offset;
 fReadPB.ioParam.ioReqCount		= rest;
-AddContext();
 PBReadAsync(&fReadPB);
-while (fReadPB.ioParam.ioResult == 1)
-	GUSIContext::Yield(true);
-RemoveContext();
+<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
 switch (fReadPB.ioParam.ioResult) {
 case eofErr:
 case noErr:
 	rest -= fReadPB.ioParam.ioActCount;
-	return int(buffer.Length() - rest);
+	break;
 default:	
 	return GUSISetMacError(fReadPB.ioParam.ioResult);
+}
+@
+
+We wait for the first [[read]] (and handle it synchronously) before deciding that
+file access is sequential enough for read-ahead.
+<<Start read-ahead if necessary>>=
+if (fReadAhead) {
+	fReadAhead 						= false;
+	fReadPB.ioParam.ioCompletion	= sReadProc;
+	GUSIMFRead(this);
 }
 @
 
@@ -401,7 +969,10 @@ ssize_t GUSIMacFileSocket::write(GUSIGatherer buffer)
 		
 	if (fAppend)
 		lseek(0, SEEK_END);
-
+	else if (fBeyondEOF) {
+		<<Insert null bytes beyond EOF>>
+	}
+	
 	long rest 	= buffer.Length();
 	long offset = 0;
 	if (!fBlocking && fOutputBuffer.Free() < rest)
@@ -411,9 +982,25 @@ ssize_t GUSIMacFileSocket::write(GUSIGatherer buffer)
 		<<Wait for free buffer space on [[GUSIMacFileSocket]]>>
 		fOutputBuffer.Produce(buffer, len, offset);
 		rest -= len;
+		fPosition += len;
 	}	
 	
 	return buffer.Length();
+}
+@
+
+If a [[seek]] operation went beyond EOF and we try to do a [[write]] the space
+in-between has to be filled with null bytes.
+<<Insert null bytes beyond EOF>>=
+long	targetPos = fPosition;
+
+for (lseek(0, SEEK_END); fPosition < targetPos; ) {
+	<<Wait for free buffer space on [[GUSIMacFileSocket]]>>
+	long	size = targetPos - fPosition;
+	Ptr		p = fOutputBuffer.ProduceBuffer(size);
+	memset(p, 0, size);
+	fOutputBuffer.ValidBuffer(p, size);
+	fPosition += size;
 }
 @
 
@@ -484,9 +1071,9 @@ int GUSIMacFileSocket::ioctl(unsigned int request, va_list arg)
 
 [[getsockopt]] and [[setsockopt]] are available for setting buffer sizes.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
-virtual int getsockopt(int level, int optname, void *optval, int * optlen);
+virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
-int GUSIMacFileSocket::getsockopt(int level, int optname, void *optval, int * optlen)
+int GUSIMacFileSocket::getsockopt(int level, int optname, void *optval, socklen_t * optlen)
 {
 	int	result;
 	
@@ -500,9 +1087,9 @@ int GUSIMacFileSocket::getsockopt(int level, int optname, void *optval, int * op
 	return GUSISetPosixError(EOPNOTSUPP);
 }
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
-virtual int setsockopt(int level, int optname, void *optval, int optlen);
+virtual int setsockopt(int level, int optname, void *optval, socklen_t optlen);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
-int GUSIMacFileSocket::setsockopt(int level, int optname, void *optval, int optlen)
+int GUSIMacFileSocket::setsockopt(int level, int optname, void *optval, socklen_t optlen)
 {
 	int	result;
 	
@@ -517,6 +1104,150 @@ int GUSIMacFileSocket::setsockopt(int level, int optname, void *optval, int optl
 }
 @
 
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual off_t lseek(off_t offset, int whence);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+off_t GUSIMacFileSocket::lseek(off_t offset, int whence)
+{
+	if (!fReadShutdown)
+		SyncRead();
+	else if (!fWriteShutdown)
+		fsync();
+		
+	long	eof;
+	long	pos;
+	
+	if (GUSISetMacError(GetEOF(fFileRef, &eof)))
+		return -1; 
+	
+	switch (whence) {
+	case SEEK_CUR:
+		pos = fPosition; 
+		break;
+	case SEEK_END:
+		pos = eof;
+		break;
+	case SEEK_SET:
+		pos = 0;
+		break;
+	default:
+		return GUSISetPosixError(EINVAL);
+	}
+	pos += offset;
+	
+	if (pos > eof)
+		fBeyondEOF = true;
+	else if (pos < 0)
+		return GUSISetPosixError(EINVAL);
+	else if (GUSISetMacError(SetFPos(fFileRef, fsFromStart, pos)))
+		return -1;
+	else
+		fBeyondEOF = false;
+	
+	return fPosition = pos;
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int ftruncate(off_t offset);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int GUSIMacFileSocket::ftruncate(off_t offset)
+{	
+	long pos;
+	
+	if (lseek(offset, SEEK_SET) == -1)
+		return -1;
+	if (fBeyondEOF)
+		return lseek(0, SEEK_END) == -1 ? -1 : 0;
+	else
+		return GUSISetMacError(SetEOF(fFileRef, fPosition));
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int	fstat(struct stat * buf);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int	GUSIMacFileSocket::fstat(struct stat * buf)
+{
+	GUSIFileSpec	spec(fFileRef);
+	
+	if (!spec.Exists())
+		return GUSISetPosixError(ENOENT);
+		
+	const GUSICatInfo & 			cb = *spec.CatInfo();
+	GUSIIOPBWrapper<ParamBlockRec>	pb;
+	Str63							vName;
+	
+	pb->volumeParam.ioNamePtr	=	vName;
+	pb->volumeParam.ioVRefNum	=	spec->vRefNum;
+	pb->volumeParam.ioVolIndex	=	0;
+
+	if (GUSIFSGetVInfo(&pb))
+		return GUSISetPosixError(ENOENT);
+		
+	buf->st_dev		=	pb->ioParam.ioVRefNum;
+	buf->st_ino		=	cb.dirInfo.ioDrDirID;
+	buf->st_nlink	=	1;
+	buf->st_uid		=	0;
+	buf->st_gid		=	0;
+	buf->st_rdev		=	0;
+	buf->st_atime	=	cb.hFileInfo.ioFlMdDat;
+	buf->st_mtime	=	cb.hFileInfo.ioFlMdDat;
+	buf->st_ctime	=	cb.hFileInfo.ioFlCrDat;
+	buf->st_blksize	=	pb->volumeParam.ioVAlBlkSiz;
+
+	if (!cb.IsFile())	{
+		GUSIFileSpec	spec;
+
+		spec.SetVRef(pb->ioParam.ioVRefNum);
+		spec.SetParID(cb.dirInfo.ioDrDirID);
+		
+		++buf->st_nlink;
+
+		if (GUSIConfiguration::Instance()->fAccurateStat) {
+			for (int i = 0; i++ < cb.dirInfo.ioDrNmFls;) {
+				spec	=	spec[i];
+				if (!spec.Error() && spec.CatInfo() && !spec.CatInfo()->IsFile())
+					++buf->st_nlink;
+			}
+		} else {
+			buf->st_nlink	+=	cb.dirInfo.ioDrNmFls;
+		}
+
+		buf->st_mode	=	S_IFDIR | 0666;
+		
+#if 0
+		if (GUSIExec(ref))
+			buf->st_mode	|= 0111;
+#endif
+
+		buf->st_size	=	cb.dirInfo.ioDrNmFls;
+	} else if (cb.IsAlias()) {
+		buf->st_mode	=	S_IFLNK | 0777;
+		buf->st_size	=	cb.hFileInfo.ioFlRLgLen;		/* Data fork is ignored	*/
+	} else if (cb.hFileInfo.ioFlFndrInfo.fdType == '·OCK') {
+		buf->st_mode	=	S_IFSOCK | 0666;
+		buf->st_size	=	cb.hFileInfo.ioFlRLgLen;		/* Data fork is ignored	*/
+	} else {
+		buf->st_mode		=	S_IFREG | 0666;
+
+		if (cb.hFileInfo.ioFlAttrib & 0x01)
+			buf->st_mode &=	~0222;
+
+#if 0
+		if (GUSIExec(ref))
+			buf->st_mode	|= 0111;
+#endif
+
+		buf->st_size	=	cb.hFileInfo.ioFlLgLen;		/* Resource fork is ignored	*/
+	}
+
+	buf->st_blocks	=	(buf->st_size + 511) >> 9;
+
+	return 0;
+}
+@
+
 File sockets implement simple calls.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual bool Supports(ConfigOption config);
@@ -526,6 +1257,7 @@ bool GUSIMacFileSocket::Supports(ConfigOption config)
 	return config == kSimpleCalls;
 }
 @
+
 
 \subsubsection{Interrupt level routines for [[GUSIMacFileSocket]]}
 
@@ -593,11 +1325,6 @@ change during the existence of a socket.
 fReadPB.ioParam.ioResult	= 0;
 fReadPB.ioParam.ioRefNum	= fFileRef;
 fReadPB.ioParam.ioPosMode	= fsAtMark;
-if (!fReadShutdown) {
-	fReadPB.ioParam.ioCompletion	= sReadProc;
-
-	GUSIMFRead(this);
-}
 if (!fWriteShutdown) {
 	fWritePB.ioParam.ioCompletion	= sWriteProc;
 	fWritePB.ioParam.ioResult		= 0;

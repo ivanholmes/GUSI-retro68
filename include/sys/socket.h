@@ -77,6 +77,9 @@
 #define	SO_ERROR	0x1007		/* get error status and clear */
 #define	SO_TYPE		0x1008		/* get socket type */
 
+/* Mandated by XNS -- neeri */
+typedef unsigned	socklen_t;
+
 /*
  * Structure used for manipulating linger option.
  */
@@ -105,37 +108,21 @@ struct	linger {
 
 #define	AF_MAX		20
 
+/* Mandated by XNS -- neeri */
+#ifndef _SA_FAMILY_T_DEFINED
+#define _SA_FAMILY_T_DEFINED
+typedef u_char sa_family_t;
+#endif
+
 /*
  * Structure used by kernel to store most
  * addresses.
  */
 struct sockaddr {
-	u_char	sa_len;			/* total length */
-	u_char	sa_family;		/* address family */
-	char	sa_data[14];		/* actually longer; address value */
+	u_char		sa_len;			/* total length */
+	sa_family_t	sa_family;		/* address family */
+	char		sa_data[14];		/* actually longer; address value */
 };
-
-/*
- * Structure used by kernel to pass protocol
- * information in raw sockets.
- */
-struct sockproto {
-	u_short	sp_family;		/* address family */
-	u_short	sp_protocol;		/* protocol */
-};
-
-/*
- * Protocol families, same as address families for now.
- */
-#define	PF_UNSPEC	AF_UNSPEC
-#define	PF_LOCAL	AF_LOCAL
-#define	PF_UNIX		PF_LOCAL	/* backward compatibility */
-#define	PF_INET		AF_INET
-#define	PF_PPC		AF_PPC		
-#define	PF_PAP		AF_PAP		
-#define	PF_APPLETALK	AF_APPLETALK
-
-#define	PF_MAX		AF_MAX
 
 /*
  * Definitions for network related sysctl, CTL_NET.
@@ -197,22 +184,22 @@ struct sockproto {
  * Used value-result for recvmsg, value only for sendmsg.
  */
 struct msghdr {
-	caddr_t	msg_name;		/* optional address */
-	u_int	msg_namelen;		/* size of address */
-	struct	iovec *msg_iov;		/* scatter/gather array */
-	u_int	msg_iovlen;		/* # elements in msg_iov */
-	caddr_t	msg_control;		/* ancillary data, see below */
-	u_int	msg_controllen;		/* ancillary data buffer len */
-	int	msg_flags;		/* flags on received message */
+	void *		msg_name;			/* optional address */
+	socklen_t	msg_namelen;		/* size of address */
+	struct iovec *msg_iov;			/* scatter/gather array */
+	int			msg_iovlen;			/* # elements in msg_iov */
+	void *		msg_control;		/* ancillary data, see below */
+	socklen_t	msg_controllen;	/* ancillary data buffer len */
+	int			msg_flags;			/* flags on received message */
 };
 
-#define	MSG_OOB		0x1		/* process out-of-band data */
-#define	MSG_PEEK	0x2		/* peek at incoming message */
+#define	MSG_OOB			0x1		/* process out-of-band data */
+#define	MSG_PEEK			0x2			/* peek at incoming message */
 #define	MSG_DONTROUTE	0x4		/* send without using routing tables */
-#define	MSG_EOR		0x8		/* data completes record */
-#define	MSG_TRUNC	0x10		/* data discarded before delivery */
-#define	MSG_CTRUNC	0x20		/* control data lost before delivery */
-#define	MSG_WAITALL	0x40		/* wait for full request or error */
+#define	MSG_EOR			0x8		/* data completes record */
+#define	MSG_TRUNC		0x10		/* data discarded before delivery */
+#define	MSG_CTRUNC		0x20		/* control data lost before delivery */
+#define	MSG_WAITALL		0x40		/* wait for full request or error */
 #define	MSG_DONTWAIT	0x80		/* this message should be nonblocking */
 
 /*
@@ -222,9 +209,9 @@ struct msghdr {
  * of message elements headed by cmsghdr structures.
  */
 struct cmsghdr {
-	u_int	cmsg_len;		/* data byte count, including hdr */
-	int	cmsg_level;		/* originating protocol */
-	int	cmsg_type;		/* protocol-specific type */
+	socklen_t	cmsg_len;		/* data byte count, including hdr */
+	int			cmsg_level;		/* originating protocol */
+	int			cmsg_type;		/* protocol-specific type */
 /* followed by	u_char  cmsg_data[]; */
 };
 
@@ -246,21 +233,21 @@ struct cmsghdr {
 #include <sys/cdefs.h>
 
 __BEGIN_DECLS
-int	accept __P((int, struct sockaddr *, int *));
-int	bind __P((int, const struct sockaddr *, int));
-int	connect __P((int, const struct sockaddr *, int));
-int	getpeername __P((int, struct sockaddr *, int *));
-int	getsockname __P((int, struct sockaddr *, int *));
-int	getsockopt __P((int, int, int, void *, int *));
+int	accept __P((int, struct sockaddr *, socklen_t *));
+int	bind __P((int, const struct sockaddr *, socklen_t));
+int	connect __P((int, const struct sockaddr *, socklen_t));
+int	getpeername __P((int, struct sockaddr *, socklen_t *));
+int	getsockname __P((int, struct sockaddr *, socklen_t *));
+int	getsockopt __P((int, int, int, void *, socklen_t *));
 int	listen __P((int, int));
 ssize_t	recv __P((int, void *, size_t, int));
-ssize_t	recvfrom __P((int, void *, size_t, int, struct sockaddr *, int *));
+ssize_t	recvfrom __P((int, void *, size_t, int, struct sockaddr *, socklen_t *));
 ssize_t	recvmsg __P((int, struct msghdr *, int));
 ssize_t	send __P((int, const void *, size_t, int));
 ssize_t	sendto __P((int, const void *,
-	    size_t, int, const struct sockaddr *, int));
+	    size_t, int, const struct sockaddr *, socklen_t));
 ssize_t	sendmsg __P((int, const struct msghdr *, int));
-int	setsockopt __P((int, int, int, const void *, int));
+int	setsockopt __P((int, int, int, const void *, socklen_t));
 int	shutdown __P((int, int));
 int	socket __P((int, int, int));
 int	socketpair __P((int, int, int, int *));

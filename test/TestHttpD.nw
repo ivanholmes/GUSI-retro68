@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestMutex.nw,v $
+% $Log: TestHttpD.nw,v $
+% Revision 1.1  1998/08/01 21:32:14  neeri
+% About ready for 2.0a1
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -20,6 +23,8 @@ This program implements an extremely primitive HTTP daemon.
 #include <iostream.h>
 #include <netinet/in.h>
 #include <sys/socket.h>
+#include <arpa/inet.h>
+#include <netdb.h>
 #include <fcntl.h>
 #include <stdio.h>
 
@@ -97,6 +102,19 @@ Each incoming connection is immediately delegated to a new thread.
 <<Create a new client>>=
 int 		client = accept(listener, NULL, NULL);
 pthread_t	thread;
+sockaddr_in	peer;
+socklen_t	len = sizeof(sockaddr_in);
+
+if (getpeername(client, (sockaddr *)&peer, &len)) {
+	cerr << "getpeername failed: " << h_errno << endl;
+} else {
+	hostent * host = gethostbyaddr(&peer.sin_addr, sizeof(in_addr), AF_INET);
+	if (host)
+		cerr << "Connection from " << host->h_name << " [" 
+			 << inet_ntoa(peer.sin_addr) << "]" << endl;
+	else
+		cerr << "Connection from " << inet_ntoa(peer.sin_addr) << endl;
+}
 
 pthread_mutex_lock(&gPendingMutex);
 ++gPending;

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.3  1998/08/01 21:26:18  neeri
+% Switch dynamically to threading model
+%
 % Revision 1.2  1998/02/11 12:57:11  neeri
 % PowerPC Build
 %
@@ -64,6 +67,7 @@ typedef struct GUSIContext	GUSIContext;
 <<Definition of class [[GUSIProcess]]>>
 <<Definition of class [[GUSITimer]]>>
 <<Definition of class [[GUSIContext]]>>
+<<Definition of IO wrappers>>
 <<Definition of thread manager hooks>>
 
 <<Inline member functions for file GUSIContext>>
@@ -83,6 +87,7 @@ typedef struct GUSIContext	GUSIContext;
 #include <LowMem.h>
 #include <AppleEvents.h>
 #include <QuickDraw.h>
+#include <Devices.h>
 
 <<Implementation of completion handling>>
 @
@@ -263,7 +268,29 @@ protected:
 };
 @ %def GUSIContext
 
-To main correct state, we have to remain informed which thread is active, so
+Many asynchronous calls take the same style of I/O parameter block and thus
+can be handled by the same completion procedure. [[StartIO]] prepares
+a parameter block for asynchronous I/O; [[FinishIO]] waits for the I/O
+to complete. The parameter block has to be wrapped in a [[GUSIIOPBWrapper]].
+<<Definition of IO wrappers>>=
+void GUSIStartIO(IOParam * pb);
+OSErr GUSIFinishIO(IOParam * pb);
+OSErr GUSIControl(IOParam * pb);
+template <class PB> struct GUSIIOPBWrapper {
+	GUSIContext *	fContext;
+	PB				fPB;
+	
+	GUSIOPBWrapper() 				{}
+	GUSIOPBWrapper(const PB & pb) 	{ memcpy(&fPB, &pb, sizeof(PB)); 			}
+	
+	PB * operator->(){ return &fPB;												}
+	void StartIO() 	 { GUSIStartIO(reinterpret_cast<IOParam *>(&fPB));			}
+	OSErr FinishIO() { return GUSIFinishIO(reinterpret_cast<IOParam *>(&fPB)); 	}
+	OSErr Control()	 { return GUSIControl(reinterpret_cast<IOParam *>(&fPB));  	}
+};
+@ %def GUSIIOPBWrapper
+
+To maintain correct state, we have to remain informed which thread is active, so
 we install all sorts of hooks. Clients either have to call these hooks manually,
 with the [[GUSIContext]] as the parameter, or simply use [[GUSINewThread]], 
 [[GUSISetThreadSwitcher]], and [[GUSISetThreadTerminator]] instead of the thread 
@@ -784,6 +811,55 @@ void GUSIContext::Yield(bool wait)
 			kCurrentThreadID, 
 			wait ? kStoppedThreadState : kReadyThreadState,
 			kNoThreadID);
+}
+@
+
+Many different asynchronous calls can be handled by [[GUSIIODone]].
+<<Implementation of completion handling>>=
+inline GUSIContext *& Context(IOParam * pb)
+{
+	return reinterpret_cast<GUSIContext **>(pb)[-1];
+}
+static void GUSIIODone(IOParam * pb)
+{
+	if (Context(pb)) 
+		Context(pb)->Wakeup();
+}
+#if !GENERATINGCFM
+static void GUSIIODoneEntry(IOParam * pb : __A0)  
+{ 
+	GUSIIODone(pb); 
+}
+#else
+#define GUSIIODoneEntry		GUSIIODone
+#endif
+@
+
+Since we (or at least I) never quite know when a call is executed synchronously,
+we set the context field to [[nil]] until after the call. This avoids having to 
+wake up a running context, which is a fairly costly operation.
+<<Implementation of completion handling>>=
+void GUSIStartIO(IOParam * pb)
+{
+	static IOCompletionUPP sIODone = 0;
+	
+	if (!sIODone)
+		sIODone = NewIOCompletionProc(GUSIIODoneEntry);
+	Context(pb) 		= nil;
+	pb->ioCompletion 	= sIODone;
+}
+OSErr GUSIFinishIO(IOParam * pb)
+{
+	Context(pb) 		= GUSIContext::Current();
+	while (pb->ioResult > 0)
+		GUSIContext::Yield(true);
+	return pb->ioResult;
+}
+OSErr GUSIControl(IOParam * pb)
+{
+	GUSIStartIO(pb);
+	PBControlAsync(reinterpret_cast<ParmBlkPtr>(pb));
+	return GUSIFinishIO(pb);
 }
 @
 

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.8 1998/02/11 12:57:15 neeri Exp $
+% $Id: Makefile.nw,v 1.9 1998/08/01 21:32:13 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.9  1998/08/01 21:32:13  neeri
+% About ready for 2.0a1
+%
 % Revision 1.8  1998/02/11 12:57:15  neeri
 % PowerPC Build
 %
@@ -239,7 +242,7 @@ Finally, we test the level of the various stdio libraries.
 tests	::	TestMSLTee.68K TestMSLTee.PPC
 
 TestMSLTee.68K : TestMSLTee.cp.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIMSL68K) $(GUSIForward)
-	${Link68K} -o TestMSLTee.68K  $(GUSIForward) $(LibFiles68K) $(GUSIMPW68K) $(GUSIMSL68K) $(GUSICore68K) :Obj:{TestMSLTee.cp.o.68K}
+	${Link68K} -o TestMSLTee.68K  $(GUSIForward) $(GUSIMSL68K) $(LibFiles68K) $(GUSIMPW68K) $(GUSICore68K) :Obj:{TestMSLTee.cp.o.68K}
 TestMSLTee.PPC : TestMSLTee.cp.o.PPC $(GUSICorePPC) $(GUSIMPWPPC) $(GUSIMSLPPC)
 	${LinkPPC} -o TestMSLTee.PPC $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMSLTee.cp.o.PPC}
 @

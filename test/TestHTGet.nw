@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestMTTcp.nw,v $
+% $Log: TestHTGet.nw,v $
+% Revision 1.1  1998/01/25 21:02:54  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -19,6 +22,7 @@ write a HTTP page into a file.
 #define GUSI_INTERNAL
 
 #include "GUSIMTTcp.h"
+#include "GUSIMTNetDB.h"
 #include "GUSIMacFile.h"
 #include "GUSIDiag.h"
 
@@ -26,6 +30,7 @@ write a HTTP page into a file.
 #include <iomanip.h>
 #include <string.h>
 #include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/fcntl.h>
 #include <unistd.h>
 
@@ -36,12 +41,21 @@ This program does no multithreading, so it just consists of a single loop.
 <<Main program for [[TestHTGet]]>>=
 void main(int, char ** argv)
 {
+	GUSIMTNetDB::Instantiate();
+	
 	GUSI_diag_log = fopen("TestHTGet.log", "w");
 	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
 	sockaddr_in		addr;
 	addr.sin_family		=	AF_INET;
-	addr.sin_addr.s_addr=	0x81840215; 	// www.iis.ee.ethz.ch
-	addr.sin_port		=	80;				// Echo port
+	hostent * host 		=	GUSINetDB::Instance()->gethostbyname(argv[1]); 
+	if (!host) {
+		cerr << "Host not found: " << h_errno << endl;
+		
+		exit(1);
+	}
+	memcpy(&addr.sin_addr, host->h_addr, sizeof(in_addr));
+	servent * serv 		= 	GUSINetDB::Instance()->getservbyname("http", "tcp");
+	addr.sin_port		=	serv ? serv->s_port : 80;				
 	GUSISocket *	s 	= 
 		GUSIMTTcpFactory::Instance()->socket(AF_INET, SOCK_STREAM, 0);
 
@@ -52,13 +66,13 @@ void main(int, char ** argv)
 	}
 
 	s->write("GET ", 4);
-	s->write(argv[1], strlen(argv[1]));
+	s->write(argv[2], strlen(argv[2]));
 	s->write("\015\012\015\012", 4);	
 	
 	GUSISocket *  f = nil;
 	
-	if (argv[2])
-		if (!(f = GUSIDeviceRegistry::Instance()->open(argv[2], O_WRONLY|O_CREAT|O_TRUNC))) {
+	if (argv[3])
+		if (!(f = GUSIDeviceRegistry::Instance()->open(argv[3], O_WRONLY|O_CREAT|O_TRUNC))) {
 			cerr << "Error opening file: " << errno << endl;
 			
 			goto killS;

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.6  1998/08/01 21:29:53  neeri
+% Use context queues
+%
 % Revision 1.5  1998/01/25 20:53:58  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -157,9 +160,9 @@ used, of course) through [[bind()]]. The name may be queried with
 [[getsockname()]] and once the socket is connected, the name of the peer 
 endpoint may be queried with [[getpeername()]].
 <<Socket name management for [[GUSISocket]]>>=
-virtual int	bind(void * name, int namelen);
-virtual int getsockname(void * name, int * namelen);
-virtual int getpeername(void * name, int * namelen);
+virtual int	bind(void * name, socklen_t namelen);
+virtual int getsockname(void * name, socklen_t * namelen);
+virtual int getpeername(void * name, socklen_t * namelen);
 @ %def GUSISocket::bind GUSISocket::getsockname GUSISocket::getpeername
 
 Sockets follow either a virtual circuit model where all data is exchanged
@@ -187,8 +190,8 @@ In the datagram model, you don't need to establish connections. You may call
 [[connect()]] anyway to temporarily establish a virtual circuit.
 <<Connection establishment for [[GUSISocket]]>>=
 virtual int listen(int qlen);
-virtual GUSISocket * accept(void * address, int * addrlen);
-virtual int connect(void * address, int addrlen);
+virtual GUSISocket * accept(void * address, socklen_t * addrlen);
+virtual int connect(void * address, socklen_t addrlen);
 @ %def GUSISocket::listen GUSISocket::accept GUSISocket::connect
 
 As mentioned before, there are three variants each for reading and writing. 
@@ -199,15 +202,15 @@ traditional flavors with [[buffer]]/[[length]] buffers are also supported.
 <<Sending and receiving data for [[GUSISocket]]>>=
 virtual ssize_t	read(GUSIScatterer buffer);
 virtual ssize_t write(GUSIGatherer buffer);
-virtual ssize_t recvfrom(GUSIScatterer buffer, int flags, void * from, int * fromlen);
-virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, int tolen);
+virtual ssize_t recvfrom(GUSIScatterer buffer, int flags, void * from, socklen_t * fromlen);
+virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t tolen);
 virtual ssize_t	recvmsg(msghdr * msg, int flags);
 virtual ssize_t sendmsg(const msghdr * msg, int flags);
 
 ssize_t	read(void * buffer, size_t length);
 ssize_t write(const void * buffer, size_t length);
-ssize_t recvfrom(void * buffer, size_t length, int flags, void * from, int * fromlen);
-ssize_t sendto(const void * buffer, size_t length, int flags, const void * to, int tolen);
+ssize_t recvfrom(void * buffer, size_t length, int flags, void * from, socklen_t * fromlen);
+ssize_t sendto(const void * buffer, size_t length, int flags, const void * to, socklen_t tolen);
 @ %def GUSISocket::read GUSISocket::write GUSISocket::recvmsg GUSISocket::sendmsg
 
 A multitude of parameters can be manipulated for a [[GUSISocket]] through
@@ -217,8 +220,8 @@ call [[fcntl()]], and the device oriented call [[ioctl()]].
 [[isatty()]] returns whether the socket should be considered an interactive 
 console.
 <<Maintaining properties for [[GUSISocket]]>>=
-virtual int getsockopt(int level, int optname, void *optval, int * optlen);
-virtual int setsockopt(int level, int optname, void *optval, int optlen);
+virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
+virtual int setsockopt(int level, int optname, void *optval, socklen_t optlen);
 virtual int	fcntl(unsigned int cmd, va_list arg);
 virtual int	ioctl(unsigned int request, va_list arg);
 virtual int	isatty();
@@ -325,19 +328,19 @@ Many socket operations by default simply return [[EOPNOTSUPP]].
 @
 
 <<Member functions for class [[GUSISocket]]>>=
-int	GUSISocket::bind(void *, int)			
+int	GUSISocket::bind(void *, socklen_t)			
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int GUSISocket::getsockname(void *, int *)
+int GUSISocket::getsockname(void *, socklen_t *)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int GUSISocket::getpeername(void *, int *)
+int GUSISocket::getpeername(void *, socklen_t *)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
 int GUSISocket::listen(int)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int GUSISocket::connect(void *, int)
+int GUSISocket::connect(void *, socklen_t)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int GUSISocket::getsockopt(int, int, void *, int *)
+int GUSISocket::getsockopt(int, int, void *, socklen_t *)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int GUSISocket::setsockopt(int, int, void *, int )
+int GUSISocket::setsockopt(int, int, void *, socklen_t )
 	<<No default implementation, return [[EOPNOTSUPP]]>>
 int	GUSISocket::fcntl(unsigned int, va_list)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
@@ -352,7 +355,7 @@ int GUSISocket::shutdown(int)
 [[accept()]] behaves similarly to the above, but returns a [[NULL]]Êpointer,
 not [[-1]].
 <<Member functions for class [[GUSISocket]]>>=
-GUSISocket * GUSISocket::accept(void *, int *)
+GUSISocket * GUSISocket::accept(void *, socklen_t *)
 {
 	return GUSISetPosixError(EOPNOTSUPP), static_cast<GUSISocket *>(nil);
 }
@@ -420,13 +423,13 @@ To simplify filling in a [[msghdr]], we provide an extension class with a
 convenient constructor.
 <<Auxiliary data structures for class [[GUSISocket]]>>=
 struct GUSImsghdr : public msghdr {
-	GUSImsghdr(const GUSIScattGath & buffer, const void * addr = nil, int addrlen = 0);
+	GUSImsghdr(const GUSIScattGath & buffer, const void * addr = nil, socklen_t addrlen = 0);
 };
 @ %def GUSImsghdr
 
 The constructor of [[GUSImsghdr]]Êtranslates a simple buffer into an [[iovec]].
 <<Auxiliary data structures for class [[GUSISocket]]>>=
-GUSImsghdr::GUSImsghdr(const GUSIScattGath & buffer, const void * addr, int addrlen)
+GUSImsghdr::GUSImsghdr(const GUSIScattGath & buffer, const void * addr, socklen_t addrlen)
 {
 	msg_name		=	static_cast<char *>(const_cast<void *>(addr));
 	msg_namelen		=	addrlen;
@@ -447,7 +450,7 @@ ssize_t	GUSISocket::read(GUSIScatterer buffer)
 	GUSI_CASSERT_INTERNAL(!Supports(kSimpleCalls));
 	
 	if (Supports(kSocketCalls)) {
-		int	fromlen = 0;
+		socklen_t	fromlen = 0;
 		
 		return recvfrom(buffer, 0, nil, &fromlen);
 	} else if (Supports(kMsgCalls)) {
@@ -462,7 +465,7 @@ ssize_t	GUSISocket::read(GUSIScatterer buffer)
 [[recvfrom()]] can always be translated to [[recvmsg()]] and sometimes to
 [[read()]].
 <<Member functions for class [[GUSISocket]]>>=
-ssize_t GUSISocket::recvfrom(GUSIScatterer buffer, int flags, void * from, int * fromlen)
+ssize_t GUSISocket::recvfrom(GUSIScatterer buffer, int flags, void * from, socklen_t * fromlen)
 {
 	GUSI_CASSERT_INTERNAL(!Supports(kSocketCalls));
 	
@@ -495,7 +498,7 @@ ssize_t	GUSISocket::recvmsg(msghdr * msg, int flags)
 		GUSIScatterer	scatter(msg->msg_iov, msg->msg_iovlen);
 
 		return scatter.SetLength(
-			recvfrom(scatter, flags, msg->msg_name, (int *)&msg->msg_namelen));
+			recvfrom(scatter, flags, msg->msg_name, &msg->msg_namelen));
 	} else
 		return GUSISetPosixError(EOPNOTSUPP);	
 }
@@ -518,7 +521,7 @@ ssize_t GUSISocket::write(GUSIGatherer buffer)
 @
 
 <<Member functions for class [[GUSISocket]]>>=
-ssize_t GUSISocket::sendto(GUSIGatherer buffer, int flags, const void * to, int tolen)
+ssize_t GUSISocket::sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t tolen)
 {
 	GUSI_CASSERT_INTERNAL(!Supports(kSocketCalls));
 	
@@ -564,12 +567,12 @@ inline ssize_t GUSISocket::write(const void * buffer, size_t length)
 	return write(GUSIGatherer(buffer, length));	
 }
 
-inline ssize_t GUSISocket::recvfrom(void * buffer, size_t length, int flags, void * from, int * fromlen)
+inline ssize_t GUSISocket::recvfrom(void * buffer, size_t length, int flags, void * from, socklen_t * fromlen)
 {	
 	return recvfrom(GUSIScatterer(buffer, length), flags, from, fromlen);	
 }
 
-inline ssize_t GUSISocket::sendto(const void * buffer, size_t length, int flags, const void * to, int tolen)
+inline ssize_t GUSISocket::sendto(const void * buffer, size_t length, int flags, const void * to, socklen_t tolen)
 {	
 	return sendto(GUSIGatherer(buffer, length), flags, to, tolen);	
 }

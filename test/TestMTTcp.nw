@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMTTcp.nw,v $
+% Revision 1.3  1998/01/25 20:54:00  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.2  1996/12/22 19:57:59  neeri
 % TCP streams work
 %
@@ -145,7 +148,7 @@ pascal void * ListenerThread(void * s)
 	GUSISocket * 	sock = (GUSISocket *) s;
 	GUSISocket * 	client;
 	sockaddr_in		addr;
-	int				len = sizeof(addr);
+	socklen_t		len = sizeof(addr);
 	
 	if (client = sock->accept(&addr, &len)) {
 		cout << "Accepted " 

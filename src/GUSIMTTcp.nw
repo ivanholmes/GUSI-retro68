@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.5  1998/08/01 21:32:07  neeri
+% About ready for 2.0a1
+%
 % Revision 1.4  1998/01/25 20:53:56  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -52,6 +55,7 @@ __END_DECLS
 #include "GUSIInternal.h"
 #include "GUSIMTTcp.h"
 #include "GUSIMTInet.h"
+#include "GUSIMTNetDB.h"
 #include "GUSIInet.h"
 #include "GUSIDiag.h"
 
@@ -105,6 +109,7 @@ GUSISocket * GUSIMTTcpFactory::socket(int, int, int)
 void GUSIwithMTTcpSockets()
 {
 	gGUSIInetFactories.AddFactory(SOCK_STREAM, 0, GUSIMTTcpFactory::Instance());
+	GUSIMTNetDB::Instantiate();
 }
 @
 
@@ -147,22 +152,27 @@ friend void 				GUSIMTTSend(GUSIMTTcpSocket * sock);
 friend void 				GUSIMTTRecv(GUSIMTTcpSocket * sock);
 friend void 				GUSIMTTSendDone(TCPiopb * pb);
 friend void 				GUSIMTTRecvDone(TCPiopb * pb);
+friend void 				GUSIMTTDone(TCPiopb * pb);
 static TCPIOCompletionUPP	sSendProc;
 static TCPIOCompletionUPP	sRecvProc;
+static TCPIOCompletionUPP	sDoneProc;
 @ %def GUSIMTTcpSocket::fSendPB GUSIMTTcpSocket::fSendPB GUSIMTTSend GUSIMTTRecv
-@ %def GUSIMTTSendDone GUSIMTTRecvDone GUSIMTTcpSocket::sSendProc 
-@ %def GUSIMTTcpSocket::sRecvProc
+@ %def GUSIMTTSendDone GUSIMTTRecvDone GUSIMTTDone GUSIMTTcpSocket::sSendProc 
+@ %def GUSIMTTcpSocket::sRecvProc GUSIMTTcpSocket::sDoneProc
 
 The UPPs for the completion procedures are set up the first time a socket
 is constructed.
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
 TCPIOCompletionUPP	GUSIMTTcpSocket::sSendProc	= 0;
 TCPIOCompletionUPP	GUSIMTTcpSocket::sRecvProc	= 0;
+TCPIOCompletionUPP	GUSIMTTcpSocket::sDoneProc	= 0;
 <<Initialize fields of [[GUSIMTTcpSocket]]>>=
 if (!sSendProc)
 	sSendProc = NewTCPIOCompletionProc(GUSIMTTSendDone);
 if (!sRecvProc)
 	sRecvProc = NewTCPIOCompletionProc(GUSIMTTRecvDone);
+if (!sDoneProc)
+	sDoneProc = NewTCPIOCompletionProc(GUSIMTTDone);
 @
 
 The send and receive parameter blocks are highly specialized and never really
@@ -293,6 +303,17 @@ void GUSIMTTRecv(GUSIMTTcpSocket * sock)
 }
 @
 
+[[GUSIMTTDone()]] is the most simple completion procedure, simply waking up the 
+socket.
+<<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
+void GUSIMTTDone(TCPiopb * pb)
+{
+	GUSIMTTcpSocket * sock = 
+		reinterpret_cast<GUSIMTTcpSocket *>((char *)pb-offsetof(GUSIMTTcpSocket, fSendPB));
+	sock->Wakeup();
+}
+@
+
 For some global events, MacTCP calls a notification procedure.
 <<Privatissima of [[GUSIMTTcpSocket]]>>=
 friend pascal void GUSIMTTNotify(
@@ -403,13 +424,20 @@ StreamPtr CreateStream(GUSIMTTcpSocket ** socketRef);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
 StreamPtr GUSIMTTcpSocket::CreateStream(GUSIMTTcpSocket ** socketRef)
 {
+	fSendPB.ioCompletion				= nil;
 	fSendPB.csCode 						= TCPCreate;
 	fSendPB.csParam.create.rcvBuff 		= (char *)NewPtr(8192);
 	fSendPB.csParam.create.rcvBuffLen 	= 8192;
 	fSendPB.csParam.create.notifyProc 	= sNotifyProc;
 	fSendPB.csParam.create.userDataPtr	= Ptr(socketRef);
 	
-	if (PBControlSync(ParmBlkPtr(&fSendPB)))
+	PBControlAsync(ParmBlkPtr(&fSendPB));
+	
+	fSendPB.ioCompletion				= sDoneProc;
+	while (fSendPB.ioResult > 0)
+		GUSIContext::Yield(true);
+	
+	if (fSendPB.ioResult)
 		return nil;
 	else 
 		return fSendPB.tcpStream;
@@ -525,9 +553,9 @@ GUSIMTTcpSocket::GUSIMTTcpSocket()
 
 [[connect()]] opens a connection actively.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual int connect(void * address, int addrlen);
+virtual int connect(void * address, socklen_t addrlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-int GUSIMTTcpSocket::connect(void * address, int addrlen)
+int GUSIMTTcpSocket::connect(void * address, socklen_t addrlen)
 {
 	sockaddr_in *	addr 	= (sockaddr_in *) address;
 
@@ -572,7 +600,7 @@ int GUSIMTTcpSocket::connect(void * address, int addrlen)
 		GUSIContext::Yield(true);
 	RemoveContext();
 
-	if (fAsyncError) {
+	if (fAsyncError = fSendPB.ioResult) {
 		fState = Unconnected;
 		
 		return GUSISetMacError(fAsyncError);
@@ -645,9 +673,9 @@ else
 
 [[accept()]] also is able to delegate most of the hard work to [[GUSIMTTListen]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual GUSISocket * accept(void *from, int *fromlen);
+virtual GUSISocket * accept(void *from, socklen_t *fromlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-GUSISocket * GUSIMTTcpSocket::accept(void *from, int *fromlen)
+GUSISocket * GUSIMTTcpSocket::accept(void *from, socklen_t *fromlen)
 {
 	GUSIMTTcpSocket *	sock;
 
@@ -720,9 +748,9 @@ GUSIMTTcpSocket::GUSIMTTcpSocket(Listener & listener)
 
 [[recvfrom()]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual ssize_t recvfrom(GUSIScatterer buffer, int, void * from, int * fromlen);
+virtual ssize_t recvfrom(GUSIScatterer buffer, int, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-ssize_t GUSIMTTcpSocket::recvfrom(GUSIScatterer buffer, int, void * from, int * fromlen)
+ssize_t GUSIMTTcpSocket::recvfrom(GUSIScatterer buffer, int, void * from, socklen_t * fromlen)
 {
 	if (from)
 		getpeername(from, fromlen);
@@ -770,9 +798,9 @@ be executed fully. This leads to a problem when a nonblocking write wants to
 write more data than the total length of the buffer. In this case, GUSI disregards
 the nonblocking flag.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, int);
+virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-ssize_t GUSIMTTcpSocket::sendto(GUSIGatherer buffer, int flags, const void * to, int)
+ssize_t GUSIMTTcpSocket::sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t)
 {
 	<<Sanity checks for [[GUSIMTTcpSocket::sendto()]]>>
 	
@@ -848,7 +876,7 @@ bool GUSIMTTcpSocket::select(bool * canRead, bool * canWrite, bool *)
 }
 @
 
-[[shutdown()]] for writing sends a closing notice. [[fOutputUser]] is locked and
+[[shutdown()]] for writing sends a closing notice. [[fOutputBuffer]] is locked and
 released so the [[TCPClose]]Êis sent.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual int shutdown(int how);
@@ -888,13 +916,12 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 		if (fState == Closing) {			
 			pb.csCode	= TCPStatus;
 			while (!PBControlSync(ParmBlkPtr(&pb))) {
-				if (fState != Closing || !pb.csParam.status.amtUnackedData)
+				if (fState != Closing)
 					break;
 				GUSIContext::Yield(false);
 			}
 			pb.csCode	= TCPRelease;
 		}
-		
 		
 		if (PBControlSync(ParmBlkPtr(&pb)))
 			return;

@@ -1,0 +1,457 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIFSWrappers.nw	-	Pseudo-synchronous file calls
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIFileSpec.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Pseudo-synchronous File System Calls}
+
+MacOS offers a wide variety of file system APIs, but the most convenient
+of them--the [[FSpXXX]] calls only works synchronously. The routines defined
+here offer a version of these calls, executed asynchronously and embedded
+into the [[GUSIContext]] switching model.
+<<GUSIFSWrappers.h>>=
+#ifndef _GUSIFSWrappers_
+#define _GUSIFSWrappers_
+
+#ifdef GUSI_SOURCE
+
+#include <Files.h>
+
+#include <sys/cdefs.h>
+
+#include "GUSIFileSpec.h"
+
+__BEGIN_DECLS
+<<Declarations of C [[GUSIFSWrappers]]>>
+__END_DECLS
+#ifdef __cplusplus
+<<Declarations of C++ [[GUSIFSWrappers]]>>
+#endif
+
+#endif /* GUSI_SOURCE */
+
+#endif // GUSIFSWrappers
+@
+
+<<GUSIFSWrappers.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIFSWrappers.h"
+#include "GUSIContext.h"
+
+#include <PLStringFuncs.h>
+#include <Devices.h>
+#include <Script.h>
+
+<<Implementation of [[GUSIFSWrappers]]>>
+@
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info);
+OSErr GUSIFSSetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info)
+{
+	info->StartIO();
+	PBGetCatInfoAsync(&info->fPB);
+	return info->FinishIO();
+}
+
+OSErr GUSIFSSetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info)
+{
+	info->StartIO();
+	PBSetCatInfoAsync(&info->fPB);
+	return info->FinishIO();
+}
+@ %def GUSIFSGetCatInfo GUSIFSSetCatInfo
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetFCBInfo(GUSIIOPBWrapper<FCBPBRec> * fcb);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetFCBInfo(GUSIIOPBWrapper<FCBPBRec> * fcb)
+{
+	fcb->StartIO();
+	PBGetFCBInfoAsync(&fcb->fPB);
+	return fcb->FinishIO();
+}
+@ %def GUSIFSGetFCBInfo
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetVInfo(GUSIIOPBWrapper<ParamBlockRec> * pb);
+OSErr GUSIFSHGetVInfo(GUSIIOPBWrapper<HParamBlockRec> * pb);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetVInfo(GUSIIOPBWrapper<ParamBlockRec> * pb)
+{
+	pb->StartIO();
+	PBGetVInfoAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+OSErr GUSIFSHGetVInfo(GUSIIOPBWrapper<HParamBlockRec> * pb)
+{
+	pb->StartIO();
+	PBHGetVInfoAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+@ %def GUSIFSGetVInfo GUSIFSHGetVInfo
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSOpen(GUSIIOPBWrapper<ParamBlockRec> * pb);
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSOpenDriver(StringPtr name, short * refNum);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSOpen(GUSIIOPBWrapper<ParamBlockRec> * pb)
+{
+	pb->StartIO();
+	PBOpenAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+OSErr GUSIFSOpenDriver(StringPtr name, short * refNum)
+{
+	GUSIIOPBWrapper<ParamBlockRec> 	pb; 
+
+	pb->ioParam.ioNamePtr 	= name; 
+	pb->ioParam.ioPermssn 	= fsCurPerm;
+	
+	OSErr err 	= GUSIFSOpen(&pb);
+	*refNum = pb->ioParam.ioRefNum; 
+	
+	return err;
+}
+@ %def GUSIFSOpen GUSIFSOpenDriver
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSHGetFInfo(GUSIIOPBWrapper<HParamBlockRec> * pb);
+OSErr GUSIFSHSetFInfo(GUSIIOPBWrapper<HParamBlockRec> * pb);
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetFInfo(const FSSpec * spec, FInfo * info);
+OSErr GUSIFSSetFInfo(const FSSpec * spec, const FInfo * info);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSHGetFInfo(GUSIIOPBWrapper<HParamBlockRec> * pb)
+{
+	pb->StartIO();
+	PBHGetFInfoAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+OSErr GUSIFSHSetFInfo(GUSIIOPBWrapper<HParamBlockRec> * pb)
+{
+	pb->StartIO();
+	PBHSetFInfoAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+OSErr GUSIFSGetFInfo(const FSSpec * spec, FInfo * info)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	OSErr err = GUSIFSHGetFInfo(&pb);
+	if (!err)
+		*info = pb->fileParam.ioFlFndrInfo;
+		
+	return err;
+}
+OSErr GUSIFSSetFInfo(const FSSpec * spec, const FInfo * info)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	OSErr err = GUSIFSHGetFInfo(&pb);
+	if (!err) {
+		pb->fileParam.ioFlFndrInfo = *info;
+		err = GUSIFSHSetFInfo(&pb);
+	}
+	
+	return err;
+}
+@ %def GUSIFSHGetFInfo GUSIFSHSetFInfo GUSIFSGetFInfo GUSIFSSetFInfo  
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSOpenDF(const FSSpec * spec, char permission, short * refNum);
+OSErr GUSIFSOpenRF(const FSSpec * spec, char permission, short * refNum);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSOpenDF(const FSSpec * spec, char permission, short * refNum)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->ioParam.ioPermssn	= 	permission;
+	
+	pb.StartIO();
+	PBHOpenDFAsync(&pb.fPB);
+	OSErr err = pb.FinishIO();
+	if (!err)
+		*refNum = pb->ioParam.ioRefNum;
+	
+	return err;
+}
+
+OSErr GUSIFSOpenRF(const FSSpec * spec, char permission, short * refNum)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->ioParam.ioPermssn	= 	permission;
+	
+	pb.StartIO();
+	PBHOpenRFAsync(&pb.fPB);
+	OSErr err = pb.FinishIO();
+	if (!err)
+		*refNum = pb->ioParam.ioRefNum;
+	
+	return err;
+}
+@ %def GUSIFSOpenDF GUSIFSOpenRF
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSHGetVolParms(GUSIIOPBWrapper<HParamBlockRec> * pb);
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSGetVolParms(short vRefNum, GetVolParmsInfoBuffer * volParms);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSHGetVolParms(GUSIIOPBWrapper<HParamBlockRec> * pb)
+{
+	pb->StartIO();
+	PBHGetVolParmsAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+OSErr GUSIFSGetVolParms(short vRefNum, GetVolParmsInfoBuffer * volParms)
+{
+	GUSIIOPBWrapper<HParamBlockRec>	pb;
+	
+	pb->ioParam.ioNamePtr	=	nil;
+	pb->ioParam.ioVRefNum	=	vRefNum;
+	pb->ioParam.ioBuffer	=	Ptr(&volParms);
+	pb->ioParam.ioReqCount	=	sizeof(GetVolParmsInfoBuffer);
+
+	return GUSIFSHGetVolParms(&pb);
+}
+@ %def GUSIFSHGetVolParms
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSCreate(const FSSpec * spec, OSType creator, OSType type, ScriptCode script);
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSCreate(const FSSpec * spec);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSCreate(const FSSpec * spec)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	pb.StartIO();
+	PBHCreateAsync(&pb.fPB);
+	return pb.FinishIO();
+}
+
+OSErr GUSIFSCreate(const FSSpec * spec, OSType creator, OSType type, ScriptCode script)
+{
+	OSErr err;
+	
+	if (err = GUSIFSCreate(spec))
+		return err;
+	
+	GUSIIOPBWrapper<GUSICatInfo>	info;
+	info->hFileInfo.ioVRefNum	=	spec->vRefNum;
+	info->hFileInfo.ioDirID		=	spec->parID;
+	info->hFileInfo.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	if (err = GUSIFSGetCatInfo(&info))
+		goto nuke;
+	
+	info->hFileInfo.ioFlFndrInfo.fdCreator	=	creator;
+	info->hFileInfo.ioFlFndrInfo.fdType		=	type;
+	
+	if (script == smSystemScript) 
+		info->hFileInfo.ioFlXFndrInfo.fdScript	=	0;
+	else
+		info->hFileInfo.ioFlXFndrInfo.fdScript	=	script | 0x80;
+
+	if (err = GUSIFSSetCatInfo(&info))
+		goto nuke;
+	
+	return noErr;
+nuke:
+	GUSIFSDelete(spec);
+	
+	return err;
+}
+@ %def GUSIFSCreate
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSDelete(const FSSpec * spec);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSDelete(const FSSpec * spec)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	pb.StartIO();
+	PBHDeleteAsync(&pb.fPB);
+	return pb.FinishIO();
+}
+@ %def GUSIFSDelete
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSSetFLock(const FSSpec * spec);
+OSErr GUSIFSRstFLock(const FSSpec * spec);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSSetFLock(const FSSpec * spec)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	pb.StartIO();
+	PBHSetFLockAsync(&pb.fPB);
+	return pb.FinishIO();
+}
+OSErr GUSIFSRstFLock(const FSSpec * spec)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	pb.StartIO();
+	PBHRstFLockAsync(&pb.fPB);
+	return pb.FinishIO();
+}
+@ %def GUSIFSSetFLock GUSIFSRstFLock
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSRename(const FSSpec * spec, ConstStr255Param newname);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSRename(const FSSpec * spec, ConstStr255Param newname)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->ioParam.ioMisc		=	(Ptr)const_cast<StringPtr>(newname);
+	
+	pb.StartIO();
+	PBHRenameAsync(&pb.fPB);
+	return pb.FinishIO();
+}
+@ %def GUSIFSRename
+
+<<Declarations of C++ [[GUSIFSWrappers]]>>=
+OSErr GUSIFSCatMove(const FSSpec * spec, long dest);
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSCatMove(const FSSpec * spec, const FSSpec * dest);
+<<Implementation of [[GUSIFSWrappers]]>>=
+static OSErr GUSIFSCatMove1(GUSIIOPBWrapper<CMovePBRec> * pb)
+{
+	pb->StartIO();
+	PBCatMoveAsync(&pb->fPB);
+	return pb->FinishIO();
+}
+OSErr GUSIFSCatMove(const FSSpec * spec, long dest)
+{
+	GUSIIOPBWrapper<CMovePBRec>	pb;
+	
+	pb->ioVRefNum	=	spec->vRefNum;
+	pb->ioDirID		=	spec->parID;
+	pb->ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->ioNewName	=	nil;
+	pb->ioNewDirID	=	dest;
+	
+	return GUSIFSCatMove1(&pb);
+}
+OSErr GUSIFSCatMove(const FSSpec * spec, const FSSpec * dest)
+{
+	GUSIIOPBWrapper<CMovePBRec>	pb;
+	
+	pb->ioVRefNum	=	spec->vRefNum;
+	pb->ioDirID		=	spec->parID;
+	pb->ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->ioNewName	=	const_cast<StringPtr>(dest->name);
+	pb->ioNewDirID	=	dest->parID;
+	
+	return GUSIFSCatMove1(&pb);
+}
+@ %def GUSIFSCatMove
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSMoveRename(const FSSpec * spec, const FSSpec * dest);
+<<Implementation of [[GUSIFSWrappers]]>>=
+static OSErr GUSIFSMoveRename1(const FSSpec * spec, const FSSpec * dest)
+{
+	OSErr err;
+	
+	if (err = GUSIFSCatMove(spec, dest->parID))
+		return err;
+	FSSpec corner(*spec);
+	corner.parID = dest->parID;
+	if (err = GUSIFSRename(&corner, dest->name))
+		GUSIFSCatMove(&corner, spec->parID);
+	return err;
+}
+OSErr GUSIFSMoveRename(const FSSpec * spec, const FSSpec * dest)
+{
+	OSErr							err;
+	GUSIIOPBWrapper<HParamBlockRec> pb; 
+	
+	<<Try [[PBMoveRename]] if available>>
+	<<Move and rename, moving the corner file out of the way if necessary>>
+	
+	return err;
+}
+@ %def GUSIFSMoveRename
+
+If possible, we use the combined call.
+<<Try [[PBMoveRename]] if available>>=
+GetVolParmsInfoBuffer			volParms;
+
+if (!GUSIFSGetVolParms(spec->vRefNum, &volParms) 
+ && (volParms.vMAttrib & (1 << bHasMoveRename))
+) {	
+	pb->copyParam.ioVRefNum		=	spec->vRefNum;
+	pb->copyParam.ioDirID		=	spec->parID;
+	pb->copyParam.ioNamePtr		=	const_cast<StringPtr>(spec->name);
+	pb->copyParam.ioNewName		= 	nil;
+	pb->copyParam.ioNewDirID	= 	dest->parID;
+	pb->copyParam.ioCopyName	=	const_cast<StringPtr>(dest->name);
+	
+	pb.StartIO();
+	PBHMoveRenameAsync(&pb.fPB);
+	err = pb.FinishIO();
+	
+	if (err != paramErr)
+		return err;
+}
+<<Move and rename, moving the corner file out of the way if necessary>>=
+GUSIFileSpec corner(*spec);
+corner.SetParID(dest->parID);
+if (corner.Exists()) {
+	GUSITempFileSpec temp(dest->vRefNum, dest->parID);
+	err = GUSIFSRename(&corner, temp->name);
+	if (!err) {
+		err = GUSIFSMoveRename1(spec, dest);
+		GUSIFSRename(&temp, corner->name);
+	}
+} else
+	err = GUSIFSMoveRename1(spec, dest);
+@

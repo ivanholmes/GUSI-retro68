@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.4  1998/02/11 12:57:12  neeri
+% PowerPC Build
+%
 % Revision 1.3  1998/01/25 20:53:55  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -45,10 +48,10 @@ MacTCP TCP and UDP sockets.
 #include "GUSIInternal.h"
 #include "GUSIMTInet.h"
 #include "GUSIDiag.h"
+#include "GUSIFSWrappers.h"
 
 #include <stdlib.h>
 #include <sys/errno.h>
-#include <dnr.c>
 
 #include <Devices.h>
 
@@ -112,28 +115,24 @@ The only other interesting bit in the interface is the driver management, which
 arranges to open the MacTCP driver and domain name resolver at most once,
 as late as possible in the program (If you open some SLIP or PPP drivers 
 before the Toolbox is initialized, you'll wish you'd curled up by the fireside
-wiith a nice Lovecraft novel instead). [[Driver()]] returns the driver reference
-number of the MacTCP driver, while [[Resolver()]] returns whether the DNS
-resolver initialized OK. [[HostAddr()]] returns our host's IP address.
+with a nice Lovecraft novel instead). [[Driver()]] returns the driver reference
+number of the MacTCP driver. [[HostAddr()]] returns our host's IP address.
 <<MacTCP driver management>>=
 static short	Driver();
-static bool		Resolver();
 static u_long	HostAddr();
-@ %def GUSIMTInetSocket::Driver GUSIMTInetSocket::Resolver GUSIMTInetSocket::HostAddr
+@ %def GUSIMTInetSocket::Driver GUSIMTInetSocket::HostAddr
 
 \subsection{Implementation of [[GUSIMTInetSocket]]}
 
-[[Driver()]] and [[Resolver()]] each preserve error status iin an [[OSErr]] 
+[[Driver()]] preserves error status in an [[OSErr]] 
 variable, initially [[1]] to convey unresolvedness.
 <<Data members for [[GUSIMTInetSocket]]>>=
 static short	sDrvrRefNum;
 static OSErr	sDrvrState;
-static OSErr	sResolverState;
 static u_long	sHostAddress;
 <<Member functions for class [[GUSIMTInetSocket]]>>=
 short 	GUSIMTInetSocket::sDrvrRefNum		=	0;
 OSErr 	GUSIMTInetSocket::sDrvrState		=	1;
-OSErr 	GUSIMTInetSocket::sResolverState	=	1;
 u_long	GUSIMTInetSocket::sHostAddress		=	0;
 @
 
@@ -141,30 +140,10 @@ u_long	GUSIMTInetSocket::sHostAddress		=	0;
 <<Member functions for class [[GUSIMTInetSocket]]>>=
 short GUSIMTInetSocket::Driver()
 {
-	if (sDrvrState == 1) {
-		ParamBlockRec 		pb; 
+	if (sDrvrState == 1) 
+		sDrvrState = GUSIFSOpenDriver("\p.IPP", &sDrvrRefNum);
 
-		pb.ioParam.ioCompletion	= 0L; 
-		pb.ioParam.ioNamePtr 	= (StringPtr) "\p.IPP"; 
-		pb.ioParam.ioPermssn 	= fsCurPerm;
-		
-		sDrvrState 	= PBOpenSync(&pb);
-		sDrvrRefNum = pb.ioParam.ioRefNum; 
-	}
 	return sDrvrState ? 0 : sDrvrRefNum;
-}
-@
-
-[[Resolver()]] is even simpler; it doesn't have to store anything but the
-state.
-<<Member functions for class [[GUSIMTInetSocket]]>>=
-bool GUSIMTInetSocket::Resolver()
-{
-	Driver();
-	if (sResolverState == 1)
-		sResolverState = OpenResolver(nil);
-	
-	return !sResolverState;
 }
 @
 
@@ -173,13 +152,13 @@ bool GUSIMTInetSocket::Resolver()
 u_long GUSIMTInetSocket::HostAddr()
 {
 	if (!sHostAddress && Driver()) {
-		struct GetAddrParamBlock pbr;
+		GUSIIOPBWrapper<GetAddrParamBlock>	ga;
 		
-		pbr.ioCRefNum 	= Driver();
-		pbr.csCode 		= ipctlGetAddr;
+		ga->ioCRefNum 	= Driver();
+		ga->csCode 		= ipctlGetAddr;
 		
-		if (!PBControlSync(ParmBlkPtr(&pbr)))
-			sHostAddress = pbr.ourAddress;
+		if (!ga.Control())
+			sHostAddress = ga->ourAddress;
 	}
 	return sHostAddress;
 }
@@ -201,9 +180,9 @@ GUSIMTInetSocket::GUSIMTInetSocket()
 [[bind()]] for MacTCP sockets has the fatal flaw that it is totally unable to
 reserve a socket.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
-virtual int bind(void * addr, int namelen);
+virtual int bind(void * addr, socklen_t namelen);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-int GUSIMTInetSocket::bind(void * addr, int namelen)
+int GUSIMTInetSocket::bind(void * addr, socklen_t namelen)
 {
 	struct sockaddr_in *name	=	(struct sockaddr_in *)addr;
 	<<Sanity checks for [[GUSIMTInetSocket::bind()]]>>
@@ -220,8 +199,8 @@ our host or one of the two legitimate pseudo-addresses for
 [["localhost"]].
 <<Sanity checks for [[GUSIMTInetSocket::bind()]]>>=
 if (!GUSI_ASSERT_CLIENT(
-		namelen >= int(sizeof(struct sockaddr_in)),
-		("bind: address len %d < %d\n", namelen, int(sizeof(struct sockaddr_in))))
+		namelen >= sizeof(struct sockaddr_in),
+		("bind: address len %d < %d\n", namelen, sizeof(struct sockaddr_in)))
 )
 	return GUSISetPosixError(EINVAL);
 if (!GUSI_ASSERT_CLIENT(
@@ -246,23 +225,23 @@ case 0x7F000001:
 
 [[getsockname()]] and [[getpeername()]] return the stored values.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
-virtual int getsockname(void * addr, int * namelen);
-virtual int getpeername(void * addr, int * namelen);
+virtual int getsockname(void * addr, socklen_t * namelen);
+virtual int getpeername(void * addr, socklen_t * namelen);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-int GUSIMTInetSocket::getsockname(void *name, int *namelen)
+int GUSIMTInetSocket::getsockname(void *name, socklen_t *namelen)
 {
 	if (!GUSI_SASSERT_CLIENT(*namelen >= 0, "getsockname: passed negative length\n"))
 		return GUSISetPosixError(EINVAL);
 
-	memcpy(name, &fSockAddr, *namelen = min(*namelen, int(sizeof(sockaddr_in))));
+	memcpy(name, &fSockAddr, *namelen = min(*namelen, socklen_t(sizeof(sockaddr_in))));
 	return 0;
 }
-int GUSIMTInetSocket::getpeername(void *name, int *namelen)
+int GUSIMTInetSocket::getpeername(void *name, socklen_t *namelen)
 {
 	if (!GUSI_SASSERT_CLIENT(*namelen >= 0, "getpeername: passed negative length\n"))
 		return GUSISetPosixError(EINVAL);
 
-	memcpy(name, &fPeerAddr, *namelen = min(*namelen, int(sizeof(sockaddr_in))));
+	memcpy(name, &fPeerAddr, *namelen = min(*namelen, socklen_t(sizeof(sockaddr_in))));
 	return 0;
 }
 @

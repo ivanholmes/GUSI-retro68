@@ -31,7 +31,7 @@
  * SUCH DAMAGE.
  *
  *      @(#)netdb.h	8.1 (Berkeley) 6/2/93
- *	$Id: netdb.h,v 4.9.1.2 1993/05/17 09:59:01 vixie Exp $
+ *	$Id: netdb.h,v 1.1 1998/01/25 20:53:31 neeri Exp $
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
  * 
@@ -94,8 +94,10 @@ struct	protoent {
 
 /*
  * Error return codes from gethostbyname() and gethostbyaddr()
- * (left in extern int h_errno).
+ * (left in h_errno).
  */
+
+extern int h_errno;
 
 #define	HOST_NOT_FOUND	1 /* Authoritative Answer Host not found */
 #define	TRY_AGAIN	2 /* Non-Authoritive Host not found, or SERVERFAIL */
@@ -109,7 +111,7 @@ __BEGIN_DECLS
 void		endhostent __P((void));
 void		endprotoent __P((void));
 void		endservent __P((void));
-struct hostent	*gethostbyaddr __P((const char *, int, int));
+struct hostent	*gethostbyaddr __P((const void *, size_t, int));
 struct hostent	*gethostbyname __P((const char *));
 struct hostent	*gethostent __P((void));
 struct protoent	*getprotobyname __P((const char *));

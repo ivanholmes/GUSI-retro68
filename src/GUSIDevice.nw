@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.2  1998/08/01 21:28:57  neeri
+% Add directory operations
+%
 % Revision 1.1  1998/01/25 21:02:45  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -37,6 +40,7 @@ around in a [[GUSIFileToken]].
 #include "GUSIFileSpec.h"
 
 #include <dirent.h>
+#include <utime.h>
 
 <<Definition of class [[GUSIFileToken]]>>
 <<Definition of class [[GUSIDirectory]]>>
@@ -74,7 +78,7 @@ request code has to be passed to the constructor, too.
 <<Definition of class [[GUSIFileToken]]>>=
 class GUSIDevice;
 
-class GUSIFileToken {
+class GUSIFileToken : public GUSIFileSpec {
 public:
 	enum Request {
 		<<Requests for [[GUSIFileToken]]>>
@@ -85,61 +89,20 @@ public:
 	GUSIFileToken(const GUSIFileSpec & spec, Request request);
 	GUSIFileToken(short fRefNum, Request request);
 	
-	bool	 		IsFile() 		const { return fIsFile; 	}
-	bool	 		IsDevice() 		const { return !fIsFile; 	}
-	Request			WhichRequest()	const { return fRequest;	}	
-	GUSIDevice *	Device()		const {	return fDevice;		}
-	const char *	Path()			const { return fPath;		}
+	bool	 		IsFile() 		const { return fIsFile; 		}
+	bool	 		IsDevice() 		const { return !fIsFile; 		}
+	Request			WhichRequest()	const { return fRequest;		}	
+	GUSIDevice *	Device()		const {	return fDevice;			}
+	const char *	Path()			const { return fPath;			}
 	
 	static bool		StrFragEqual(const char * name, const char * frag);
-	
-	<<Conversion operators for [[GUSIFileToken]]>>
 private:
-	friend class pointer;
-	friend class const_pointer;
-	
-	GUSIFileSpec	fFile;
 	GUSIDevice * 	fDevice;
 	const char *	fPath;
 	bool			fIsFile;
 	Request			fRequest;
 };
 @ %def GUSIFileToken
-
-<<Conversion operators for [[GUSIFileToken]]>>=
-operator 		GUSIFileSpec &()	  	{ return fFile;		}
-operator const 	GUSIFileSpec &() const	
-	{ const GUSIFileSpec & spec(fFile); return spec;		}
-operator const 	FSSpec &() const 	  	
-	{ const GUSIFileSpec & spec(fFile); return static_cast<const FSSpec &>(spec);		}
-
-class pointer {
-public:
-	pointer(GUSIFileToken * ptr) : fPtr(ptr)	{				}
-	operator GUSIFileToken *()	const 			{ return fPtr;	}
-	operator GUSIFileSpec *() 	const	
-		{ GUSIFileSpec & spec(*fPtr); return &spec;				}
-	operator const FSSpec *() 	const	
-		{ GUSIFileSpec & spec(*fPtr); return &spec;				}
-private:
-	GUSIFileToken * fPtr;
-};
-pointer operator&()				{	return pointer(this);	}
-
-class const_pointer {
-public:
-	const_pointer(const GUSIFileToken * ptr)  : fPtr(ptr)	{	}
-	operator const GUSIFileToken *() const 
-		{ return fPtr;											}
-	operator const GUSIFileSpec * () const
-		{ const GUSIFileSpec & spec(*fPtr);	return &spec;		}
-	operator const FSSpec * () const
-		{ const GUSIFileSpec & spec(*fPtr);	return &spec;		}
-private:
-	const GUSIFileToken * fPtr;
-};
-const_pointer operator&() const	{	return const_pointer(this);	}
-@
 
 \subsection{Definition of [[GUSIDevice]]}
 
@@ -231,6 +194,51 @@ virtual int remove(GUSIFileToken & file);
 int remove(const char * path);
 @
 
+[[rename]] renames a path or file specification.
+<<Requests for [[GUSIFileToken]]>>=
+kWillRename,
+<<Operations for [[GUSIDevice]]>>=
+virtual int rename(GUSIFileToken & from, const char * newname);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int rename(const char * oldname, const char * newname);
+@
+
+[[stat]] gathers statistical data about a file or directory.
+<<Requests for [[GUSIFileToken]]>>=
+kWillStat,
+<<Operations for [[GUSIDevice]]>>=
+virtual int stat(GUSIFileToken & file, struct stat * buf);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int stat(const char * path, struct stat * buf, bool useAlias);
+@
+
+[[chmod]] changes file modes, to the extent that this is meaningful on MacOS.
+<<Requests for [[GUSIFileToken]]>>=
+kWillChmod,
+<<Operations for [[GUSIDevice]]>>=
+virtual int chmod(GUSIFileToken & file, mode_t mode);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int chmod(const char * path, mode_t mode);
+@
+
+[[utime]] bumps a file's modification time.
+<<Requests for [[GUSIFileToken]]>>=
+kWillUtime,
+<<Operations for [[GUSIDevice]]>>=
+virtual int utime(GUSIFileToken & file, const utimbuf * times);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int utime(const char * path, const utimbuf * times);
+@
+
+[[access]] checks access permissions for a file.
+<<Requests for [[GUSIFileToken]]>>=
+kWillAccess,
+<<Operations for [[GUSIDevice]]>>=
+virtual int access(GUSIFileToken & file, int mode);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int access(const char * path, int mode);
+@
+
 [[opendir]] opens a directory handle on the given directory.
 <<Requests for [[GUSIFileToken]]>>=
 kWillOpendir,
@@ -238,6 +246,46 @@ kWillOpendir,
 virtual GUSIDirectory * opendir(GUSIFileToken & file);
 <<Operations for [[GUSIDeviceRegistry]]>>=
 GUSIDirectory * opendir(const char * path);
+@
+
+[[symlink]] creates a symbolic link to a file.
+<<Requests for [[GUSIFileToken]]>>=
+kWillSymlink,
+<<Operations for [[GUSIDevice]]>>=
+virtual int symlink(GUSIFileToken & to, const char * newlink);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int symlink(const char * target, const char * newlink);
+@
+
+[[readlink]] reads the contents of a symbolic link.
+<<Requests for [[GUSIFileToken]]>>=
+kWillReadlink,
+<<Operations for [[GUSIDevice]]>>=
+virtual int readlink(GUSIFileToken & link, char * buf, int bufsize);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int readlink(const char * path, char * buf, int bufsize);
+@
+
+[[fgetfileinfo]] and [[fsetfileinfo]] reads and set the type and creator
+code of a file.
+<<Requests for [[GUSIFileToken]]>>=
+kWillGetfileinfo,
+kWillSetfileinfo,
+<<Operations for [[GUSIDevice]]>>=
+virtual int fgetfileinfo(GUSIFileToken & file, OSType * creator, OSType * type);
+virtual int fsetfileinfo(GUSIFileToken & file, OSType creator, OSType type);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int fgetfileinfo(const char * path, OSType * creator, OSType * type);
+int fsetfileinfo(const char * path, OSType creator, OSType type);
+@
+
+[[faccess]] manipulates MPW properties of files.
+<<Requests for [[GUSIFileToken]]>>=
+kWillFaccess,
+<<Operations for [[GUSIDevice]]>>=
+virtual int faccess(GUSIFileToken & file, unsigned * cmd, void * arg);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int faccess(const char * path, unsigned * cmd, void * arg);
 @
 
 \subsection{Definition of [[GUSIDirectory]]}
@@ -284,9 +332,9 @@ bool GUSIFileToken::StrFragEqual(const char * name, const char * frag)
 }
 
 GUSIFileToken::GUSIFileToken(const char * path, Request request, bool useAlias)
-	: fPath(path), fFile(path, useAlias), fDevice(nil), fRequest(request), fIsFile(false)
+	: fPath(path), GUSIFileSpec(path, useAlias), fDevice(nil), fRequest(request), fIsFile(false)
 {
-	if (!StrFragEqual(path, "dev:") || (!fFile.Error() && fFile.Exists()))
+	if (!StrFragEqual(path, "dev:") || (!Error() && Exists()))
 		goto treatAsFile;
 
 	if (fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this))
@@ -302,13 +350,13 @@ The other constructors of [[GUSIFileToken]] are always called for real files
 and thus present no ambiguities.
 <<Member functions for class [[GUSIFileToken]]>>=
 GUSIFileToken::GUSIFileToken(const GUSIFileSpec & spec, Request request)
-	: fPath(nil), fFile(spec), fDevice(nil), fRequest(request), fIsFile(true)
+	: fPath(nil), GUSIFileSpec(spec), fDevice(nil), fRequest(request), fIsFile(true)
 {
 	fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this);
 }
 
 GUSIFileToken::GUSIFileToken(short fRefNum, Request request)
-	: fPath(nil), fFile(fRefNum), fDevice(nil), fRequest(request), fIsFile(true)
+	: fPath(nil), GUSIFileSpec(fRefNum), fDevice(nil), fRequest(request), fIsFile(true)
 {
 	fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this);
 }
@@ -348,8 +396,38 @@ GUSISocket * GUSIDevice::open(GUSIFileToken &, int)
 int GUSIDevice::remove(GUSIFileToken &)
 <<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
 
+int GUSIDevice::rename(GUSIFileToken &, const char *)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::stat(GUSIFileToken &, struct stat *)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::chmod(GUSIFileToken &, mode_t)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::utime(GUSIFileToken &, const utimbuf *)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::access(GUSIFileToken &, int)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
 GUSIDirectory * GUSIDevice::opendir(GUSIFileToken &)
 <<This should not happen, fail assertion and return [[nil]]>>
+
+int GUSIDevice::symlink(GUSIFileToken &, const char *)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::readlink(GUSIFileToken &, char *, int)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::fgetfileinfo(GUSIFileToken &, OSType *, OSType *)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::fsetfileinfo(GUSIFileToken &, OSType, OSType)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+int GUSIDevice::faccess(GUSIFileToken &, unsigned *, void *)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
 @
 
 \subsection{Implementation of [[GUSIDeviceRegistry]]}
@@ -435,11 +513,101 @@ int GUSIDeviceRegistry::remove(const char * path)
 @
 
 <<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::rename(const char * oldname, const char * newname)
+{
+	GUSIFileToken	oldfile(oldname, GUSIFileToken::kWillRename, true);
+	
+	return oldfile.Device()->rename(oldfile, newname);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::stat(const char * path, struct stat * buf, bool useAlias)
+{
+	GUSIFileToken 	file(path, GUSIFileToken::kWillStat, useAlias);
+	
+	return file.Device()->stat(file, buf);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::chmod(const char * path, mode_t mode)
+{
+	GUSIFileToken 	file(path, GUSIFileToken::kWillChmod, false);
+	
+	return file.Device()->chmod(file, mode);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::utime(const char * path, const utimbuf * times)
+{
+	GUSIFileToken 	file(path, GUSIFileToken::kWillUtime, false);
+	
+	return file.Device()->utime(file, times);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::access(const char * path, int mode)
+{
+	GUSIFileToken 	file(path, GUSIFileToken::kWillAccess, false);
+	
+	return file.Device()->access(file, mode);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
 GUSIDirectory * GUSIDeviceRegistry::opendir(const char * path)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillOpendir);
 	
 	return file.Device()->opendir(file);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::symlink(const char * target, const char * newlink)
+{
+	GUSIFileToken	file(target, GUSIFileToken::kWillSymlink, true);
+	
+	return file.Device()->symlink(file, newlink);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::readlink(const char * path, char * buf, int bufsize)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillReadlink, true);
+	
+	return file.Device()->readlink(file, buf, bufsize);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::fgetfileinfo(const char * path, OSType * creator, OSType * type)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillGetfileinfo, true);
+	
+	return file.Device()->fgetfileinfo(file, creator, type);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::fsetfileinfo(const char * path, OSType creator, OSType type)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillSetfileinfo, true);
+	
+	return file.Device()->fsetfileinfo(file, creator, type);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::faccess(const char * path, unsigned * cmd, void * arg)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillFaccess, true);
+	
+	return file.Device()->faccess(file, cmd, arg);
 }
 @
 

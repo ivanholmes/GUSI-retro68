@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.2  1998/08/01 21:32:09  neeri
+% About ready for 2.0a1
+%
 % Revision 1.1  1998/01/25 21:02:49  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -25,6 +28,8 @@ or [[sys/socket.h]] already.
 #include <unistd.h>
 #include <sys/socket.h>
 #include <sys/fcntl.h>
+#include <netdb.h>
+#include <arpa/inet.h>
 
 #endif // _GUSIPOSIX_
 @
@@ -42,6 +47,7 @@ and a few MPW specific functions.
 #include "GUSIConfig.h"
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
+#include "GUSINetDB.h"
 
 #include <signal.h>
 #include <errno.h>
@@ -52,6 +58,8 @@ and a few MPW specific functions.
 #include <fcntl.h>
 #include <sys/ioctl.h>
 #include <utime.h>
+#include <netdb.h>
+#include <arpa/inet.h>
 
 #include <LowMem.h>
 
@@ -297,9 +305,9 @@ int	unlink(const char * path)
 <<POSIX function wrappers>>=
 int rename(const char * oldname, const char * newname)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->rename(oldname, newname);
+	return factory->rename(oldname, newname);
 }
 @ %def rename
 
@@ -308,16 +316,16 @@ return information about the status of a file.
 <<POSIX function wrappers>>=
 int stat(const char * path, struct stat * buf)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->stat(path, buf, false);
+	return factory->stat(path, buf, false);
 }
 
 int lstat(const char * path, struct stat * buf)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->stat(path, buf, true);
+	return factory->stat(path, buf, true);
 }
 @ %def stat lstat
 
@@ -325,9 +333,9 @@ int lstat(const char * path, struct stat * buf)
 <<POSIX function wrappers>>=
 int chmod(const char * path, mode_t mode)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->chmod(path, mode);
+	return factory->chmod(path, mode);
 }
 @ %def chmod
 
@@ -335,9 +343,9 @@ int chmod(const char * path, mode_t mode)
 <<POSIX function wrappers>>=
 int utime(const char * path, const utimbuf * times)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->utime(path, times);
+	return factory->utime(path, times);
 }
 @ %def utime
 
@@ -345,9 +353,9 @@ int utime(const char * path, const utimbuf * times)
 <<POSIX function wrappers>>=
 int access(const char * path, int mode)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->access(path, mode);
+	return factory->access(path, mode);
 }
 @ %def access
 
@@ -465,7 +473,7 @@ int socketpair(int domain, int type, int protocol, int * sv)
 
 [[bind]] binds a socket to a name.
 <<Socket function wrappers>>=
-int bind(int s, const struct sockaddr *name, int namelen)
+int bind(int s, const struct sockaddr *name, socklen_t namelen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 	return sock->bind((void *) name, namelen);
@@ -474,7 +482,7 @@ int bind(int s, const struct sockaddr *name, int namelen)
 
 [[connect]] connects a socket to a named peer.
 <<Socket function wrappers>>=
-int connect(int s, const struct sockaddr *addr, int addrlen)
+int connect(int s, const struct sockaddr *addr, socklen_t addrlen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 	return sock->connect((void *) addr, addrlen);
@@ -492,7 +500,7 @@ int listen(int s, int qlen)
 
 [[accept]] accepts a connection from another socket.
 <<Socket function wrappers>>=
-int accept(int s, struct sockaddr *addr, int *addrlen)
+int accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 {
 	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
 
@@ -526,14 +534,14 @@ ssize_t recv(int s, void *buffer, size_t buflen, int flags)
 	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
-	int 		fromlen 	=	0;
+	socklen_t 	fromlen 	=	0;
 
 	return sock->recvfrom(buffer, buflen, flags, nil, &fromlen);
 }
 @ %def recv
 
 <<Socket function wrappers>>=
-ssize_t recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, int *fromlen)
+ssize_t recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, socklen_t *fromlen)
 {
 	GUSIConfiguration::Instance()->AutoSpin();
 	
@@ -577,7 +585,7 @@ ssize_t send(int s, const void *buffer, size_t buflen, int flags)
 @ %def send
 
 <<Socket function wrappers>>=
-ssize_t sendto(int s, const void *buffer, size_t buflen, int flags, const struct sockaddr *to, int tolen)
+ssize_t sendto(int s, const void *buffer, size_t buflen, int flags, const struct sockaddr *to, socklen_t tolen)
 {
 	GUSIConfiguration::Instance()->AutoSpin();
 	
@@ -629,7 +637,7 @@ int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, stru
 		} else
 			GUSIContext::Yield(false);	
 			
-		long curTime = LMGetTicks();
+		long curTime = static_cast<long>(LMGetTicks());
 		waitTime 	-= curTime-startTime;
 		startTime	= curTime;
 	}  while (waitTime > 0);
@@ -656,11 +664,11 @@ FD_ZERO(&ed);
 long startTime, waitTime;
 
 if (timeout)
-	waitTime =  timeout->tv_sec*60 + timeout->tv_usec/16666;
+	waitTime =  static_cast<u_long>(timeout->tv_sec*60 + timeout->tv_usec/16666);
 else
 	waitTime =	2000000000;	// Slightly more than a year; close enough to "no timeout"
 	
-startTime = LMGetTicks();
+startTime = static_cast<long>(LMGetTicks());
 @
 
 <<Check that all specified file descriptors are valid or [[return -1]]>>=
@@ -733,14 +741,14 @@ for (s = 0; s < width ; ++s)  {
 @
 
 <<Socket function wrappers>>=
-int getsockname(int s, struct sockaddr *name, int *namelen)
+int getsockname(int s, struct sockaddr *name, socklen_t *namelen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return sock->getsockname(name, namelen);
 }
 
-int getpeername(int s, struct sockaddr *name, int *namelen)
+int getpeername(int s, struct sockaddr *name, socklen_t *namelen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
@@ -772,7 +780,7 @@ int ioctl(int s, unsigned long request, ...)
 
 The length argument should eventually become a [[socklen_t]].
 <<Socket function wrappers>>=
-int getsockopt(int s, int level, int optname, void *optval, int * optlen)
+int getsockopt(int s, int level, int optname, void *optval, socklen_t * optlen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
@@ -781,7 +789,7 @@ int getsockopt(int s, int level, int optname, void *optval, int * optlen)
 @ %def getsockopt
 
 <<Socket function wrappers>>=
-int setsockopt(int s, int level, int optname, const void *optval, int optlen)
+int setsockopt(int s, int level, int optname, const void *optval, socklen_t optlen)
 {
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
@@ -836,9 +844,9 @@ void usleep(u_int useconds)
 <<Socket function wrappers>>=
 int symlink(const char * path, const char * linkto)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->symlink(path, linkto);
+	return factory->symlink(path, linkto);
 }
 @ %def symlink
 
@@ -846,11 +854,95 @@ int symlink(const char * path, const char * linkto)
 <<Socket function wrappers>>=
 int readlink(const char * path, char * buf, int bufsize)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->readlink(path, buf, bufsize);
+	return factory->readlink(path, buf, bufsize);
 }
 @ %def readlink
+
+<<Socket function wrappers>>=
+in_addr_t inet_addr(const char * addr)
+{
+	return GUSINetDB::Instance()->inet_addr(addr);
+}
+@ %def inet_addr
+
+<<Socket function wrappers>>=
+char *inet_ntoa(in_addr addr)
+{
+	return GUSINetDB::Instance()->inet_ntoa(addr);
+}
+@ %def inet_ntoa
+
+<<Socket function wrappers>>=
+void endprotoent()
+{
+	GUSINetDB::Instance()->endprotoent();
+}
+@ %def endprotoent
+
+<<Socket function wrappers>>=
+void endservent()
+{
+	GUSINetDB::Instance()->endservent();
+}
+@ %def endservent
+
+<<Socket function wrappers>>=
+hostent	*gethostbyaddr(const void * addr, size_t size, int family)
+{
+	return GUSINetDB::Instance()->gethostbyaddr(addr, size, family);
+}
+@ %def gethostbyaddr
+
+<<Socket function wrappers>>=
+hostent	*gethostbyname(const char * name)
+{
+	return GUSINetDB::Instance()->gethostbyname(name);
+}
+@ %def gethostbyname
+
+<<Socket function wrappers>>=
+protoent *getprotobyname(const char * name)
+{
+	return GUSINetDB::Instance()->getprotobyname(name);
+}
+@ %def getprotobyname
+
+<<Socket function wrappers>>=
+protoent *getprotobynumber(int proto)
+{
+	return GUSINetDB::Instance()->getprotobynumber(proto);
+}
+@ %def getprotobynumber
+
+<<Socket function wrappers>>=
+protoent *getprotoent()
+{
+	return GUSINetDB::Instance()->getprotoent();
+}
+@ %def getprotoent
+
+<<Socket function wrappers>>=
+servent	*getservbyname(const char * name, const char * proto)
+{
+	return GUSINetDB::Instance()->getservbyname(name, proto);
+}
+@ %def getservbyname
+
+<<Socket function wrappers>>=
+servent	*getservbyport(int port, const char * proto)
+{
+	return GUSINetDB::Instance()->getservbyport(port, proto);
+}
+@ %def getservbyport
+
+<<Socket function wrappers>>=
+servent	*getservent()
+{
+	return GUSINetDB::Instance()->getservent();
+}
+@ %def getservent
 
 \subsection{Implementation of MPW wrappers}
 
@@ -858,16 +950,16 @@ int readlink(const char * path, char * buf, int bufsize)
 <<MPW function wrappers>>=
 int fgetfileinfo(const char * path, OSType * creator, OSType * type)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->fgetfileinfo(path, creator, type);
+	return factory->fgetfileinfo(path, creator, type);
 }
 
 int fsetfileinfo(const char * path, OSType creator, OSType type)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->fsetfileinfo(path, creator, type);
+	return factory->fsetfileinfo(path, creator, type);
 }
 @ %def fgetfileinfo fsetfileinfo
 
@@ -875,9 +967,9 @@ int fsetfileinfo(const char * path, OSType creator, OSType type)
 <<MPW function wrappers>>=
 int faccess(const char * path, unsigned * cmd, void * arg)
 {
-//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-//	return factory->faccess(path, cmd, arg);
+	return factory->faccess(path, cmd, arg);
 }
 @ %def faccess
 

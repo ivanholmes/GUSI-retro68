@@ -1,5 +1,5 @@
-/*-
- * Copyright (c) 1990, 1993
+/*
+ * Copyright (c) 1983, 1993
  *	The Regents of the University of California.  All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
@@ -30,38 +30,31 @@
  * OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
  * SUCH DAMAGE.
  *
- *	@(#)types.h	8.3 (Berkeley) 1/5/94
+ *	@(#)inet.h	8.1 (Berkeley) 6/2/93
  */
+
+#ifndef _INET_H_
+#define	_INET_H_
 
 /* Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
-#ifndef	_MACHTYPES_H_
-#define	_MACHTYPES_H_
+/* External definitions for functions in inet(3) */
 
-#if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
-typedef struct _physadr {
-	short r[1];
-} *physadr;
+#include <sys/cdefs.h>
 
-typedef struct label_t {			/* Consistent with HP-UX. */
-	int val[15];
-} label_t;
-#endif
+/* XNS mandates availability of xtonx() and uintx_t -- neeri */
 
-typedef	unsigned long	vm_offset_t;
-typedef	unsigned long	vm_size_t;
+#include <netinet/in.h>
+#include <machine/endian.h>
 
-/*
- * Basic integral types.  Omit the typedef if
- * not possible for a machine/compiler combination.
- */
-typedef	signed char		   int8_t;
-typedef	unsigned char		 u_int8_t;
-typedef	short			  int16_t;
-typedef	unsigned short		u_int16_t;
-typedef	int			  int32_t;
-typedef	unsigned int		u_int32_t;
-typedef	long long		  int64_t;
-typedef	unsigned long long	u_int64_t;
+__BEGIN_DECLS
+in_addr_t	 	inet_addr __P((const char *));
+int		 		inet_aton __P((const char *, struct in_addr *));
+in_addr_t	 	inet_lnaof __P((struct in_addr));
+struct in_addr	inet_makeaddr __P((u_long , in_addr_t));
+in_addr_t	 	inet_netof __P((struct in_addr));
+in_addr_t		inet_network __P((const char *));
+char		     *inet_ntoa __P((struct in_addr));
+__END_DECLS
 
-#endif	/* _MACHTYPES_H_ */
+#endif /* !_INET_H_ */

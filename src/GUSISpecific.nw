@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISpecific.nw,v $
+% Revision 1.2  1998/08/01 21:32:11  neeri
+% About ready for 2.0a1
+%
 % Revision 1.1  1998/01/25 21:02:52  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -32,6 +35,7 @@ typedef struct GUSISpecific	GUSISpecific;
 
 <<Definition of class [[GUSISpecific]]>>
 <<Definition of class [[GUSISpecificTable]]>>
+<<Definition of template [[GUSISpecificData]]>>
 
 <<Inline member functions for class [[GUSISpecific]]>>
 <<Inline member functions for class [[GUSISpecificTable]]>>
@@ -50,6 +54,7 @@ typedef struct GUSISpecific	GUSISpecific;
 #include <utility.h>
 #include <TextUtils.h>
 
+<<Member functions for class [[GUSISpecific]]>>
 <<Member functions for class [[GUSISpecificTable]]>>
 @
 
@@ -72,8 +77,8 @@ public:
 	void 		Destruct(void * data);
 private:
 	void	  (*fDestructor)(void * data);
-	int			fID;
-	static int	sNextID;
+	unsigned		fID;
+	static unsigned	sNextID;
 };
 @ %def GUSISpecific
 
@@ -94,14 +99,37 @@ private:
 	
 	<<Privatissima of [[GUSISpecificTable]]>>
 };
-
 @ %def GUSISpecificTable
+
+<<Definition of template [[GUSISpecificData]]>>=
+template <class T> 
+class GUSISpecificData {
+public:
+	T & operator*() { return *get(); }
+	T * operator->(){ return get();  }
+private:
+	static GUSISpecific	sKey;
+	T * get();
+};
+
+template <class T> GUSISpecific GUSISpecificData<T>::sKey;
+template <class T> T * GUSISpecificData<T>::get()
+{
+	GUSISpecificTable * table = GUSIContext::Current();
+	void *				data  = table->GetSpecific(&sKey);
+	
+	if (!data)
+		table->SetSpecific(&sKey, data = new T());
+	
+	return static_cast<T *>(data);
+}
+@ %def GUSISpecificData
 
 \subsection{Implementation of Thread Specific Variables}
 
 [[GUSISpecific]] is trivial to implement, so we keep all of the members inline.
 <<Member functions for class [[GUSISpecific]]>>=
-static int GUSISpecific::sNextID = 0;
+unsigned GUSISpecific::sNextID = 0;
 @
 
 <<Inline member functions for class [[GUSISpecific]]>>=
@@ -123,12 +151,10 @@ inline void GUSISpecific::Destruct(void * data)
 }
 @
 
-To strike a compromise between space and time efficiency, we store a 
-[[GUSISpecificTable]] as a contiguous range of IDs.
+We store a [[GUSISpecificTable]] as a contiguous range of IDs.
 <<Privatissima of [[GUSISpecificTable]]>>=
 void ***				fValues;
-int						fFirstID;
-int						fLastID;
+unsigned				fAlloc;
 
 bool					Valid(const GUSISpecific * key) const;
 @
@@ -136,15 +162,13 @@ bool					Valid(const GUSISpecific * key) const;
 <<Inline member functions for class [[GUSISpecificTable]]>>=
 inline bool GUSISpecificTable::Valid(const GUSISpecific * key) const
 {
-	return fValues && key && key->fID >= fFirstID && key->fID <= fLastID;
+	return key && key->fID < fAlloc;
 }
 @
 
-To speed up the constructor, we are deliberately sloppy about initializing
-member fields.
 <<Inline member functions for class [[GUSISpecificTable]]>>=
 inline GUSISpecificTable::GUSISpecificTable()
-	: fValues(nil)
+	: fValues(nil), fAlloc(0)
 {	
 }
 @
@@ -155,8 +179,8 @@ GUSISpecificTable::~GUSISpecificTable()
 	void * data;
 	
 	if (fValues)
-		for (int id = fFirstID; id <= fLastID; ++id) 
-			if (data = fValues[0][id - fFirstID])
+		for (unsigned id = 0; id < fAlloc; ++id) 
+			if (data = fValues[0][id])
 				sKeys[0][id]->Destruct(data);
 }
 @
@@ -165,7 +189,7 @@ GUSISpecificTable::~GUSISpecificTable()
 inline void * GUSISpecificTable::GetSpecific(const GUSISpecific * key) const
 {
 	if (Valid(key))
-		return fValues[0][key->fID - fFirstID];
+		return fValues[0][key->fID];
 	else
 		return nil;
 }
@@ -177,64 +201,62 @@ void GUSISpecificTable::SetSpecific(const GUSISpecific * key, void * value)
 	if (!key)
 		return;
 	
-	int firstNew = 0;
-	int lastNew  = 0;
-	if (!fValues) {
-		fFirstID = key->fID & ~7;
-		fLastID  = fFirstID+7;
-		firstNew = 0;
-		lastNew  = 8;
-		fValues  = (void ***)NewHandle(8*sizeof(void *));
-	} else if (key->fID < fFirstID) {
-		firstNew = 0;
-		lastNew  = fFirstID-(key->fID & ~7);
-		fFirstID = key->fID & ~7;
-		Munger(
-			Handle(fValues), 0, 
-			nil, 0, key, lastNew*sizeof(void *));
-	} else if (key->fID > fLastID) {
-		firstNew = fLastID-fFirstID+1;
-		lastNew  = ((key->fID - fFirstID) & ~7)+7;
-		SetHandleSize((Handle) fValues, (lastNew+1)*sizeof(void *));
+	if (key->fID >= fAlloc) {
+		unsigned newAlloc 	= (key->fID & ~7) + 8;
+		size_t   allocSize	= newAlloc*sizeof(void *);
+	
+		if (!fValues)
+			fValues  = (void ***)NewHandle(allocSize);
+		else
+			SetHandleSize((Handle) fValues, allocSize);			
+
+		while (fAlloc < newAlloc)
+			fValues[0][fAlloc++] = nil;
 	}
-	while (firstNew < lastNew)
-		fValues[0][firstNew++] = nil;
-	fValues[0][key->fID-fFirstID] = value;
+	fValues[0][key->fID] = value;
 }
 @
 
 <<Member functions for class [[GUSISpecificTable]]>>=
 void GUSISpecificTable::DeleteSpecific(const GUSISpecific * key)
 {
-	void * data;
-	
-	if (fValues && Valid(key) && (data = fValues[0][key->fID-fFirstID]))
-		sKeys[0][key->fID]->Destruct(data);
+	if (fValues && Valid(key)) {
+		void *& data = fValues[0][key->fID];
+		
+		if (data) {
+			sKeys[0][key->fID]->Destruct(data);
+			data = nil;
+		}
+	}
 }
 @
 
 All keys are registered in a global table.
 <<Privatissima of [[GUSISpecificTable]]>>=
 static GUSISpecific ***	sKeys;
-static int				sNumKeys;
+static unsigned			sKeyAlloc;
 @
 
 <<Member functions for class [[GUSISpecificTable]]>>=
-GUSISpecific ***	GUSISpecificTable::sKeys = nil;
-int					GUSISpecificTable::sNumKeys = 0;
+GUSISpecific ***	GUSISpecificTable::sKeys 		= nil;
+unsigned			GUSISpecificTable::sKeyAlloc 	= 0;
 @
 
 <<Member functions for class [[GUSISpecificTable]]>>=
 void GUSISpecificTable::Register(GUSISpecific * key)
 {
-	if (!sKeys)
-		sKeys = 
-			(GUSISpecific ***) NewHandle(
-				((key->fID & ~7)+8) * sizeof(GUSISpecific *));
-	else if (sNumKeys <= key->fID)
-		SetHandleSize((Handle)sKeys, ((key->fID & ~7)+8) * sizeof(GUSISpecific *));
-	while (sNumKeys < (key->fID & ~7)+8)
-		sKeys[0][sNumKeys++] = nil;
+	if (key->fID >= sKeyAlloc) {
+		unsigned newAlloc 	= (key->fID & ~7) + 8;
+		size_t   allocSize	= newAlloc*sizeof(GUSISpecific *);
+		
+		if (!sKeys)
+			sKeys = (GUSISpecific ***) NewHandle(allocSize);
+		else
+			SetHandleSize((Handle)sKeys, allocSize);
+			
+		while (sKeyAlloc < newAlloc)
+			sKeys[0][sKeyAlloc++] = nil;
+	}
 	sKeys[0][key->fID] = key;
 }
 @

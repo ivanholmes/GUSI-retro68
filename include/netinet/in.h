@@ -35,6 +35,12 @@
 
 /* Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
+#ifndef _NETINET_IN_H_
+#define _NETINET_IN_H_
+
+/* xtonx() mandated available by XNS -- neeri */
+#include <machine/endian.h>
+
 /*
  * Constants and structures defined by the internet system,
  * Per RFC 790, September 1981, and numerous additions.
@@ -44,8 +50,8 @@
  * Protocols
  */
 #define	IPPROTO_IP		0		/* dummy for IP */
-#define	IPPROTO_ICMP		1		/* control message protocol */
-#define	IPPROTO_IGMP		2		/* group mgmt protocol */
+#define	IPPROTO_ICMP	1		/* control message protocol */
+#define	IPPROTO_IGMP	2		/* group mgmt protocol */
 #define	IPPROTO_GGP		3		/* gateway^2 (deprecated) */
 #define	IPPROTO_TCP		6		/* tcp */
 #define	IPPROTO_EGP		8		/* exterior gateway protocol */
@@ -54,7 +60,7 @@
 #define	IPPROTO_IDP		22		/* xns idp */
 #define	IPPROTO_TP		29 		/* tp-4 w/ class negotiation */
 #define	IPPROTO_EON		80		/* ISO cnlp */
-#define	IPPROTO_ENCAP		98		/* encapsulation header */
+#define	IPPROTO_ENCAP	98		/* encapsulation header */
 
 #define	IPPROTO_RAW		255		/* raw IP packet */
 #define	IPPROTO_MAX		256
@@ -70,11 +76,15 @@
 #define	IPPORT_RESERVED		1024
 #define	IPPORT_USERRESERVED	5000
 
+/* Types mandated by XNS -- neeri */
+typedef uint16_t	in_port_t;
+typedef uint32_t	in_addr_t;
+
 /*
  * Internet address (a structure for historical reasons)
  */
 struct in_addr {
-	u_long s_addr;
+	in_addr_t s_addr;
 };
 
 /*
@@ -118,15 +128,21 @@ struct in_addr {
 
 #define	IN_LOOPBACKNET		127			/* official! */
 
+/* Mandated by XNS -- neeri */
+#ifndef _SA_FAMILY_T_DEFINED
+#define _SA_FAMILY_T_DEFINED
+typedef u_char sa_family_t;
+#endif
+
 /*
  * Socket address, internet style.
  */
 struct sockaddr_in {
-	u_char	sin_len;
-	u_char	sin_family;
-	u_short	sin_port;
-	struct	in_addr sin_addr;
-	char	sin_zero[8];
+	u_char			sin_len;
+	sa_family_t		sin_family;
+	in_port_t		sin_port;
+	struct			in_addr sin_addr;
+	unsigned char	sin_zero[8];
 };
 
 /*
@@ -232,3 +248,5 @@ struct ip_mreq {
 	{ "ttl", CTLTYPE_INT }, \
 	{ "mtu", CTLTYPE_INT }, \
 }
+
+#endif _NETINET_IN_H_
