@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSISocketTest.c,v $
+Revision 1.1  1998/10/25 11:57:27  neeri
+Ready to release 2.0a3
+
 Revision 1.2  1994/12/31  01:12:21  neeri
 ANSIfy.
 Roundtrip benchmark.
@@ -21,9 +24,10 @@ Factor out more common code
 #include <Types.h>
 #include <stdio.h>
 #include <fcntl.h>
-#include <ioctl.h>
+#include <sys/ioctl.h>
 #include <string.h>
 #include <sys/errno.h>
+#include <sys/time.h>
 #include <LowMem.h>
 
 int	sock		=	-1;
