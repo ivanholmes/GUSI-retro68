@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.12  1999/08/26 05:45:04  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.11  1999/08/02 07:02:43  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -158,8 +161,8 @@ The only other interesting bit in the interface is the driver management, which
 arranges to open the MacTCP driver and domain name resolver at most once,
 as late as possible in the program (If you open some SLIP or PPP drivers 
 before the Toolbox is initialized, you'll wish you'd curled up by the fireside
-with a nice Lovecraft novel instead). [[Driver()]] returns the driver reference
-number of the MacTCP driver. [[HostAddr()]] returns our host's IP address.
+with a nice Lovecraft novel instead). [[Driver]] returns the driver reference
+number of the MacTCP driver. [[HostAddr]] returns our host's IP address.
 <<MacTCP driver management>>=
 static short	Driver();
 static u_long	HostAddr();
@@ -167,7 +170,7 @@ static u_long	HostAddr();
 
 \section{Implementation of [[GUSIMTInetSocket]]}
 
-[[Driver()]] preserves error status in an [[OSErr]] 
+[[Driver]] preserves error status in an [[OSErr]] 
 variable, initially [[1]] to convey unresolvedness.
 <<Data members for [[GUSIMTInetSocket]]>>=
 static short	sDrvrRefNum;
@@ -179,7 +182,7 @@ OSErr 	GUSIMTInetSocket::sDrvrState		=	1;
 u_long	GUSIMTInetSocket::sHostAddress		=	0;
 @
 
-[[Driver()]] opens the driver if necessary and stores its refnum.
+[[Driver]] opens the driver if necessary and stores its refnum.
 <<Member functions for class [[GUSIMTInetSocket]]>>=
 short GUSIMTInetSocket::Driver()
 {
@@ -190,7 +193,7 @@ short GUSIMTInetSocket::Driver()
 }
 @
 
-[[HostAddr()]] does an [[ipctlGetAddr]]Êcontrol call if necessary.
+[[HostAddr]] does an [[ipctlGetAddr]]Êcontrol call if necessary.
 <<Member functions for class [[GUSIMTInetSocket]]>>=
 u_long GUSIMTInetSocket::HostAddr()
 {
@@ -219,7 +222,7 @@ GUSIMTInetSocket::GUSIMTInetSocket()
 }
 @
 
-[[bind()]] for MacTCP sockets has the fatal flaw that it is totally unable to
+[[bind]] for MacTCP sockets has the fatal flaw that it is totally unable to
 reserve a socket.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
 virtual int bind(void * addr, socklen_t namelen);
@@ -227,7 +230,7 @@ virtual int bind(void * addr, socklen_t namelen);
 int GUSIMTInetSocket::bind(void * addr, socklen_t namelen)
 {
 	struct sockaddr_in *name	=	(struct sockaddr_in *)addr;
-	<<Sanity checks for [[GUSIMTInetSocket::bind()]]>>
+	<<Sanity checks for [[GUSIMTInetSocket::bind]]>>
 	fSockAddr.sin_addr.s_addr 	= name->sin_addr.s_addr;
 	fSockAddr.sin_port 			= name->sin_port;
 	
@@ -239,7 +242,7 @@ The address to be passed must be up to a minimal standard of decency.
 For instance, the host address must be either the real IP number of
 our host or one of the two legitimate pseudo-addresses for 
 [["localhost"]].
-<<Sanity checks for [[GUSIMTInetSocket::bind()]]>>=
+<<Sanity checks for [[GUSIMTInetSocket::bind]]>>=
 if (!GUSI_ASSERT_CLIENT(
 		namelen >= sizeof(struct sockaddr_in),
 		("bind: address len %d < %d\n", namelen, sizeof(struct sockaddr_in)))
@@ -265,7 +268,7 @@ case 0x7F000001:
 }
 @
 
-[[getsockname()]] and [[getpeername()]] return the stored values.
+[[getsockname]] and [[getpeername]] return the stored values.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
 virtual int getsockname(void * addr, socklen_t * namelen);
 virtual int getpeername(void * addr, socklen_t * namelen);
@@ -288,7 +291,7 @@ int GUSIMTInetSocket::getpeername(void *name, socklen_t *namelen)
 }
 @
 
-[[shutdown()]] just delegates to [[GUSISMState]].
+[[shutdown]] just delegates to [[GUSISMState]].
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
 virtual int shutdown(int how);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
@@ -303,7 +306,7 @@ int GUSIMTInetSocket::shutdown(int how)
 }
 @
 
-[[fcntl()]] handles the blocking support.
+[[fcntl]] handles the blocking support.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
 virtual int fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
@@ -320,7 +323,7 @@ int GUSIMTInetSocket::fcntl(int cmd, va_list arg)
 }
 @
 
-[[ioctl()]] deals with blocking support and with [[FIONREAD]].
+[[ioctl]] deals with blocking support and with [[FIONREAD]].
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
 virtual int ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIMTInetSocket]]>>=

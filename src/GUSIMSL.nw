@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.5  1999/08/26 05:45:03  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.4  1999/08/02 07:02:43  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -29,7 +32,7 @@ here are in three different categories:
 \begin{itemize}
 \item Overrides of MSL functions (all internal, as it happens).
 \item Implementations of ANSI library specific public GUSI functions like
-	[[fdopen()]].
+	[[fdopen]].
 \item Implementations of ANSI library specific internal GUSI functions.
 \end{itemize}
 
@@ -63,7 +66,7 @@ extern "C" {
 
 All opens from the ANSI C and C++ libraries eventually call [[__open_file]], so
 that's one of our most important override candidates. We translate the file mode
-and call [[open()]].
+and call [[open]].
 <<Prototypes for MSL override functions>>=
 int __open_file(const char * name, __file_modes mode, __file_handle * handle);
 <<Implementation of MSL override functions>>=
@@ -119,7 +122,7 @@ case __read_write | __append:
 @
 
 [[__open_temp_file]] is used to open files that get deleted after they are closed.
-We simply use the underlying GUSI support for the POSIXish [[open() / unlink()]]
+We simply use the underlying GUSI support for the POSIXish [[open() / unlink]]
 idiom.
 <<Prototypes for MSL override functions>>=
 int __open_temp_file(__file_handle * handle);
@@ -149,9 +152,11 @@ int __open_temp_file(__file_handle * handle)
 I/O operations in MSL lead to calls to [[__read_file]], [[__write_file]],
 [[__position_file]], and [[__close_file]], so we'll reimplement those. 
 <<Prototypes for MSL override functions>>=
-int __read_file(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
+int __read_file(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
 <<Implementation of MSL override functions>>=
-int __read_file(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc)
+int __read_file(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc)
 {
 	int result = read((int) handle, (char *) buffer, (int) *count);
 	
@@ -170,18 +175,22 @@ int __read_file(__file_handle handle, unsigned char * buffer, size_t * count, __
 We treat the console variations almost identically to their file counterparts,
 except that we have to try to guess the correct handle.
 <<Prototypes for MSL override functions>>=
-int __read_console(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
+int __read_console(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
 <<Implementation of MSL override functions>>=
-int __read_console(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc)
+int __read_console(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc)
 {
 	return __read_file(handle, buffer, count, idle_proc);
 }
 @
 
 <<Prototypes for MSL override functions>>=
-int __write_file(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
+int __write_file(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
 <<Implementation of MSL override functions>>=
-int __write_file(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc)
+int __write_file(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc)
 {
 	int result = write((int) handle, (char *) buffer, (int) *count);
 	
@@ -198,7 +207,8 @@ int __write_file(__file_handle handle, unsigned char * buffer, size_t * count, _
 @
 
 <<Prototypes for MSL override functions>>=
-int __write_console(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
+int __write_console(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc);
 <<Implementation of MSL override functions>>=
 static __file_handle GuessHandle(__file_handle handle, unsigned char * buffer)
 {
@@ -209,7 +219,8 @@ static __file_handle GuessHandle(__file_handle handle, unsigned char * buffer)
 	return 1;
 }
 
-int __write_console(__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc)
+int __write_console(
+	__file_handle handle, unsigned char * buffer, size_t * count, __idle_proc idle_proc)
 {
 	return __write_file(GuessHandle(handle, buffer), buffer, count, idle_proc);
 }
@@ -217,11 +228,13 @@ int __write_console(__file_handle handle, unsigned char * buffer, size_t * count
 
 The only one of these presenting us with some subtlety is [[__position_file]].
 Unless we catch the case of positioning at a place where the position already is,
-MSL will be unable to [[fdopen()]] any sockets.
+MSL will be unable to [[fdopen]] any sockets.
 <<Prototypes for MSL override functions>>=
-int __position_file(__file_handle handle, unsigned long * position, int mode, __idle_proc idle_proc);
+int __position_file(
+	__file_handle handle, unsigned long * position, int mode, __idle_proc idle_proc);
 <<Implementation of MSL override functions>>=
-int __position_file(__file_handle handle, unsigned long * position, int mode, __idle_proc)
+int __position_file(
+	__file_handle handle, unsigned long * position, int mode, __idle_proc)
 {
 	long result = lseek((int) handle, *position, mode);
 	
@@ -259,7 +272,7 @@ int __close_console(__file_handle handle)
 
 \section{Implementation of ANSI library specific public GUSI functions}
 
-[[fdopen()]] is an operation inherently tied to the ANSI library used.
+[[fdopen]] is an operation inherently tied to the ANSI library used.
 <<Prototypes for internal MSL functions>>=
 FILE * __find_unopened_file();
 // __handle_reopen is declared in <stdio.h>
