@@ -2,7 +2,10 @@
 #
 # weavem - Create HTML versions of all noweb files
 #
-# $Log$
+# $Log: weavem,v $
+# Revision 1.1  1998/08/01  21:54:41  neeri
+# added weavem
+#
 
 for i in *.nw
-	noweave -filter l2h -x -html -t4 $i >/home/neeri/public_html/macintosh/gusiweb/${i%nw}html
+	noweave -filter l2h -x -html -t4 $i >../web/${i%nw}html
