@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.7  1999/03/29 09:51:28  neeri
+% New configuration system with support for hardcoded configurations.
+%
 % Revision 1.6  1999/03/17 09:05:09  neeri
 % Added GUSITimer, expanded docs
 %
@@ -339,20 +342,112 @@ if (newexists)
 		GUSIFSRename(&target, newfile->name);
 @
 
+[[stat]] is a rather intimidating function which needs to pull together
+information from various sources.
 <<Overridden member functions for [[GUSIMacFileDevice]]>>=
 virtual int stat(GUSIFileToken & file, struct stat * buf);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 int GUSIMacFileDevice::stat(GUSIFileToken & file, struct stat * buf)
 {
-	GUSISocket * sock = open(file, O_RDONLY);
-	if (!sock)
-		return -1;
+	if (file.IsDevice()) {
+		<<[[return]] an alibi [[stat]] buffer>>
+	}
+	const GUSICatInfo & 			cb = *file.CatInfo();
+	GUSIIOPBWrapper<ParamBlockRec>	pb;
+	Str63							vName;
+	
+	pb->volumeParam.ioNamePtr	=	vName;
+	pb->volumeParam.ioVRefNum	=	file->vRefNum;
+	pb->volumeParam.ioVolIndex	=	0;
+
+	if (GUSIFSGetVInfo(&pb))
+		return GUSISetPosixError(ENOENT);
 		
-	int res = sock->fstat(buf);
+	buf->st_dev		=	pb->ioParam.ioVRefNum;
+	buf->st_ino		=	cb.dirInfo.ioDrDirID;
+	buf->st_nlink	=	1;
+	buf->st_uid		=	0;
+	buf->st_gid		=	0;
+	buf->st_rdev		=	0;
+	buf->st_atime	=	cb.hFileInfo.ioFlMdDat;
+	buf->st_mtime	=	cb.hFileInfo.ioFlMdDat;
+	buf->st_ctime	=	cb.hFileInfo.ioFlCrDat;
+	buf->st_blksize	=	pb->volumeParam.ioVAlBlkSiz;
+
+	if (!cb.IsFile())	{
+		<<Determine the link count for a directory>>
+		buf->st_mode	=	S_IFDIR | 0666;
+		if (!gGUSIExecHook || gGUSIExecHook(&file))
+			buf->st_mode	|= 0111;
+
+		buf->st_size	=	cb.dirInfo.ioDrNmFls;
+	} else if (cb.IsAlias()) {
+		buf->st_mode	=	S_IFLNK | 0777;
+		buf->st_size	=	cb.hFileInfo.ioFlRLgLen;		/* Data fork is ignored	*/
+	} else if (cb.hFileInfo.ioFlFndrInfo.fdType == '·OCK') {
+		buf->st_mode	=	S_IFSOCK | 0666;
+		buf->st_size	=	cb.hFileInfo.ioFlRLgLen;		/* Data fork is ignored	*/
+	} else {
+		buf->st_mode		=	S_IFREG | 0666;
+		if (cb.hFileInfo.ioFlAttrib & 0x01)
+			buf->st_mode &=	~0222;
+			
+		if (gGUSIExecHook) {
+			if (gGUSIExecHook(&file))
+				buf->st_mode |= 0111;
+		} else 
+			switch (cb.hFileInfo.ioFlFndrInfo.fdType) {
+			case 'APPL':
+			case 'appe':
+				buf->st_mode |= 0111;
+			}				
+
+		buf->st_size	=	cb.hFileInfo.ioFlLgLen;		/* Resource fork is ignored	*/
+	}
+
+	buf->st_blocks	=	(buf->st_size + 511) >> 9;
 	
-	delete sock;
-	
-	return res;
+	return 0;
+}
+@
+
+Any existing device should return an OK result, so give just a set of defaults.
+<<[[return]] an alibi [[stat]] buffer>>=
+buf->st_dev			=	0;
+buf->st_ino			=	0;
+buf->st_mode		=	S_IFCHR | 0666 ;
+buf->st_nlink		=	1;
+buf->st_uid			=	0;
+buf->st_gid			=	0;
+buf->st_rdev		=	0;
+buf->st_size		=	1;
+buf->st_atime		=	time(NULL);
+buf->st_mtime		=	time(NULL);
+buf->st_ctime		=	time(NULL);
+buf->st_blksize		=	0;
+buf->st_blocks		=	1;
+
+return 0;
+@
+
+Depending on our preference settings, we employ a faster or a slower method
+in determining the link count. The \emph{accurate} method sets the link
+count to 2 plus the number of subdirectories, while the fast method establishes
+an upper boundary on that number as 2 plus the number of subitems.
+<<Determine the link count for a directory>>=
+++buf->st_nlink; 
+if (GUSIConfiguration::Instance()->fAccurateStat) {
+	GUSIFileSpec	spec;
+
+	spec.SetVRef(pb->ioParam.ioVRefNum);
+	spec.SetParID(cb.dirInfo.ioDrDirID);
+	for (int i = 0; i++ < cb.dirInfo.ioDrNmFls;) {
+		spec	=	spec[i];
+		if (!spec.Error() && spec.CatInfo() && !spec.CatInfo()->IsFile())
+			++buf->st_nlink;
+	}
+} else {
+	buf->st_nlink	+=	cb.dirInfo.ioDrNmFls;
 }
 @
 
@@ -451,14 +546,18 @@ int GUSIMacFileDevice::access(GUSIFileToken & file, int mode)
 			return GUSISetPosixError(EACCES); // Yup, file is locked
 	}
 
-   // 
-   // Check executability via Exec hook
-   //
-#if 0
-   if (mode & X_OK)
-   	if (!GUSIExec(ref))
-   		return GUSISetPosixError(EACCES);
-#endif
+	if (mode & X_OK)
+		if (gGUSIExecHook) {
+			if (!gGUSIExecHook(&file))
+				return GUSISetPosixError(EACCES);
+		} else 
+			switch (info->hFileInfo.ioFlFndrInfo.fdType) {
+			case 'APPL':
+			case 'appe':
+				break;
+			default:
+				return GUSISetPosixError(EACCES);
+			}				
 
 	return 0;
 }
@@ -1206,6 +1305,8 @@ int GUSIMacFileSocket::ftruncate(off_t offset)
 }
 @
 
+[[fstat]] is implemented via [[stat]] (early implementations had it the other 
+way around, but this failed with directories).
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual int	fstat(struct stat * buf);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
@@ -1215,78 +1316,10 @@ int	GUSIMacFileSocket::fstat(struct stat * buf)
 	
 	if (!spec.Exists())
 		return GUSISetPosixError(ENOENT);
-		
-	const GUSICatInfo & 			cb = *spec.CatInfo();
-	GUSIIOPBWrapper<ParamBlockRec>	pb;
-	Str63							vName;
 	
-	pb->volumeParam.ioNamePtr	=	vName;
-	pb->volumeParam.ioVRefNum	=	spec->vRefNum;
-	pb->volumeParam.ioVolIndex	=	0;
-
-	if (GUSIFSGetVInfo(&pb))
-		return GUSISetPosixError(ENOENT);
-		
-	buf->st_dev		=	pb->ioParam.ioVRefNum;
-	buf->st_ino		=	cb.dirInfo.ioDrDirID;
-	buf->st_nlink	=	1;
-	buf->st_uid		=	0;
-	buf->st_gid		=	0;
-	buf->st_rdev		=	0;
-	buf->st_atime	=	cb.hFileInfo.ioFlMdDat;
-	buf->st_mtime	=	cb.hFileInfo.ioFlMdDat;
-	buf->st_ctime	=	cb.hFileInfo.ioFlCrDat;
-	buf->st_blksize	=	pb->volumeParam.ioVAlBlkSiz;
-
-	if (!cb.IsFile())	{
-		GUSIFileSpec	spec;
-
-		spec.SetVRef(pb->ioParam.ioVRefNum);
-		spec.SetParID(cb.dirInfo.ioDrDirID);
-		
-		++buf->st_nlink;
-
-		if (GUSIConfiguration::Instance()->fAccurateStat) {
-			for (int i = 0; i++ < cb.dirInfo.ioDrNmFls;) {
-				spec	=	spec[i];
-				if (!spec.Error() && spec.CatInfo() && !spec.CatInfo()->IsFile())
-					++buf->st_nlink;
-			}
-		} else {
-			buf->st_nlink	+=	cb.dirInfo.ioDrNmFls;
-		}
-
-		buf->st_mode	=	S_IFDIR | 0666;
-		
-#if 0
-		if (GUSIExec(ref))
-			buf->st_mode	|= 0111;
-#endif
-
-		buf->st_size	=	cb.dirInfo.ioDrNmFls;
-	} else if (cb.IsAlias()) {
-		buf->st_mode	=	S_IFLNK | 0777;
-		buf->st_size	=	cb.hFileInfo.ioFlRLgLen;		/* Data fork is ignored	*/
-	} else if (cb.hFileInfo.ioFlFndrInfo.fdType == '·OCK') {
-		buf->st_mode	=	S_IFSOCK | 0666;
-		buf->st_size	=	cb.hFileInfo.ioFlRLgLen;		/* Data fork is ignored	*/
-	} else {
-		buf->st_mode		=	S_IFREG | 0666;
-
-		if (cb.hFileInfo.ioFlAttrib & 0x01)
-			buf->st_mode &=	~0222;
-
-#if 0
-		if (GUSIExec(ref))
-			buf->st_mode	|= 0111;
-#endif
-
-		buf->st_size	=	cb.hFileInfo.ioFlLgLen;		/* Resource fork is ignored	*/
-	}
-
-	buf->st_blocks	=	(buf->st_size + 511) >> 9;
-
-	return 0;
+	GUSIFileToken	token(spec, GUSIFileToken::kWillStat);
+	
+	return token.Device()->stat(token, buf);
 }
 @
 
