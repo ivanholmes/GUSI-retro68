@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.10  2000/06/12 04:24:50  neeri
+% Fix time, localtime, gmtime
+%
 % Revision 1.9  2000/05/23 07:24:58  neeri
 % Improve formatting
 %
@@ -50,7 +53,6 @@ typedef struct GUSITimer GUSITimer;
 #include <errno.h>
 #include <sys/cdefs.h>
 #include <sys/types.h>
-#include <time.h>
 #include <sys/time.h>
 #include <inttypes.h>
 
@@ -272,9 +274,9 @@ time_t GUSITime::Deconstruct(int64_t & rem)
 {
 #if TYPE_LONGLONG
 	rem = S64Mod(fTime, S64Set(1000000000));
-	return U32SetU(SInt64ToUInt64(S64Div(fTime, S64Set(1000000000))));
+	return static_cast<time_t>(U32SetU(SInt64ToUInt64(S64Div(fTime, S64Set(1000000000)))));
 #else
-	return U32SetU(SInt64ToUInt64(S64Divide(fTime, S64Set(1000000000), &rem)));
+	return static_cast<time_t>(U32SetU(SInt64ToUInt64(S64Divide(fTime, S64Set(1000000000), &rem))));
 #endif
 }
 

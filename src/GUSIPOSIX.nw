@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.20  2000/10/16 04:34:23  neeri
+% Releasing 2.1.2
+%
 % Revision 1.19  2000/06/12 04:24:50  neeri
 % Fix time, localtime, gmtime
 %
@@ -537,7 +540,10 @@ char *getcwd(char * buf, size_t size)
 @ %def getcwd
 
 [[time]] returns the time in seconds since 1904. The MSL version uses 1970; the
-present version conforms more to my Mac traditionalistic outlook.
+present version conforms more to my Mac traditionalistic outlook. You will see an
+unpleasant number of [[reinterpret_cast]] expressions in the following routines
+because some of our compilers want [[time_t]] to be [[long]] and some want it to be 
+[[unsigned long]].
 <<POSIX function wrappers>>=
 time_t time(time_t * timer)
 {
@@ -546,7 +552,7 @@ time_t time(time_t * timer)
 	if (!timer) 
 		timer = &t;
 		
-	GetDateTime(reinterpret_cast<unsigned long *>(timer));
+	GetDateTime(reinterpret_cast<unsigned long*>(timer));
 	
 	return *timer;
 }
@@ -582,7 +588,7 @@ static tm * get_tm()
 struct tm * localtime(const time_t * timer)
 {
 	tm * t = get_tm();
-	*t = GUSITime(*timer, GUSITime::seconds);
+	*t = GUSITime(static_cast<unsigned long>(*timer), GUSITime::seconds);
 	t->tm_isdst = GUSITime::Zone().tz_dsttime != 0;	
 	return t;
 }
@@ -590,7 +596,7 @@ struct tm * localtime(const time_t * timer)
 struct tm * gmtime(const time_t * timer)
 {
 	tm * t = get_tm();
-	*t = GUSITime(*timer, GUSITime::seconds).Local2GMTime();
+	*t = GUSITime(static_cast<unsigned long>(*timer), GUSITime::seconds).Local2GMTime();
 	t->tm_isdst = 0;	
 	return t;
 }
@@ -600,7 +606,7 @@ struct tm * gmtime(const time_t * timer)
 <<POSIX function wrappers>>=
 time_t mktime(struct tm *timeptr)
 {
-	return GUSITime(*timeptr).UGet(GUSITime::seconds);
+	return static_cast<time_t>(GUSITime(*timeptr).UGet(GUSITime::seconds));
 }
 @ %def mktime
 
