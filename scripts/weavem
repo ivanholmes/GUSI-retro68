@@ -1,0 +1,8 @@
+#!/bin/zsh
+#
+# weavem - Create HTML versions of all noweb files
+#
+# $Log$
+
+for i in *.nw
+	noweave -filter l2h -x -html -t4 $i >/home/neeri/public_html/macintosh/gusiweb/${i%nw}html
