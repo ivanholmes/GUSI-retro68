@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSIFileTest.c,v $
+Revision 1.1  1998/10/25 11:57:25  neeri
+Ready to release 2.0a3
+
 Revision 1.2  1994/12/31  01:10:41  neeri
 ANSIfy.
 Test FSSpec encoding.
@@ -44,6 +47,7 @@ More tests
 #include "GUSITest.h"
 #include "GUSIFileSpec.h"
 #include <Types.h>
+#include <sys/types.h>
 #include <dirent.h>
 #include <stdio.h>
 #include <fcntl.h>
@@ -130,10 +134,10 @@ void RmDir(char ch1, char ch2, const char * cmd)
 
 void List(char ch1, char ch2, const char * cmd)
 {
-#if 0
 	int					count;
 	int					i;
-	struct dirent **	entries;
+	DIR *					dir;
+	struct dirent *	entry;
 	char *				dirend;
 	char					directory[80];
 	struct stat			statbuf;
@@ -146,8 +150,8 @@ void List(char ch1, char ch2, const char * cmd)
 		sscanf(cmd, "%s", directory+1);
 	}
 	
-	if ((count = scandir(directory, &entries, nil, nil)) < 0) {
-		printf("# scandir(\"%s\") returned error %s\n", directory, Explain());
+	if (!(dir = opendir(directory))) {
+		printf("# opendir(\"%s\") returned error %s\n", directory, Explain());
 		goto error;
 	}
 	
@@ -157,26 +161,26 @@ void List(char ch1, char ch2, const char * cmd)
 	if (dirend[-1] != ':')
 		*dirend++ = ':';
 	
-	for (i = 0; i < count; ++i)
+	while (entry = readdir(dir))
 		if (ch2 == 's')
-			printf("#    %s\n", entries[i]->d_name);
+			printf("#    %s\n", entry->d_name);
 		else {
-			strcpy(dirend, entries[i]->d_name);
+			strcpy(dirend, entry->d_name);
 			
 			if (lstat(directory, &statbuf)) 
-				printf("# lstat(\"%s\") returned error %s\n", entries[i]->d_name, Explain());
+				printf("# lstat(\"%s\") returned error %s\n", entry->d_name, Explain());
 			else
 				printf("#    %c %7d %s\n", 
 					(statbuf.st_mode & S_IFMT) == S_IFREG ? 'F' :
 					(statbuf.st_mode & S_IFMT) == S_IFDIR ? 'D' :
 					(statbuf.st_mode & S_IFMT) == S_IFLNK ? 'L' : '?',
 					statbuf.st_size,
-					entries[i]->d_name);
+					entry->d_name);
 		}
-		
+	closedir(dir);
+	
 error:
 	Where();
-#endif
 }
 
 void Type(char ch1, char ch2, const char * cmd)
@@ -414,7 +418,7 @@ void Open(char ch1, char ch2, const char * cmd)
 
 main(int argc, char ** argv)
 {
-	printf("GUSIFileTest		MN 18Oct98\n\n");
+	printf("GUSIFileTest		MN 31Mar99\n\n");
 
 	COMMAND('s', 't', Stat,  "filename", 			"Call stat() on a file");
 	COMMAND('s', 'l', Stat,  "filename", 			"Call lstat() on a file");
