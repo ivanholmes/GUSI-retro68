@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.21 1999/08/26 05:45:10 neeri Exp $
+% $Id: Makefile.nw,v 1.22 1999/09/03 06:31:37 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.22  1999/09/03 06:31:37  neeri
+% Needed more mopups
+%
 % Revision 1.21  1999/08/26 05:45:10  neeri
 % Fixes for literate edition of source code
 %
@@ -162,7 +165,9 @@ SIOUXWEBS		=	\
 	GUSISIOUX.nw
 SIOWWEBS		=	\
 	GUSISIOW.nw
-SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) $(SIOUXWEBS) $(SIOWWEBS)
+FTWEBS		=	\
+	GUSIForeignThreads.nw
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) $(SIOUXWEBS) $(SIOWWEBS) $(FTWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 @
@@ -178,9 +183,10 @@ STDIOSRC	=	$(STDIOWEBS:s/.nw/.cp/)
 MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
 SIOUXSRC	=	$(SIOUXWEBS:s/.nw/.cp/)
 SIOWSRC		=	$(SIOWWEBS:s/.nw/.cp/)
+FTSRC		=	$(FTWEBS:s/.nw/.cp/)
 FORWARDSRC	= 	GUSIPOSIX.cp GUSISignal.cp
-SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC)
-MPWSOURCES	= 	$(CORESRC) $(SFIOSRC) $(MPWSRC) $(STDIOSRC) $(SIOWSRC)
+SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC) $(FTSRC)
+MPWSOURCES	= 	$(CORESRC) $(SFIOSRC) $(MPWSRC) $(STDIOSRC) $(SIOWSRC) $(FTSRC)
 @
 
 Alternatively, the noweb sources are woven into \TeX sources.
@@ -198,8 +204,8 @@ OBJMRC		=	{$(MPWSOURCES)}.MrC.o
 
 And finally, the object files get linked into libraries.
 <<Library files for GUSI>>=
-GUSIL		=	Core MSL Sfio MPW SIOUX
-GUSILMPW	=	Core Sfio MPW SIOW
+GUSIL		=	Core MSL Sfio MPW SIOUX ForeignThreads
+GUSILMPW	=	Core Sfio MPW SIOW ForeignThreads
 GUSILIBS68K	=	GUSI_{$(GUSIL)}.68K.Lib GUSI_Forward.68K.Lib
 GUSILIBSPPC	=	GUSI_{$(GUSIL)}.PPC.Lib
 GUSILIBSSC	=	GUSI_{$(GUSILMPW) Stdio}.SC.Lib
@@ -301,6 +307,14 @@ GUSI_SIOW.SC.Lib	:	ObjectsSC
 	$(LibSC) -o $@ :obj:{$(SIOWSRC) $(MPWSRC)}.SC.o GUSIMPWGlue.SC.Lib
 GUSI_SIOW.MrC.Lib	:	ObjectsMrC
 	$(LibMrC) -o $@ :obj:{$(SIOWSRC) $(MPWSRC)}.MrC.o
+GUSI_ForeignThreads.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(FTSRC)}.68K.o
+GUSI_ForeignThreads.PPC.Lib	:	ObjectsPPC
+	$(LibPPC) -o $@ :obj:{$(FTSRC)}.PPC.o
+GUSI_ForeignThreads.SC.Lib	:	ObjectsSC
+	$(LibSC) -o $@ :obj:{$(FTSRC)}.SC.o
+GUSI_ForeignThreads.MrC.Lib	:	ObjectsMrC
+	$(LibMrC) -o $@ :obj:{$(FTSRC)}.MrC.o
 GUSI_Forward.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(FORWARDSRC)}.68K.o
 @

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.10  1999/08/26 05:44:59  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.9  1999/06/28 05:59:02  neeri
 % Add signal handling support
 %
@@ -83,10 +86,10 @@ typedef struct GUSIContext GUSIContext;
 
 <<Name dropping for file GUSIContext>>
 
+<<Definition of class [[GUSIThreadManagerProxy]]>>
 <<Definition of class [[GUSIProcess]]>>
 <<Definition of class [[GUSIContext]]>>
 <<Definition of class [[GUSIContextFactory]]>>
-<<Definition of thread manager hooks>>
 <<Definition of IO wrappers>>
 
 <<Inline member functions for file GUSIContext>>
@@ -220,18 +223,18 @@ public:
 	friend class GUSIProcess;
 	friend class GUSIContextFactory;
 	
-	ThreadID				ID()		{	return fThreadID;					}
+	ThreadID				ID()		{	return fThreadID;			}
 	virtual void 			Wakeup();
-	void					ClearWakeups()	{ fWakeup = false; 					}
-	GUSIProcess *			Process()	{	return fProcess;					}
-	void 					Detach()	{	fFlags |= detached;					}
+	void					ClearWakeups()	{ fWakeup = false; 			}
+	GUSIProcess *			Process()	{	return fProcess;			}
+	void 					Detach()	{	fFlags |= detached;			}
 	void 					Liquidate();
-	OSErr					Error()		{ 	return fError;						}
+	OSErr					Error()		{ 	return fError;				}
 	bool					Done(bool join);
-	void *					Result()	{   return fResult;						}
-	GUSISigContext *		SigContext(){ 	return fSigContext;					}
+	void *					Result()	{   return fResult;				}
+	GUSISigContext *		SigContext(){ 	return fSigContext;			}
 
-	static GUSIContext *	Current()	{	return sCurrentContext;				}
+	static GUSIContext *	Current()	{	return sCurrentContext;		}
 	static GUSIContext *	Lookup(ThreadID id);
 	static void				Setup(bool threading);
 	static bool				Yield(bool wait);
@@ -286,7 +289,7 @@ protected:
 
 To maintain correct state, we have to remain informed which thread is active, so
 we install all sorts of hooks. Clients have to use the C++ interface or call
-[[GUSINewThread]], [[GUSISetThreadSwitcher]], and [[GUSISetThreadTerminator]] 
+[[GUSINewThread]], [[GUSISetThreadSwitcher]], and [[GUSISetThreadTerminator]].
 instead of the thread manager routines.
 <<Definition of thread manager hooks>>=
 OSErr GUSINewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade);
@@ -315,6 +318,25 @@ template <class PB> struct GUSIIOPBWrapper {
 	OSErr Control()	 { return GUSIControl(reinterpret_cast<IOParam *>(&fPB));  	}
 };
 @ %def GUSIIOPBWrapper
+
+Ultimately, we will call through to the thread manager, but if an application uses foreign 
+sources of threads, we might have to go through indirections.
+<<Definition of class [[GUSIThreadManagerProxy]]>>=
+class GUSIThreadManagerProxy {
+public:
+	virtual OSErr NewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade);
+	virtual OSErr SetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut);
+	virtual OSErr SetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam);
+	
+	virtual ~GUSIThreadManagerProxy() {}
+	
+	static GUSIThreadManagerProxy * Instance();
+protected:
+	GUSIThreadManagerProxy()	{}
+	
+	static GUSIThreadManagerProxy * MakeInstance();
+};
+@ %def GUSIThreadManagerProxy
 
 \section{Implementation of completion handling}
 
@@ -408,10 +430,10 @@ has already been created. Assuming a disciplined use of threads, we can assume
 that the current context is still the application context, so all we have to do
 is to set the thread switcher for it.
 <<Upgrade application context to threading>>=
-SetThreadSwitcher(kApplicationThreadID, 
-	(ThreadSwitchProcPtr)GUSIThreadSwitchIn, sCurrentContext, true);
-SetThreadSwitcher(kApplicationThreadID, 
-	(ThreadSwitchProcPtr)GUSIThreadSwitchOut, sCurrentContext, false);
+GUSIThreadManagerProxy::Instance()->SetThreadSwitcher(
+	kApplicationThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitchIn, sCurrentContext, true);
+GUSIThreadManagerProxy::Instance()->SetThreadSwitcher(
+	kApplicationThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitchOut, sCurrentContext, false);
 GUSIProcess::Instance()->AcquireTaskRef();
 @
 
@@ -506,10 +528,10 @@ void GUSIContext::FinishSetup()
 	++fProcess->fReadyThreads;
 	sContexts.push(this);
 	if (sHasThreading) {
-		SetThreadSwitcher(fThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitchIn, this, true);
-		SetThreadSwitcher(fThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitchOut, this, false);
+		GUSIThreadManagerProxy::Instance()->SetThreadSwitcher(fThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitchIn, this, true);
+		GUSIThreadManagerProxy::Instance()->SetThreadSwitcher(fThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitchOut, this, false);
 		if (fThreadID != kApplicationThreadID)
-			SetThreadTerminator(fThreadID, (ThreadTerminationProcPtr)GUSIThreadTerminator, this);
+			GUSIThreadManagerProxy::Instance()->SetThreadTerminator(fThreadID, (ThreadTerminationProcPtr)GUSIThreadTerminator, this);
 	}
 	GUSI_MESSAGE(("Create #%d\n", fThreadID));
 }
@@ -533,7 +555,8 @@ GUSIContext::GUSIContext(ThreadEntryProcPtr threadEntry, void *threadParam,
     StartSetup();
 	if (!result)
 		result = &fResult;
-    fError = NewThread(kCooperativeThread, threadEntry, threadParam, 
+    fError = GUSIThreadManagerProxy::Instance()->NewThread(
+				kCooperativeThread, threadEntry, threadParam, 
         		stackSize, options, result, &fThreadID);
 	if (thread)
     	*thread = fThreadID;
@@ -714,7 +737,7 @@ OSErr GUSISetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher,
 {
 	GUSIContext * context;
 	if (!(context = GUSIContext::Lookup(thread)))
-		return SetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut);
+		return GUSIThreadManagerProxy::Instance()->SetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut);
 	if (inOrOut) 
 		context->SetSwitchIn(threadSwitcher, switchProcParam);
 	else
@@ -741,7 +764,7 @@ OSErr GUSISetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTe
 {
 	GUSIContext * context;
 	if (!(context = GUSIContext::Lookup(thread)))
-		return SetThreadTerminator(thread, threadTerminator, terminationProcParam);
+		return GUSIThreadManagerProxy::Instance()->SetThreadTerminator(thread, threadTerminator, terminationProcParam);
 	context->SetTerminator(threadTerminator, terminationProcParam);
 	
 	return noErr;
@@ -816,12 +839,13 @@ void GUSIContext::SwitchOut()
 	ThreadState		state;
 	if (!GetThreadStateGivenTaskRef(taskRef, fThreadID, &state))
 		if (state == kStoppedThreadState)
-			if (fWakeup)
+			if (fWakeup) {
 				SetThreadReadyGivenTaskRef(taskRef, fThreadID);
-			else {
+			} else {
 				GUSI_MESSAGE(("Sleep #%d\n", fThreadID));
 				fFlags |= asleep;
 				--fProcess->fReadyThreads;
+				sCurrentContext = nil;
 			}
 }
 @
@@ -917,6 +941,7 @@ void GUSIContext::SigWait(sigset_t sigs)
 	}
 	sCurrentContext->fWakeup = false;
 }
+
 void GUSIContext::SigSuspend()
 {
 	GUSIProcess	*	process = GUSIProcess::Instance();
@@ -967,11 +992,13 @@ bool GUSIContext::Raise(bool allSigs)
 	return sCurrentContext->SigContext()->Raise(
 		GUSIProcess::Instance()->SigProcess(), allSigs);
 }
+
 sigset_t GUSIContext::Pending()
 {
 	return sCurrentContext->SigContext()->Pending(
 		GUSIProcess::Instance()->SigProcess());
 }
+
 sigset_t GUSIContext::Blocked()
 {
 	return sCurrentContext->SigContext()->GetBlocked();
@@ -1006,6 +1033,7 @@ void GUSIStartIO(IOParam * pb)
 	Context(pb) 		= nil;
 	pb->ioCompletion 	= sIODone;
 }
+
 OSErr GUSIFinishIO(IOParam * pb)
 {
 	Context(pb) 		= GUSIContext::Current();
@@ -1013,6 +1041,7 @@ OSErr GUSIFinishIO(IOParam * pb)
 		GUSIContext::Yield(true);
 	return pb->ioResult;
 }
+
 OSErr GUSIControl(IOParam * pb)
 {
 	GUSIStartIO(pb);
@@ -1021,3 +1050,34 @@ OSErr GUSIControl(IOParam * pb)
 }
 @
 
+The default implementation of [[GUSIThreadManagerProxy]] is trivial.
+<<Implementation of completion handling>>=
+static auto_ptr<GUSIThreadManagerProxy> sGUSIThreadManagerProxy;
+
+OSErr GUSIThreadManagerProxy::NewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade)
+{
+	return ::NewThread(threadStyle, threadEntry, threadParam, stackSize, options, threadResult, threadMade);
+}
+
+OSErr GUSIThreadManagerProxy::SetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut)
+{
+	return ::SetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut);
+}
+
+OSErr GUSIThreadManagerProxy::SetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam)
+{
+	return ::SetThreadTerminator(thread, threadTerminator, terminationProcParam);
+}
+
+GUSIThreadManagerProxy * GUSIThreadManagerProxy::Instance()
+{ 
+	if (!sGUSIThreadManagerProxy.get()) 
+		sGUSIThreadManagerProxy = auto_ptr<GUSIThreadManagerProxy>(MakeInstance()); 
+	return sGUSIThreadManagerProxy.get(); 
+}
+
+GUSIThreadManagerProxy * GUSIThreadManagerProxy::MakeInstance()
+{
+	return new GUSIThreadManagerProxy;
+}
+@
