@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSIINETTest.c,v $
+Revision 1.2  2000/03/06 08:28:32  neeri
+Releasing 2.0.5
+
 Revision 1.1  1998/10/25 11:57:26  neeri
 Ready to release 2.0a3
 
@@ -107,6 +110,30 @@ void NoDelay(char , char , const char * cmd)
 			errno, Explain());
 }
 
+void Linger(char ch1, char ch2, const char * cmd)
+{
+	struct linger	l;
+
+	if (sock == -1)	{
+		printf("# socket is not open\n");
+		Where();
+		
+		return;
+	}
+
+	if (sscanf(cmd, "%d", &l.l_linger) == 1) {
+		l.l_onoff = l.l_linger > -1;
+	} else {
+		Usage(ch1, ch2);
+		return;
+	}
+	
+	if (setsockopt(sock, SOL_SOCKET, SO_LINGER, (char*)&l, sizeof(struct linger)))
+		printf(
+			"setsockopt(SOL_SOCKET, SO_LINGER) returned error %d [%s]\n",  
+			errno, Explain());
+}
+
 void Accept(char ch1, char ch2, const char * line)
 {
 	socklen_t				len;
@@ -135,6 +162,38 @@ void Accept(char ch1, char ch2, const char * line)
 	} else {
 		printf(
 			"# accepted connection from %s port %d\n", 
+			inet_ntoa(addr.sin_addr), 
+			addr.sin_port);
+	}
+	
+	Where();
+}
+
+void Getsockname(char ch1, char ch2, const char * line)
+{
+	socklen_t			len;
+	struct sockaddr_in	addr;
+	int					err;
+
+	if (sock == -1)	{
+		printf("# socket is not open\n");
+		Where();
+		
+		return;
+	}
+
+	len	=	sizeof(struct sockaddr_in);
+	
+	if (ch2 == 's')
+		err = getsockname(accsock = sock, (struct sockaddr *) &addr, &len);
+	else
+		err = getpeername(accsock = sock, (struct sockaddr *) &addr, &len);
+	if (err < 0)	{
+		printf("# get%sname() returned error %d [%s]\n", 
+			(ch2 == 's' ? "sock" : "peer"), errno, Explain());
+	} else {
+		printf(
+			"# %s are %s port %d\n", (ch2 == 's' ? "We" : "They"), 
 			inet_ntoa(addr.sin_addr), 
 			addr.sin_port);
 	}
@@ -453,7 +512,7 @@ void ServList(char ch1, char ch2, const char * line)
 
 main(int argc, char ** argv)
 {
-	printf("GUSIINETTest		MN 25Aug93\n\n");
+	printf("GUSIINETTest		MN 14May00\n\n");
 
 	COMMAND('s', 's', Socket,  "", 				"Create a stream socket");
 	COMMAND('d', 's', Socket,  "", 				"Create a datagram socket");
@@ -468,6 +527,9 @@ main(int argc, char ** argv)
 	COMMAND('s', 'p', ServByPort, "port",		"Convert port number to service name");
 	COMMAND('s', 'l', ServList, "",				"List services");
 	COMMAND('n', 'd', NoDelay, "",				"Turn on NODELAY TCP option");
+	COMMAND('l', 'g', Linger, "",				"Set LINGER socket option");
+	COMMAND('g', 's', Getsockname, "",			"Get socket name");
+	COMMAND('g', 'p', Getsockname, "",			"Get peer name");
 	
 	AddSocketCommands();
 	
