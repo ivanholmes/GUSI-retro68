@@ -77,7 +77,7 @@ __END_DECLS
 #include <machine/ansi.h>
 
 /* Pthreads data types */
-#include <GUSIPthread.h>
+#include <pthread.h>
 
 /* To avoid ugly namespace issues, we borrow all ANSI C defined types
    from ANSI headers 
