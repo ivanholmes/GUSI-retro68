@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.10  1999/05/30 02:18:05  neeri
+% Cleaner definition of GUSICatInfo
+%
 % Revision 1.9  1999/04/29 05:33:19  neeri
 % Fix fcntl prototype
 %
@@ -53,8 +56,6 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 
 <<Definition of class [[GUSIMacFileDevice]]>>
 
-<<Inline member functions for class [[GUSIMacFileDevice]]>>
-
 #endif /* GUSI_INTERNAL */
 
 #endif /* _GUSIMacFile_ */
@@ -73,6 +74,8 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 #include <sys/stat.h>
 #include <stddef.h>
 #include <unistd.h>
+#include <algorithm>
+#include <memory>
 
 #include <Aliases.h>
 #include <Devices.h>
@@ -99,10 +102,16 @@ public:
 	
 	<<Overridden member functions for [[GUSIMacFileDevice]]>>
 	
-	GUSISocket * open(short fileRef, int flags);
+	GUSISocket * 	open(short fileRef, int flags);
+	
+	int 			MarkTemporary(const FSSpec & file);
+	void			CleanupTemporaries(bool giveup);
+	
+	~GUSIMacFileDevice();
 protected:
-	GUSIMacFileDevice()				{}
-	static GUSIMacFileDevice *	sInstance;
+	GUSIMacFileDevice()	: fTemporaries(0)		{}
+
+	<<Privatissima of [[GUSIMacFileDevice]]>>
 };
 @ %def GUSIMacFileDevice GUSIMacFileDevice::Want GUSIMacFileDevice::open GUSIMacFileDevice::sInstance
 
@@ -117,7 +126,7 @@ class GUSIMacFileSocket :
 	protected 	GUSISMOutputBuffer
 {
 public:
-	GUSIMacFileSocket(short fileRef, bool append, bool readonly);
+	GUSIMacFileSocket(short fileRef, bool append, int mode);
 	~GUSIMacFileSocket();
 	<<Overridden member functions for [[GUSIMacFileSocket]]>>
 private:
@@ -141,13 +150,20 @@ private:
 \subsection{Implementation of [[GUSIMacFileDevice]]}
 
 <<Member functions for class [[GUSIMacFileDevice]]>>=
-GUSIMacFileDevice * GUSIMacFileDevice::sInstance = nil;
-<<Inline member functions for class [[GUSIMacFileDevice]]>>=
-inline GUSIMacFileDevice * GUSIMacFileDevice::Instance()
+static auto_ptr<GUSIMacFileDevice>	sGUSIMacFileDevice;
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+GUSIMacFileDevice * GUSIMacFileDevice::Instance()
 {
-	if (!sInstance)
-		sInstance = new GUSIMacFileDevice;
-	return sInstance;
+	if (!sGUSIMacFileDevice.get())
+		sGUSIMacFileDevice = auto_ptr<GUSIMacFileDevice>(new GUSIMacFileDevice);
+	return sGUSIMacFileDevice.get();
+}
+@
+
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+GUSIMacFileDevice::~GUSIMacFileDevice()
+{
+	CleanupTemporaries(true);
 }
 @
 
@@ -250,7 +266,7 @@ GUSISocket * GUSIMacFileDevice::open(short fileRef, int flags)
 	GUSISocket * sock;
 	
 	if (!(sock = 
-		new GUSIMacFileSocket(fileRef, (flags & O_APPEND) != 0, (flags & 3) == O_RDONLY)
+		new GUSIMacFileSocket(fileRef, (flags & O_APPEND) != 0, flags & 3)
 	)) {
 		FSClose(fileRef);
 		GUSISetPosixError(ENOMEM);
@@ -260,20 +276,73 @@ GUSISocket * GUSIMacFileDevice::open(short fileRef, int flags)
 }
 @
 
+The normal case of [[remove]] is straightforward, but we also want to support
+the removing of open files, which is frequently used in POSIX code, as much
+as possible.
 <<Overridden member functions for [[GUSIMacFileDevice]]>>=
 virtual int remove(GUSIFileToken & file);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 int GUSIMacFileDevice::remove(GUSIFileToken & file)
 {
-	return GUSISetMacError(GUSIFSDelete(&file));
+	OSErr err;
+	
+	switch (err = GUSIFSDelete(&file)) {
+	case noErr:
+		return 0;
+	case fBsyErr:
+		return MarkTemporary(static_cast<const FSSpec &>(file));
+	default:
+		return GUSISetMacError(err);
+	}
+}
+@
+
+[[MarkTemporary]] moves the file to the temporary folder and puts it on a list 
+of death candidates.
+<<Privatissima of [[GUSIMacFileDevice]]>>=
+struct TempQueue {
+	TempQueue *	fNext;
+	FSSpec		fSpec;
+} * fTemporaries;
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::MarkTemporary(const FSSpec & file)
+{
+	OSErr				err;
+	GUSITempFileSpec	temp(file.vRefNum, file.name);
+	
+	if (err = GUSIFSMoveRename(&file, &temp))
+		return GUSISetMacError(err);
+	TempQueue * q 	= new TempQueue;
+	q->fNext 		= fTemporaries;
+	q->fSpec 		= static_cast<const FSSpec &>(temp);
+	fTemporaries 	= q;
+	
+	return 0;
+}
+@
+
+[[CleanupTemporaries]] tries at promising times to delete as many of the temporary
+files as possible.
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+void GUSIMacFileDevice::CleanupTemporaries(bool giveup)
+{
+	TempQueue ** p = &fTemporaries;
+	
+	for (TempQueue * q = *p; q; q = *p) 
+		if (GUSIFSDelete(&q->fSpec) != fBsyErr || giveup) {
+			// Delete entry
+			*p = q->fNext;
+			delete q;
+		} else {
+			// Keep entry
+			p = &q->fNext;
+		}
 }
 @
 
 [[rename]] can be a surprisingly difficult operation.
 <<Overridden member functions for [[GUSIMacFileDevice]]>>=
 virtual int rename(GUSIFileToken & file, const char * newname);
-@
-
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 int GUSIMacFileDevice::rename(GUSIFileToken & file, const char * newname)
 {
@@ -933,15 +1002,23 @@ The constructor has to initialize a rather large number of data fields.
 <<Privatissima of [[GUSIMacFileSocket]]>>=
 short	fFileRef;
 bool	fAppend;
+bool	fWriteBehind;
 <<Member functions for class [[GUSIMacFileSocket]]>>=
-GUSIMacFileSocket::GUSIMacFileSocket(short fileRef, bool append, bool readonly)
-	: fFileRef(fileRef), fAppend(append)
+GUSIMacFileSocket::GUSIMacFileSocket(short fileRef, bool append, int mode)
+	: fFileRef(fileRef), fAppend(append), fWriteBehind(false)
 {
-	if (readonly) {
+	switch (mode) {
+	case O_RDONLY:
 		fWriteShutdown				= true;
 		fWritePB.ioParam.ioResult	= wrPermErr;
-	} else	
+		break;
+	case O_WRONLY:
+		fWriteBehind = true;
+		// Fall through
+	case O_RDWR:
 		fReadShutdown = true;
+		break;
+	}
 	<<Initialize fields of [[GUSIMacFileSocket]]>>
 }
 @
@@ -952,6 +1029,7 @@ GUSIMacFileSocket::~GUSIMacFileSocket()
 	fsync();
 	if (fFileRef)
 		FSClose(fFileRef);
+	GUSIMacFileDevice::Instance()->CleanupTemporaries(false);
 }
 @
 
@@ -1004,6 +1082,52 @@ for (long valid; valid = fInputBuffer.Valid(); )
 	fInputBuffer.FreeBuffer(nil, valid);
 @
 
+As opposed to [[SyncRead]], [[SyncWrite]] doesn't change the long-term strategy.
+By temporarily turning off [[fWriteBehind]], it signals that the write strategy
+should write the remaining data even if it does not align to cache blocks.
+<<Privatissima of [[GUSIMacFileSocket]]>>=
+void SyncWrite();
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+void GUSIMacFileSocket::SyncWrite()
+{
+	fOutputBuffer.Lock();
+	bool saveWriteBehind = fWriteBehind;
+	fWriteBehind = false;
+	fOutputBuffer.Release();
+	AddContext();
+	while (!fWriteShutdown && fOutputBuffer.Valid())
+		GUSIContext::Yield(true);
+	RemoveContext();
+	fOutputBuffer.Lock();
+	fWriteBehind = saveWriteBehind;
+	fOutputBuffer.Release();	
+}
+@
+
+It is often advantageous to keep I/O requests a multiple of the allocation
+block size.
+<<Privatissima of [[GUSIMacFileSocket]]>>=
+size_t		fBlockSize;
+<<Initialize fields of [[GUSIMacFileSocket]]>>=
+fBlockSize =	4096;
+
+GUSIIOPBWrapper<FCBPBRec>	fcb;
+Str63						name;
+
+fcb->ioNamePtr	= name;
+fcb->ioRefNum	= fFileRef;
+fcb->ioFCBIndx	= 0;
+if (!GUSIFSGetFCBInfo(&fcb)) {
+	GUSIIOPBWrapper<ParamBlockRec>	info;
+	info->volumeParam.ioNamePtr	=	name;
+	info->volumeParam.ioVRefNum	=	fcb->ioVRefNum;
+	info->volumeParam.ioVolIndex	=	0;
+	
+	if (!GUSIFSGetVInfo(&info))
+		fBlockSize = info->volumeParam.ioVAlBlkSiz;
+}
+@
+
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual ssize_t	read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
@@ -1012,14 +1136,16 @@ ssize_t GUSIMacFileSocket::read(const GUSIScatterer & buffer)
 	size_t	rest 	= buffer.Length();
 	size_t	offset	= 0;
 	
+	GUSI_MESSAGE(("pos: %d len: %d\n", fPosition, rest));
+	
+	SyncWrite();
 	if (fBeyondEOF)
 		return 0;
 
 	<<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>
 	<<Read directly from file into [[buffer]] if necessary>>
-	<<Start read-ahead if necessary>>
 	size_t done = buffer.Length() - rest;
-	fPosition += done;
+	<<Start read-ahead if necessary>>
 
 	return int(done);
 }
@@ -1030,7 +1156,10 @@ As long as there has been no [[fReadShutdown]], we use the read-ahead buffer.
 while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 	if (fInputBuffer.Valid()) {
 		size_t len = rest;
+		fInputBuffer.Lock();
 		fInputBuffer.Consume(buffer, len, offset);
+		fPosition += len;
+		fInputBuffer.Release();
 		rest 	-= len;
 	} else {
 		if (!fBlocking)
@@ -1058,14 +1187,17 @@ do {
 			static_cast<Ptr>(buffer.Buffer())+offset 
 		  : static_cast<Ptr>(fInputBuffer.ProduceBuffer(len));
 	fReadPB.ioParam.ioReqCount		= len;
+	GUSI_MESSAGE(("Sync read (0x%x bytes).\n", len));
 	PBReadAsync(&fReadPB);
 	<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
+	GUSI_MESSAGE(("Read done (0x%x/%d).\n", fReadPB.ioParam.ioActCount, fReadPB.ioParam.ioResult));
 	switch (fReadPB.ioParam.ioResult) {
 	case eofErr:
 	case noErr:
-		rest 	-= fReadPB.ioParam.ioActCount;
+		rest 		-= fReadPB.ioParam.ioActCount;
+		fPosition	+= fReadPB.ioParam.ioActCount;
 		if (buffer.Count() == 1) {
-			offset	+= fReadPB.ioParam.ioActCount;
+			offset		+= fReadPB.ioParam.ioActCount;
 		} else {
 			fInputBuffer.ValidBuffer(fReadPB.ioParam.ioBuffer, fReadPB.ioParam.ioActCount);
 			fInputBuffer.Consume(buffer, *reinterpret_cast<size_t *>(&fReadPB.ioParam.ioActCount), offset);
@@ -1112,9 +1244,11 @@ ssize_t GUSIMacFileSocket::write(const GUSIGatherer & buffer)
 	while (rest) {
 		size_t len = rest;
 		<<Wait for free buffer space on [[GUSIMacFileSocket]]>>
+		fOutputBuffer.Lock();
 		fOutputBuffer.Produce(buffer, len, offset);
-		rest -= len;
 		fPosition += len;
+		fOutputBuffer.Release();
+		rest -= len;
 	}	
 	
 	return buffer.Length();
@@ -1131,8 +1265,8 @@ for (lseek(0, SEEK_END); fPosition < targetPos; ) {
 	size_t	size = targetPos - fPosition;
 	Ptr		p = static_cast<Ptr>(fOutputBuffer.ProduceBuffer(size));
 	memset(p, 0, size);
-	fOutputBuffer.ValidBuffer(p, size);
 	fPosition += size;
+	fOutputBuffer.ValidBuffer(p, size);
 }
 @
 
@@ -1169,12 +1303,7 @@ virtual int	fsync();
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 int GUSIMacFileSocket::fsync()
 {
-	if (!fWriteShutdown && fOutputBuffer.Valid()) {
-		AddContext();
-		while (!fWriteShutdown && fOutputBuffer.Valid())
-			GUSIContext::Yield(true);
-		RemoveContext();
-	}
+	SyncWrite();
 	if (fWriteShutdown)
 		return GUSISetMacError(fWritePB.ioParam.ioResult);
 	else
@@ -1261,7 +1390,7 @@ off_t GUSIMacFileSocket::lseek(off_t offset, int whence)
 	if (!fReadShutdown)
 		SyncRead();
 	else if (!fWriteShutdown)
-		fsync();
+		SyncWrite();
 		
 	long	eof;
 	long	pos;
@@ -1282,6 +1411,7 @@ off_t GUSIMacFileSocket::lseek(off_t offset, int whence)
 	default:
 		return GUSISetPosixError(EINVAL);
 	}
+	GUSI_MESSAGE(("pos: %d  off: %d eof: %d whence: %d\n", pos, offset, eof, whence)); 
 	pos += offset;
 	
 	if (pos > eof)
@@ -1433,24 +1563,37 @@ If all data has been delivered and a shutdown is requested, terminate.
 static void GUSIMFWrite(GUSIMacFileSocket * sock)
 {
 	size_t	valid = sock->fOutputBuffer.Valid();
-	if (!valid) {
-		if (!sock->fWriteShutdown)
-			sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWrite), sock);
-		else 
-			sock->fOutputBuffer.ClearDefer();
-	} else {
+	if (sock->fWriteShutdown && !valid)
+		sock->fOutputBuffer.ClearDefer();
+	else if (sock->fWriteBehind ? valid < sock->fBlockSize : !valid)
+		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWrite), sock);
+	else {
 		sock->fOutputBuffer.ClearDefer();
 		valid = min(valid, sock->fOutputBuffer.Size() >> 1);
-
 		sock->fWritePB.ioParam.ioBuffer		= 
 			static_cast<Ptr>(sock->fOutputBuffer.ConsumeBuffer(valid));
+		<<Align write size with [[fBlockSize]] and file position>>
 		sock->fWritePB.ioParam.ioReqCount	= valid;
 		sock->fWritePB.ioParam.ioActCount	= 0;
 			
-		GUSI_MESSAGE(("Async write (%x bytes).\n", valid));
+		GUSI_MESSAGE(("Async write (0x%x bytes).\n", valid));
 		PBWriteAsync(&sock->fWritePB);		
 	}
 }
+@
+
+Whenever possible, we try to maintain alignment with allocation block
+boundaries. If write to a write-only file is aligned, we request that it
+not be cached, which improves performance.
+<<Align write size with [[fBlockSize]] and file position>>=
+long pos 		= sock->fPosition - sock->fOutputBuffer.Valid();
+size_t align	= pos % sock->fBlockSize;
+if (align)
+	valid = min(valid, sock->fBlockSize-align);
+else if (valid > sock->fBlockSize)
+	valid -= valid % sock->fBlockSize;
+sock->fWritePB.ioParam.ioPosMode = fsAtMark +
+	(sock->fWriteBehind && valid >= sock->fBlockSize) ? 0x0020 : 0;
 @
 
 [[GUSIMFReadDone()]] does all its work between [[fReadPB]] and [[fInputBuffer]].
@@ -1458,7 +1601,7 @@ If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFReadDone(ParamBlockRec * pb)
 {
-	GUSI_SMESSAGE("Read done.\n");
+	GUSI_MESSAGE(("Read done (0x%x/%d).\n", pb->ioParam.ioActCount, pb->ioParam.ioResult));
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
@@ -1490,16 +1633,28 @@ static void GUSIMFRead(GUSIMacFileSocket * sock)
 	} else {
 		sock->fInputBuffer.ClearDefer();
 		free = min(free, sock->fInputBuffer.Size() >> 1);
+		<<Align read size with [[fBlockSize]] and file position>>
 
 		sock->fReadPB.ioParam.ioBuffer		= 
 			static_cast<Ptr>(sock->fInputBuffer.ProduceBuffer(free));
 		sock->fReadPB.ioParam.ioReqCount	= free;
 		sock->fReadPB.ioParam.ioActCount	= 0;
 			
-		GUSI_MESSAGE(("Async read (%x bytes).\n", free));
+		GUSI_MESSAGE(("Async read (0x%x bytes).\n", free));
 		PBReadAsync(&sock->fReadPB);		
 	}
 }
+@
+
+Whenever possible, we try to maintain alignment with allocation block
+boundaries.
+<<Align read size with [[fBlockSize]] and file position>>=
+long pos 		= sock->fPosition + sock->fInputBuffer.Valid();
+size_t align	= pos % sock->fBlockSize;
+if (align)
+	free = min(free, sock->fBlockSize-align);
+else if (free > sock->fBlockSize)
+	free -= free % sock->fBlockSize;
 @
 
 [[GUSIMFWakeup()]] simply wakes up its socket.
