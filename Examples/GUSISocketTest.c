@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSISocketTest.c,v $
+Revision 1.3  1999/08/02 06:59:24  neeri
+Added support for asynchronous errors
+
 Revision 1.2  1999/04/10 04:25:54  neeri
 Change to more standard compliant headers
 
@@ -181,8 +184,8 @@ void TogBlk(char ch1, char ch2, const char * cmd)
 		
 		return;
 	}
-	
-	if (ioctl(sock, FIONBIO, (long *) &block))
+
+	if (fcntl(sock, F_SETFL, block ? O_NONBLOCK : 0))
 		printf(
 			"# ioctl(FIONBIO, %s) returned error %s\n", 
 			block ? "true" : "false", 
