@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.17  2001/03/20 02:34:22  neeri
+% Commented out false friends
+%
 % Revision 1.16  2001/03/09 09:20:53  neeri
 % Fixed major bugs in relative path generation
 %
@@ -674,12 +677,13 @@ GUSIFileSpec::GUSIFileSpec(const char * path, bool useAlias)
 		if (*path == ':')	{
 			<<Walk directories upwards>>
 		} else {
-			fullSpec = true;
 			if (nextPath = strchr(path, ':')) {
 				AddPathComponent(path, nextPath-path, fullSpec);
-				path = nextPath+1;
+				fullSpec 	= true;
+				path 		= nextPath+1;
 			} else {
 				AddPathComponent(path, strlen(path), fullSpec);
+				fullSpec 	= true;
 				break;
 			}
 		}
@@ -866,6 +870,7 @@ GUSIFileSpec & GUSIFileSpec::operator++()
 		fSpec.vRefNum	=	0;
 		fSpec.parID		=	fsRtParID;
 		fSpec.name[0]	=	0;
+		fValidInfo		= 	false;
 		
 		goto punt;
 	} 
@@ -905,6 +910,7 @@ GUSIFileSpec & GUSIFileSpec::AddPathComponent(const char * name, int length, boo
 			goto punt;
 	
 	memcpy(fSpec.name+1, name, fSpec.name[0] = length);
+	fValidInfo = false;
 		
 	if (fSpec.parID == fsRtParID)
 		GetVolume();
