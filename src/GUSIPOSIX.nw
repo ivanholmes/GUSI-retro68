@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.13  1999/09/09 07:21:22  neeri
+% Add support for inet_aton
+%
 % Revision 1.12  1999/08/26 05:45:06  neeri
 % Fixes for literate edition of source code
 %
@@ -268,7 +271,7 @@ special case sleep(0) as a yield.
 <<POSIX function wrappers>>=
 u_int sleep(u_int seconds) 
 {
-	GUSIContext::Current()->ClearWakeups();
+	GUSIContext::CreateCurrent()->ClearWakeups();
 	
 	if (!seconds) {
 		GUSIContext::Yield(false);
@@ -853,8 +856,8 @@ Even so, [[select]] is still a heavyweight.
 <<Socket function wrappers>>=
 int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
 {
-	bool		canSleep;
-	int 		count = 0;
+	bool		canSleep	= true;
+	int 		count 		= 0;
 	fd_set 		readres;	FD_ZERO(&readres);
 	fd_set 		writeres;	FD_ZERO(&writeres);
 	fd_set 		exceptres;	FD_ZERO(&exceptres);
@@ -1015,7 +1018,7 @@ While [[sleep]] is a POSIX function, [[usleep]] is not.
 <<Socket function wrappers>>=
 void usleep(u_int useconds)
 {
-	GUSIContext::Current()->ClearWakeups();
+	GUSIContext::CreateCurrent()->ClearWakeups();
 	
 	if (!useconds) {
 		GUSIContext::Yield(false);
