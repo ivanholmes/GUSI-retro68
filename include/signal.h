@@ -41,10 +41,10 @@
 #include <sys/types.h>
 #include <sys/cdefs.h>
 #include <sys/signal.h>
+#include <pthread.h>
 
 #if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
 extern __const char *__const sys_signame[NSIG];
-extern __const char *__const sys_siglist[NSIG];
 #endif
 
 __BEGIN_DECLS
@@ -60,6 +60,9 @@ int	sigismember __P((const sigset_t *, int));
 int	sigpending __P((sigset_t *));
 int	sigprocmask __P((int, const sigset_t *, sigset_t *));
 int	sigsuspend __P((const sigset_t *));
+int pthread_kill __P((pthread_t, int));
+int pthread_sigmask __P((int, const sigset_t *, sigset_t *));
+int sigwait __P((const sigset_t *, int *));
 #endif	/* !_ANSI_SOURCE */
 __END_DECLS
 

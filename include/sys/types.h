@@ -63,6 +63,7 @@ typedef	long			off_t;		/* file offset */
 typedef	long			pid_t;		/* process id */
 typedef	unsigned long	uid_t;		/* user id */
 typedef long			suseconds_t;/* Microseconds */
+typedef unsigned long	useconds_t;/* Microseconds */
 
 /*
  * This belongs in unistd.h, but is placed here to ensure that programs

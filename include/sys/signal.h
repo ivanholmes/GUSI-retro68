@@ -43,11 +43,17 @@
 #ifndef	_SYS_SIGNAL_H_
 #define	_SYS_SIGNAL_H_
 
+#include <sys/cdefs.h>
+
 #define NSIG	32		/* counting 0; could be 33 (mask is 1-32) */
 
 #ifndef _ANSI_SOURCE
 #include <machine/signal.h>	/* sigcontext; codes for SIGILL, SIGFPE */
 #endif
+
+__BEGIN_DECLS
+typedef void (*__sig_handler)(int);
+__END_DECLS
 
 #define	SIGHUP	1	/* hangup */
 #define	SIGINT	2	/* interrupt */
@@ -77,19 +83,9 @@
 #define SIGUSR1 30	/* user defined signal 1 */
 #define SIGUSR2 31	/* user defined signal 2 */
 
-#if defined(_ANSI_SOURCE) || defined(__cplusplus)
-/*
- * Language spec sez we must list exactly one parameter, even though we
- * actually supply three.  Ugh!
- */
-#define	SIG_DFL		(void (*)(int))0
-#define	SIG_IGN		(void (*)(int))1
-#define	SIG_ERR		(void (*)(int))-1
-#else
-#define	SIG_DFL		(void (*)())0
-#define	SIG_IGN		(void (*)())1
-#define	SIG_ERR		(void (*)())-1
-#endif
+#define	SIG_DFL		(__sig_handler)0
+#define	SIG_IGN		(__sig_handler)1
+#define	SIG_ERR		(__sig_handler)-1
 
 #ifndef _ANSI_SOURCE
 typedef unsigned int sigset_t;
@@ -98,11 +94,14 @@ typedef unsigned int sigset_t;
  * Signal vector "template" used in sigaction call.
  */
 struct	sigaction {
-	void	(*sa_handler)();	/* signal handler */
-	sigset_t sa_mask;		/* signal mask to apply */
-	int	sa_flags;		/* see signal options below */
+	__sig_handler 	sa_handler;	/* signal handler */
+	sigset_t 		sa_mask;		/* signal mask to apply */
+	int				sa_flags;		/* see signal options below */
 };
-#define SA_NOCLDSTOP	0x0008	/* do not generate SIGCHLD on child stop */
+#define SA_NOCLDSTOP	0x0008	/* do not generate SIGCHLD on child stop 	*/
+#define SA_RESETHAND	0x0001	/* emulate ANSI signals 					*/
+#define SA_RESTART		0x0002	/* restart slow system calls 				*/
+#define SA_NODEFER		0x0004	/* don't block current signal 				*/
 
 /*
  * Flags for sigprocmask:

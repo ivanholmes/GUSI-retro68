@@ -87,7 +87,9 @@ long	 sysconf __P((int));
 pid_t	 tcgetpgrp __P((int));
 int	 tcsetpgrp __P((int, pid_t));
 char	*ttyname __P((int));
+useconds_t	 ualarm __P((useconds_t, useconds_t));
 int	 unlink __P((const char *));
+void	 usleep __P((unsigned int));
 ssize_t	 write __P((int, const void *, size_t));
 
 #ifndef	_POSIX_SOURCE
@@ -154,8 +156,6 @@ void	 sync __P((void));
 int	 syscall __P((int, ...));
 int	 truncate __P((const char *, off_t));
 int	 ttyslot __P((void));
-unsigned int	 ualarm __P((unsigned int, unsigned int));
-void	 usleep __P((unsigned int));
 void	*valloc __P((size_t));			/* obsoleted by malloc() */
 pid_t	 vfork __P((void));
 #endif /* !_POSIX_SOURCE */

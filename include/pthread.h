@@ -206,4 +206,4 @@ typedef void (*GUSIPThreadOnceProc)(void);
 int pthread_once(pthread_once_t * once_block, GUSIPThreadOnceProc proc);
 __END_DECLS
 
-#endif _PTHREAD_H_
+#endif /* _PTHREAD_H_ */
