@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIBasics.nw,v $
+% $Log: GUSIMSL.nw,v $
+% Revision 1.1  1998/08/01 21:32:07  neeri
+% About ready for 2.0a1
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -228,35 +231,28 @@ FILE * fdopen(int fildes, const char *type)
 \subsection{Implementation of ANSI library specific internal GUSI functions}
 
 <<Prototypes for internal MSL functions>>=
-FILE * __num_to_file(int file_num);
+void __flush_all(void);
+void __close_all(void);
 <<Implementation of ANSI library specific internal GUSI functions>>=
-static void GUSIStdioFlushClose(bool closeit)
-{
-	for (int i = 0; i < FOPEN_MAX; i++) {
-		FILE * f = __num_to_file(i);
-		if (f->mode.file_kind != __closed_file)
-			if (closeit)
-				fclose(f);
-			else
-				fflush(f);
-	}
-}
-
-void GUSIStdioClose() { GUSIStdioFlushClose(true);  }
-void GUSIStdioFlush() { GUSIStdioFlushClose(false); }
+void GUSIStdioClose() { __close_all();  }
+void GUSIStdioFlush() { __flush_all(); 	}
 @
 
 <<Implementation of ANSI library specific internal GUSI functions>>=
+static void MSLSetupStdio(int fd, FILE * f)
+{
+	f->handle 			= fd;
+	f->position_proc	= __position_file;
+	f->read_proc 		= __read_file;
+	f->write_proc 		= __write_file;
+	f->close_proc 		= __close_file;
+}
+
 void GUSISetupConsoleStdio()
 {
-	for (int i = 0; i<3; i++) {
-		FILE * f 			= __num_to_file(i);
-		f->handle 			= i;
-		f->position_proc	= __position_file;
-		f->read_proc 		= __read_file;
-		f->write_proc 		= __write_file;
-		f->close_proc 		= __close_file;
-	}
+	MSLSetupStdio(0, stdin);
+	MSLSetupStdio(1, stdout);
+	MSLSetupStdio(2, stderr);
 }
 @ 
 
