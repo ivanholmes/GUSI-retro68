@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.15  2001/04/01 08:00:11  neeri
+% Normalize paths for MPW
+%
 % Revision 1.14  2001/03/09 09:21:51  neeri
 % MPW tools were unable to open files which were open as windows [Thomas Wegner, MacPerl Bug #231006]
 %
@@ -149,9 +152,12 @@ extern "C" {
 #pragma pointers_in_A0
 #endif
 static bool ConnectToMPWLibrary()   { return true; }
+static void UpdateMPWErrno()   		{  }
 #else
 #define DECL_stdlib(name, pname, ret, args) ret (*name) args;
 <<Declarations for MPW functions>>
+int *	MPW_errno;
+static void UpdateMPWErrno()   		{ errno = *MPW_errno; }
 <<Connecting to the StdCLib code fragment>>
 #endif
 }
@@ -174,6 +180,8 @@ static void DoConnectToMPWLibrary()
 	)
 		return;
 
+	if (FindSymbol(StdCLib, "\perrno", (Ptr *) &MPW_errno, &symClass))
+		goto failed;
 #undef DECL_stdlib
 #define DECL_stdlib(name, pname, ret, args) \
 	if (FindSymbol(StdCLib, pname, (Ptr *) &name, &symClass)) \
@@ -305,10 +313,11 @@ GUSISocket * GUSIMPWDevice::open(GUSIFileToken & file, int flags)
 	int fd 	= MPW_open(path, TranslateOpenFlags(flags));
 	
 	if (fd == -1) {
+		UpdateMPWErrno();
 		return static_cast<GUSISocket *>(nil);
 	} else if (!file.IsDevice() && !StandAlone && MPW_ioctl(fd, FIOINTERACTIVE, nil) == -1) {
 		MPW_close(fd);
-		return GUSIMacFileDevice::Instance()->open(file, flags);
+		return GUSIMacFileDevice::Instance()->open(file, flags & ~(O_CREAT | O_EXCL));
 	} else
 		return stdopen(fd, flags);
 }
@@ -402,6 +411,7 @@ GUSIMPWSocket::GUSIMPWSocket(int fd)
 GUSIMPWSocket::~GUSIMPWSocket()
 {
 	MPW_close(fFD);
+	UpdateMPWErrno();
 }
 @
 
@@ -413,7 +423,10 @@ ssize_t GUSIMPWSocket::read(const GUSIScatterer & buffer)
 {
 	GUSIStdioFlush();
 	GUSIConfiguration::Instance()->AutoSpin();
-	return buffer.SetLength(MPW_read(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length()));
+	int res = MPW_read(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length());
+	if (res < 0)
+		UpdateMPWErrno();
+	return buffer.SetLength(res);
 }
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=
 ssize_t write(const GUSIGatherer & buffer);
@@ -421,14 +434,20 @@ ssize_t write(const GUSIGatherer & buffer);
 ssize_t GUSIMPWSocket::write(const GUSIGatherer & buffer)
 {
 	GUSIConfiguration::Instance()->AutoSpin();
-	return MPW_write(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length());
+	int res = MPW_write(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length());
+	if (res < 0)
+		UpdateMPWErrno();
+	return res;
 }
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=
 virtual off_t lseek(off_t offset, int whence);
 <<Member functions for class [[GUSIMPWSocket]]>>=
 off_t GUSIMPWSocket::lseek(off_t offset, int whence)
 {
-	return MPW_lseek(fFD, offset, (long)whence);
+	off_t res = MPW_lseek(fFD, offset, (long)whence);
+	if (res < 0)
+		UpdateMPWErrno();
+	return res;
 }
 @
 
@@ -438,14 +457,20 @@ virtual int	fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIMPWSocket]]>>=
 int GUSIMPWSocket::fcntl(int cmd, va_list arg)
 {
-	return MPW_fcntl(fFD, cmd, va_arg(arg, int));
+	int res = MPW_fcntl(fFD, cmd, va_arg(arg, int));
+	if (res < 0)
+		UpdateMPWErrno();
+	return res;
 }
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=
 virtual int	ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIMPWSocket]]>>=
 int GUSIMPWSocket::ioctl(unsigned int request, va_list arg)
 {
-	return MPW_ioctl(fFD, request, va_arg(arg, long *));
+	int res = MPW_ioctl(fFD, request, va_arg(arg, long *));
+	if (res < 0)
+		UpdateMPWErrno();
+	return res;
 }
 @
 
@@ -455,7 +480,10 @@ virtual int ftruncate(off_t offset);
 <<Member functions for class [[GUSIMPWSocket]]>>=
 int GUSIMPWSocket::ftruncate(off_t offset)
 {
-	return MPW_ioctl(fFD, FIOSETEOF, (long *) offset);
+	int res = MPW_ioctl(fFD, FIOSETEOF, (long *) offset);
+	if (res < 0)
+		UpdateMPWErrno();
+	return res;
 }
 @
 
