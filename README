@@ -88,6 +88,24 @@ Cupertino, CA 95014
 
 RELEASE NOTES
 
+Version 2.0b10 08Sep99
+ 
+ - I found several bugs in GUSI when trying to port the Darwin Streaming Server
+   to MacOS.
+ - Attempted to deal with threads created outside GUSI (e.g. in PowerPlant)
+   [Eli Bishop].
+ - File manager sockets would misbehave when switching off read-ahead.
+ - Implemented the interface detection ioctl calls for OpenTransport TCP/IP.
+ - getsockname would not work on sockets returned fropm accept under 
+ 	OpenTransport.
+ - recvfrom would not correctly return the sorce socket address under 
+ 	OpenTransport except for a connected datagram socket [Philippe Lang].
+ - Nonblocking reads on OpenTransport stream sockets did in fact block.
+ - Nonblocking reads on OpenTransport datagram sockets leaked memory.
+ - Implemented inet_aton and minimal pthread_condattr and pthread_mutexattr 
+   support.
+ - Fixed bugs in the documentation [Chris Brown].
+ 
 Version 2.0b9	02Sep99
 
  - OpenTransport operations in threads sometimes would hang 
