@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContextQueue.nw,v $
+% Revision 1.8  2000/05/23 06:58:03  neeri
+% Improve formatting
+%
 % Revision 1.7  2000/03/15 07:22:06  neeri
 % Enforce alignment choices
 %
@@ -177,6 +180,8 @@ void * GUSIContextQueue::element::operator new(size_t)
 	if (!b) {
 		short max = sBlocks ? (sBlocks->fMax << 1) : 64;
 		b = reinterpret_cast<header *>(NewPtr(max << 3));
+		if (!b)
+			return 0;
 		memset(b, 0, max << 3);
 		b->fMax = max;
 		b->fFree= max-1; 
@@ -309,12 +314,13 @@ I'd love to have [[push_back]] inline, but it doesn't seem to work.
 <<Implementation of context queues>>=
 void GUSIContextQueue::push_back(GUSIContext * context)
 {
-	element * e = new element(context);
-	if (fLast)
-		fLast->fNext = e;
-	else 
-		fFirst = e;
-	fLast = e;
+	if (element * e = new element(context)) {
+		if (fLast)
+			fLast->fNext = e;
+		else 
+			fFirst = e;
+		fLast = e;
+	}
 }
 @
 
