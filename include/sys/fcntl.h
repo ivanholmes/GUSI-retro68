@@ -155,6 +155,7 @@ struct flock {
 
 #ifndef KERNEL
 #include <sys/cdefs.h>
+#include <stdio.h>
 
 __BEGIN_DECLS
 int	open __P((const char *, int, ...));
@@ -163,6 +164,7 @@ int	fcntl __P((int, int, ...));
 #ifndef _POSIX_SOURCE
 int	flock __P((int, int));
 #endif /* !_POSIX_SOURCE */
+FILE * fdopen(int fildes, const char *type);
 __END_DECLS
 #endif
 
