@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.4  1999/06/28 06:04:59  neeri
+% Support interrupted calls
+%
 % Revision 1.3  1999/05/30 03:06:41  neeri
 % MPW compiler compatibility, fix select for datagram sockets
 %
@@ -748,10 +751,12 @@ restart:
 			return GUSISetPosixError(EINTR);
 	}
 	if (fEvent & T_CONNECT) {
+		fEvent &= ~(T_CONNECT|T_DISCONNECT);
 		OTRcvConnect(fEndpoint, fPeerName);
 	
 		return 0;
 	} else {
+		fEvent &= ~(T_CONNECT|T_DISCONNECT);
 		GUSIOTTDiscon *	discon = new (fEndpoint) GUSIOTTDiscon;
 		OTRcvDisconnect(fEndpoint, discon);
 		if (discon) {
@@ -862,8 +867,10 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 			res = true;
 	}
 	if (canWrite)
-		if (fWriteShutdown)
+		if (fWriteShutdown) {
 			res = *canWrite = true;
+		} else 
+			<<Handle [[T_CONNECT]] and [[T_DISCONNECT]]>>
 		else
 			switch (state) {
 			case T_DATAXFER:
@@ -879,6 +886,26 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 			res = true;
 	return res;
 }	
+@
+
+If we called [][connect]] in nonblocking mode, we eventually should receive an
+acknowledgment event.
+<<Handle [[T_CONNECT]] and [[T_DISCONNECT]]>>=
+if (fEvent & T_CONNECT) {
+	fEvent &= ~(T_CONNECT|T_DISCONNECT);
+	OTRcvConnect(fEndpoint, fPeerName);
+	
+	*canWrite = true;
+	res   	  = true;
+} else if (fEvent & T_DISCONNECT) {
+	fEvent &= ~(T_CONNECT|T_DISCONNECT);
+	GUSIOTTDiscon *	discon = new (fEndpoint) GUSIOTTDiscon;
+	OTRcvDisconnect(fEndpoint, discon);
+	delete discon;
+	
+	*canWrite = true;
+	res   	  = true;		
+}
 @
 
 \subsection{Implementation of [[GUSIOTDatagramSocket]]}
