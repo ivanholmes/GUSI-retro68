@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.6  2000/05/23 07:18:03  neeri
+% Improve formatting
+%
 % Revision 1.5  2000/03/15 07:22:07  neeri
 % Enforce alignment choices
 %
@@ -442,10 +445,15 @@ bool GUSISigProcess::DefaultAction(int sig, const struct sigaction &)
 \section{Definition of the signal handling POSIX functions}
 
 A considerable number of POSIX functions is concerned with signal handling. Many of them 
-can profit from range checking on signal numbers.
+can profit from range checking on signal numbers. Additionally, we have to remap some of
+the signals.
 <<Perform range check on [[signo]]>>=
 if (!GUSI_CASSERT_CLIENT(signo>0 && signo<NSIG))
 	return GUSISetPosixError(EINVAL);
+if (signo == 1)			// SIGABRT in MPW and CW
+	signo = SIGABRT;
+else if (signo == 4) 	// SIGINT in CW
+	signo = SIGINT;
 <<Perform pthreads style range check on [[signo]]>>=
 if (!GUSI_CASSERT_CLIENT(signo>0 && signo<NSIG))
 	return EINVAL;
