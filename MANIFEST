@@ -87,6 +87,8 @@ lib/GUSI_MPW.68K.Lib			GUSI MPW support
 lib/GUSI_MPW.PPC.Lib
 lib/GUSI_MSL.68K.Lib			GUSI support for Metrowerks standard library
 lib/GUSI_MSL.PPC.Lib
+lib/GUSI_Sfio.68K.Lib
+lib/GUSI_Sfio.PPC.Lib
 lib/GUSI_SIOUX.68K.Lib
 lib/GUSI_SIOUX.PPC.Lib
 lib/GUSI.r
@@ -124,6 +126,7 @@ src/GUSIPPC.nw					Program-to-Program Communication Toolbox sockets
 src/GUSIPOSIX.nw
 src/GUSIPThread.nw
 src/GUSIPipe.nw
+src/GUSISfio.nw
 src/GUSISIOUX.nw
 src/GUSISocket.nw
 src/GUSISocketMixins.nw
@@ -160,6 +163,7 @@ src/tangled/GUSIPPC.cp
 src/tangled/GUSIPOSIX.cp
 src/tangled/GUSIPThread.cp
 src/tangled/GUSIPipe.cp
+src/tangled/GUSISfio.cp
 src/tangled/GUSISIOUX.cp
 src/tangled/GUSISocket.cp
 src/tangled/GUSISocketMixins.cp
