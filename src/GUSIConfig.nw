@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.18.4.1  2001/11/07 06:28:50  aubonbeurre
+% Port to Carbon and CW7. Mostly the work done for MacPython and MacCvs.
+%
 % Revision 1.18  2001/01/22 04:31:11  neeri
 % Last minute changes for 2.1.5
 %
@@ -109,6 +112,7 @@ hook.
 #include <QuickDraw.h>
 #include <LowMem.h>
 #include <Script.h>
+#include <Gestalt.h>
 
 <<Definition of struct [[GUSIConfigRsrc]]>>
 <<Member functions for class [[GUSIConfiguration]]>>
@@ -227,6 +231,11 @@ bool		fHandleAppleEvents;
 void ConfigureHandleAppleEvents(bool handleAppleEvents);
 @
 
+If [[fMacOSX]] is set, GUSI dont use async file reading.
+<<Various flags>>=
+bool		fMacOSX;
+@
+
 To create the sole instance of [[GUSIConfiguration]], we call [[GUSISetupConfig]]
 which has to call [[GUSIConfiguration::CreateInstance]].
 <<Definition of [[GUSISetupConfig]] hook>>=
@@ -342,6 +351,10 @@ After that, we show how they are used.
 <<Set defaults for [[GUSIConfiguration]] members>>=
 fDefaultType	=	'TEXT';
 fDefaultCreator	=	'MPS ';
+<<Set defaults for [[GUSIConfiguration]] members>>=
+long sysVersion;
+::Gestalt(gestaltSystemVersion, &sysVersion);
+fMacOSX = sysVersion >= 0x1000;
 <<Read configuration resource into [[GUSIConfiguration]]>>=
 if (size >= 4 && rsrc[0]->fDefaultType)
 	fDefaultType = rsrc[0]->fDefaultType;

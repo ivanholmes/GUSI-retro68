@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.26.2.1  2001/11/07 06:28:50  aubonbeurre
+% Port to Carbon and CW7. Mostly the work done for MacPython and MacCvs.
+%
 % Revision 1.26  2001/07/23 06:31:37  neeri
 % Use PBXGetVolInfoSync to get correct block size for stat() (MacPerl Bug #424874)
 %
@@ -1143,6 +1146,11 @@ bool	fBeyondEOF;
 long	fPosition;
 <<Initialize fields of [[GUSIMacFileSocket]]>>=
 fPosition	= 0;
+if(GUSIConfiguration::Instance()->fMacOSX)
+{
+	fWriteBehind = false;
+	fReadShutdown = true;
+}
 fReadAhead	= !fReadShutdown;
 fBeyondEOF	= false;
 <<Privatissima of [[GUSIMacFileSocket]]>>=
@@ -1161,6 +1169,8 @@ As soon as [[fReadShutdown]] is set, no new reads will be started, so just wait
 for the current ones to complete.
 <<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>=
 if (fReadPB.ioParam.ioResult == 1) {
+	GUSI_SASSERT_INTERNAL(
+		!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 	AddContext();
 	while (fReadPB.ioParam.ioResult == 1)
 		GUSIContext::Yield(kGUSIBlock);
@@ -1258,6 +1268,8 @@ while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 		fInputBuffer.Release();
 		rest 	-= len;
 	} else {
+		GUSI_SASSERT_INTERNAL(
+			!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 		if (GUSISetPosixError(GetAsyncError()))
 			return -1;
 		if (!fBlocking)
@@ -1286,7 +1298,13 @@ do {
 		  : static_cast<Ptr>(fInputBuffer.ProduceBuffer(len));
 	fReadPB.ioParam.ioReqCount		= len;
 	GUSI_MESSAGE(("Sync read (0x%x bytes).\n", len));
-	PBReadAsync(&fReadPB);
+ 	if(GUSIConfiguration::Instance()->fMacOSX)
+ 	{
+ 		PBReadSync(&fReadPB);
+		GUSIContext::Yield(kGUSIYield);
+	}
+ 	else
+ 		PBReadAsync(&fReadPB);
 	<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
 	GUSI_MESSAGE(("Read done (0x%x/%d).\n", fReadPB.ioParam.ioActCount, fReadPB.ioParam.ioResult));
 	switch (fReadPB.ioParam.ioResult) {
@@ -1314,6 +1332,8 @@ We wait for the first [[read]] (and handle it synchronously) before deciding tha
 file access is sequential enough for read-ahead.
 <<Start read-ahead if necessary>>=
 if (fReadAhead && !fReadShutdown) {
+	GUSI_SASSERT_INTERNAL(
+		!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 	fReadAhead 						= false;
 	fReadPB.ioParam.ioCompletion	= sReadProc;
 	GUSIMFRead(this);
@@ -1624,12 +1644,15 @@ IOCompletionUPP	GUSIMacFileSocket::sReadProc	= 0;
 IOCompletionUPP	GUSIMacFileSocket::sWriteProc	= 0;
 IOCompletionUPP	GUSIMacFileSocket::sWakeupProc	= 0;
 <<Initialize fields of [[GUSIMacFileSocket]]>>=
-if (!fReadShutdown && !sReadProc)
-	sReadProc = NewIOCompletionUPP(GUSIMFReadDoneEntry);
-if (!fWriteShutdown && !sWriteProc)
-	sWriteProc = NewIOCompletionUPP(GUSIMFWriteDoneEntry);
-if (!sWakeupProc)
-	sWakeupProc = NewIOCompletionUPP(GUSIMFWakeupEntry);
+if(!GUSIConfiguration::Instance()->fMacOSX)
+{
+	if (!fReadShutdown && !sReadProc)
+		sReadProc = NewIOCompletionUPP(GUSIMFReadDoneEntry);
+	if (!fWriteShutdown && !sWriteProc)
+		sWriteProc = NewIOCompletionUPP(GUSIMFWriteDoneEntry);
+	if (!sWakeupProc)
+		sWakeupProc = NewIOCompletionUPP(GUSIMFWakeupEntry);
+}
 @
 
 The write and read parameter blocks are highly specialized and never really
@@ -1653,6 +1676,8 @@ If a write fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static DEFINE_API_STDCALL(void) GUSIMFWriteDone(ParamBlockRec * pb)
 {
+	GUSI_SASSERT_INTERNAL(
+		!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
@@ -1699,7 +1724,24 @@ static void GUSIMFWrite(GUSIMacFileSocket * sock)
 		sock->fWritePB.ioParam.ioActCount	= 0;
 			
 		GUSI_MESSAGE(("Async write (0x%x bytes).\n", valid));
-		PBWriteAsync(&sock->fWritePB);		
+		if(!GUSIConfiguration::Instance()->fMacOSX)
+			PBWriteAsync(&sock->fWritePB);		
+		else
+		{
+			PBWriteSync(&sock->fWritePB);		
+			GUSI_SASSERT_INTERNAL(
+				!sock->fOutputBuffer.Locked(), "We should not be there for OSX!\n");
+			sock->fOutputBuffer.ClearDefer();
+			sock->fOutputBuffer.FreeBuffer(
+				sock->fWritePB.ioParam.ioBuffer, sock->fWritePB.ioParam.ioReqCount);
+			if (sock->SetAsyncMacError(sock->fWritePB.ioParam.ioResult)) {
+				for (long valid; valid = sock->fOutputBuffer.Valid(); )
+					sock->fOutputBuffer.FreeBuffer(nil, valid);
+				sock->fWriteShutdown 	= true;
+			}
+			GUSIMFWrite(sock);
+			GUSIContext::Yield(kGUSIYield);
+		}
 	}
 }
 @
@@ -1723,6 +1765,8 @@ If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static DEFINE_API_STDCALL(void) GUSIMFReadDone(ParamBlockRec * pb)
 {
+	GUSI_SASSERT_INTERNAL(
+		!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
@@ -1749,6 +1793,8 @@ static DEFINE_API_STDCALL(void) GUSIMFReadDone(ParamBlockRec * pb)
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFRead(GUSIMacFileSocket * sock)
 {
+	GUSI_SASSERT_INTERNAL(
+		!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 	size_t	free = sock->fInputBuffer.Free();
 	if (free < (sock->fInputBuffer.Size() >> 2)) {
 		if (!sock->fReadShutdown)
@@ -1786,6 +1832,8 @@ else if (free > sock->fBlockSize)
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static DEFINE_API_STDCALL(void) GUSIMFWakeup(ParamBlockRec * pb)
 {
+	GUSI_SASSERT_INTERNAL(
+		!GUSIConfiguration::Instance()->fMacOSX, "We should not be there for OSX!\n");
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
