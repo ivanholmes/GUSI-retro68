@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.7  2000/10/16 04:34:22  neeri
+% Releasing 2.1.2
+%
 % Revision 1.6  2000/05/23 07:03:25  neeri
 % Improve formatting
 %
@@ -285,7 +288,10 @@ int __close_console(__file_handle handle)
 FILE * __find_unopened_file();
 // __handle_reopen is declared in <stdio.h>
 <<Implementation of ANSI library specific public GUSI functions>>=
-FILE * fdopen(int fildes, const char *type)
+#if __MSL__ >= 0x6000
+#define fdopen _fdopen
+#endif
+FILE * fdopen(int fildes, char *type)
 {
 	FILE			*str;
 
