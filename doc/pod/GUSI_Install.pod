@@ -362,7 +362,12 @@ These hooks can conveniently be created and edited via the F<GUSIConfig>
 application. F<GUSIConfig> saves a C++ file which you should then compile 
 and link to your application. If you want to write a configuration file
 manually, work from the templates in F<:test:GUSIConfig_MTInet.cp> and
-F<:test:GUSIConfig_OTInet.cp>.
+F<:test:GUSIConfig_OTInet.cp>. 
+
+Because the configuration file has to include internal GUSI headers, it 
+should B<not> be compiled when a precompiled header including any internal
+GUSI headers or F<pthread.h> is in effect. If necessary, compile your
+configuration file in a separate target.
 
 =head2 Initializing the Macintosh Toolbox
 

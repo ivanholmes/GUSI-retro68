@@ -104,7 +104,8 @@ Version 2.0b10 08Sep99
  - Nonblocking reads on OpenTransport datagram sockets leaked memory.
  - Implemented inet_aton and minimal pthread_condattr and pthread_mutexattr 
    support.
- - Fixed bugs in the documentation [Chris Brown].
+ - Fixed bugs in the documentation [Chris Brown]. Added warning about 
+   interaction between GUSIConfig and precompiled headers [Steven Gillispie].
  
 Version 2.0b9	02Sep99
 
