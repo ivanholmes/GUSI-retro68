@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.9  1999/08/26 05:45:01  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.8  1999/07/19 06:21:02  neeri
 % Add mkdir/rmdir, fix various file manager related bugs
 %
@@ -577,7 +580,10 @@ GUSISocket * GUSIDeviceRegistry::open(const char * path, int flags)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillOpen, (flags & O_ALIAS) != 0);
 	
-	return file.Device()->open(file, flags);
+	if (GUSIDevice * device = file.Device())
+		return device->open(file, flags);
+	else
+		return GUSISetPosixError(ENOENT), static_cast<GUSISocket *>(nil);
 }
 @
 
@@ -586,7 +592,10 @@ int GUSIDeviceRegistry::remove(const char * path)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillRemove, true);
 	
-	return file.Device()->remove(file);
+	if (GUSIDevice * device = file.Device())
+		return device->remove(file);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -595,7 +604,10 @@ int GUSIDeviceRegistry::rename(const char * oldname, const char * newname)
 {
 	GUSIFileToken	oldfile(oldname, GUSIFileToken::kWillRename, true);
 	
-	return oldfile.Device()->rename(oldfile, newname);
+	if (GUSIDevice * device = oldfile.Device())
+		return device->rename(oldfile, newname);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -604,7 +616,10 @@ int GUSIDeviceRegistry::stat(const char * path, struct stat * buf, bool useAlias
 {
 	GUSIFileToken 	file(path, GUSIFileToken::kWillStat, useAlias);
 	
-	return file.Device()->stat(file, buf);
+	if (GUSIDevice * device = file.Device())
+		return device->stat(file, buf);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -613,7 +628,10 @@ int GUSIDeviceRegistry::chmod(const char * path, mode_t mode)
 {
 	GUSIFileToken 	file(path, GUSIFileToken::kWillChmod, false);
 	
-	return file.Device()->chmod(file, mode);
+	if (GUSIDevice * device = file.Device())
+		return device->chmod(file, mode);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -622,7 +640,10 @@ int GUSIDeviceRegistry::utime(const char * path, const utimbuf * times)
 {
 	GUSIFileToken 	file(path, GUSIFileToken::kWillUtime, false);
 	
-	return file.Device()->utime(file, times);
+	if (GUSIDevice * device = file.Device())
+		return device->utime(file, times);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -631,7 +652,10 @@ int GUSIDeviceRegistry::access(const char * path, int mode)
 {
 	GUSIFileToken 	file(path, GUSIFileToken::kWillAccess, false);
 	
-	return file.Device()->access(file, mode);
+	if (GUSIDevice * device = file.Device())
+		return device->access(file, mode);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -640,7 +664,10 @@ int GUSIDeviceRegistry::mkdir(const char * path)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillMkdir);
 	
-	return file.Device()->mkdir(file);
+	if (GUSIDevice * device = file.Device())
+		return device->mkdir(file);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -649,7 +676,10 @@ int GUSIDeviceRegistry::rmdir(const char * path)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillRmdir);
 	
-	return file.Device()->rmdir(file);
+	if (GUSIDevice * device = file.Device())
+		return device->rmdir(file);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -658,7 +688,10 @@ GUSIDirectory * GUSIDeviceRegistry::opendir(const char * path)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillOpendir);
 	
-	return file.Device()->opendir(file);
+	if (GUSIDevice * device = file.Device())
+		return device->opendir(file);
+	else
+		return GUSISetPosixError(ENOENT), static_cast<GUSIDirectory *>(nil);
 }
 @
 
@@ -667,7 +700,10 @@ int GUSIDeviceRegistry::symlink(const char * target, const char * newlink)
 {
 	GUSIFileToken	file(target, GUSIFileToken::kWillSymlink, true);
 	
-	return file.Device()->symlink(file, newlink);
+	if (GUSIDevice * device = file.Device())
+		return device->symlink(file, newlink);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -676,7 +712,10 @@ int GUSIDeviceRegistry::readlink(const char * path, char * buf, int bufsize)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillReadlink, true);
 	
-	return file.Device()->readlink(file, buf, bufsize);
+	if (GUSIDevice * device = file.Device())
+		return device->readlink(file, buf, bufsize);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -685,7 +724,10 @@ int GUSIDeviceRegistry::fgetfileinfo(const char * path, OSType * creator, OSType
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillGetfileinfo, true);
 	
-	return file.Device()->fgetfileinfo(file, creator, type);
+	if (GUSIDevice * device = file.Device())
+		return device->fgetfileinfo(file, creator, type);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -694,7 +736,10 @@ int GUSIDeviceRegistry::fsetfileinfo(const char * path, OSType creator, OSType t
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillSetfileinfo, true);
 	
-	return file.Device()->fsetfileinfo(file, creator, type);
+	if (GUSIDevice * device = file.Device())
+		return device->fsetfileinfo(file, creator, type);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
@@ -703,7 +748,10 @@ int GUSIDeviceRegistry::faccess(const char * path, unsigned * cmd, void * arg)
 {
 	GUSIFileToken	file(path, GUSIFileToken::kWillFaccess, true);
 	
-	return file.Device()->faccess(file, cmd, arg);
+	if (GUSIDevice * device = file.Device())
+		return device->faccess(file, cmd, arg);
+	else
+		return GUSISetPosixError(ENOENT);
 }
 @
 
