@@ -104,6 +104,12 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.2.0 		02Jan02
+
+ - Disable blocking of signals in handlers until siglongjmp() is implemented, if ever
+   [Axel Rose, MacPerl Bug #470321].
+ - Fix issues with configuration resources [Chris Nandor, MacPerl Bug #464638].
+ 
 Version 2.1.9		22Jul01
 
  - Fixed st_blksize for files on HFS+ volumes, made st_blksize be expressed in 
