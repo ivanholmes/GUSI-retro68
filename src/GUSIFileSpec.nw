@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.14  2000/12/23 06:10:17  neeri
+% Add GUSIFSpTouchFolder, GUSIFSpGetCatInfo; copy error in copy constructor
+%
 % Revision 1.13  2000/10/16 03:59:36  neeri
 % Make FSSpec a member of GUSIFileSpec instead of a base class
 %
@@ -1043,11 +1046,11 @@ char * GUSIFileSpec::FullPath() const
 	for (;;) {
 		if (PrependPathComponent(path, current.fSpec.name, directory))
 			return nil;
+		directory = current.fSpec.name[0] != 0;
 		if (current.fSpec.parID == fsRtParID)
 			return path;
 		if (!--current)
 			return nil;
-		directory = true;
 	}
 }
 @
@@ -1081,10 +1084,12 @@ char *	GUSIFileSpec::RelativePath(const FSSpec & dir) const
 	if (current.GetVolume(0))
 		return FullPath();
 	short	relVRef = current.fSpec.vRefNum;
-	long	relDirID= current.fSpec.parID;
+	long	relDirID= dir.parID;
 	current = *this;
 	if (current.GetVolume(0) || current.fSpec.vRefNum != relVRef)
 		return FullPath();
+
+	current = *this;
 		
 	char * 					path 		= CScratch();
 	const GUSICatInfo * 	info 		= current.CatInfo();
@@ -1104,11 +1109,11 @@ char *	GUSIFileSpec::RelativePath(const FSSpec & dir) const
 				*--path = ':';
 			return path;
 		}
+		directory = current.fSpec.name[0] != 0;
 		if (current.fSpec.parID == fsRtParID)
 			return path;
 			if (!--current)
 			return nil;
-		directory = true;
 	}
 }
 @
