@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.24  2001/05/10 07:37:02  neeri
+% Only copy required number of words in select (MacPerl Bug #421357)
+%
 % Revision 1.23  2001/04/09 05:03:36  neeri
 % Save errno in select()
 %
@@ -1059,7 +1062,7 @@ int ftruncate(int s, off_t offset)
 <<Socket function wrappers>>=
 int truncate(const char * path, off_t offset)
 {
-	int fd = open(path, O_RDONLY);
+	int fd = open(path, O_RDWR);
 	if (fd < 0)
 		return fd;
 		
