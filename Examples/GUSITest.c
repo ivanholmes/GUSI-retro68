@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSITest.c,v $
+Revision 1.1  1998/10/25 11:57:28  neeri
+Ready to release 2.0a3
+
 Revision 1.2  1994/12/31  01:15:09  neeri
 ANSIfy.
 Benchmark support.
@@ -88,7 +91,6 @@ const char * Explain()
 	CASE(ENOMEM);
 	CASE(EACCES);
 	CASE(EFAULT);
-	CASE(ENOTBLK);
 	CASE(EBUSY);
 	CASE(EEXIST);
 	CASE(EXDEV);
@@ -99,7 +101,6 @@ const char * Explain()
 	CASE(ENFILE);
 	CASE(EMFILE);
 	CASE(ENOTTY);
-	CASE(ETXTBSY);
 	CASE(EFBIG);
 	CASE(ENOSPC);
 	CASE(ESPIPE);
@@ -140,16 +141,6 @@ const char * Explain()
 	CASE(EHOSTDOWN);
 	CASE(EHOSTUNREACH);
 	CASE(ENOTEMPTY);
-	CASE(EPROCLIM);
-	CASE(EUSERS);
-	CASE(EDQUOT);
-	CASE(ESTALE);
-	CASE(EREMOTE);
-	CASE(EBADRPC);
-	CASE(ERPCMISMATCH);
-	CASE(EPROGUNAVAIL);
-	CASE(EPROGMISMATCH);
-	CASE(EPROCUNAVAIL);
 	CASE(ENOLCK);
 	CASE(ENOSYS);
 	default:
