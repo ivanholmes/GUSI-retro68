@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSITest.c,v $
+Revision 1.2  1999/04/10 04:26:22  neeri
+Get rid of nonstandard error codes
+
 Revision 1.1  1998/10/25 11:57:28  neeri
 Ready to release 2.0a3
 
@@ -204,6 +207,17 @@ void Quit(char ch1, char ch2, const char * cmd)
 	HellHoundOnMyTrail = false;
 }
 
+void signal_handler(int sig)
+{
+	/* Don't do anything, just interrupt system calls */
+}
+
+void Alarm(char ch1, char ch2, const char * cmd)
+{
+	signal(SIGALRM, signal_handler);
+	alarm(atoi(cmd));
+}
+
 void InitSampler(Sampler * samp)
 {
 	samp->count	= 0;
@@ -224,10 +238,11 @@ void Sample(Sampler * samp, long sample)
 
 void RunTest(int argc, char ** argv)
 {
-
-	char 		cmd[80];
+	struct sigaction	act;
+	char 				cmd[80];
 
 	COMMAND('h',   0, Help,  "", 						"Print this list");
+	COMMAND('a', 'l', Alarm, "n", 						"Raise an alarm in n seconds");
 	COMMAND('q',   0, Quit,  "", 						"End the sad existence of this program");
 
 #ifdef __MWERKS__
@@ -236,6 +251,11 @@ void RunTest(int argc, char ** argv)
 	InitGraf((Ptr) &qd.thePort);
 #endif
 
+	act.sa_handler 	= signal_handler;
+	act.sa_mask	  	= 0;
+	act.sa_flags  	= 0;
+	sigaction(SIGINT, &act, NULL);
+	
 	if (--argc <= 0)
 		Help('h', 0, "");
 	
