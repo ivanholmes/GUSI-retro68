@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.7  2000/10/16 04:08:51  neeri
+% Add binary compatibility for CW SIGINT
+%
 % Revision 1.6  2000/05/23 07:18:03  neeri
 % Improve formatting
 %
@@ -399,7 +402,7 @@ bool GUSISigProcess::Raise(int sig, GUSISigContext * context)
 @
 
 Executing an user defined signal handler involves a rather complicated dance of blocking and
-unblocking signals.
+unblocking signals. Unfortunately, this does not work until I make [[longjmp()]] smarter.
 <<Execute the signal handler>>=
 __sig_handler 	handler = act.sa_handler;
 sigset_t		blockset= act.sa_mask;
@@ -410,7 +413,11 @@ else if (!(act.sa_flags & SA_NODEFER))
 	sigaddset(&blockset, sig);
 
 sigset_t	blocksave = context->GetBlocked();
-context->SetBlocked(blocksave | blockset);
+//
+// Correct but not yet implementable
+//
+// context->SetBlocked(blocksave | blockset);
+//
 (*handler)(sig);
 sigset_t	blocknew  = context->GetBlocked();
 context->SetBlocked(blocksave | (blocknew & ~blockset));
