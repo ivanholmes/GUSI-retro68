@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.9  1999/08/26 05:45:09  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.8  1999/08/02 07:02:46  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -80,8 +83,8 @@ Almost all member functions are inline, so this file is mostly a placeholder.
 
 \section{Definition of [[GUSISocketMixins]]}
 
-[[GUSISMBlocking]] implements the [[fBlocking]] flags and the [[DoIoctl()]] and
-[[DoFcntl()]] variants to manipulate it. These two functions work like their
+[[GUSISMBlocking]] implements the [[fBlocking]] flags and the [[DoIoctl]] and
+[[DoFcntl]] variants to manipulate it. These two functions work like their
 [[GUSISocket]] member function counterparts, but handle the return value 
 differently: The POSIX function result is stored in [[*result]], while the
 return value indicates whether the request was handled.
@@ -97,10 +100,10 @@ public:
 @ %def GUSISMBlocking::DoIoctl
 
 [[GUSISMState]] captures the state of a socket over its lifetime. It starts out
-as [[Unbound]]. [[bind()]] will put it into [[Unconnected]] state, though few
-socket classes care about this distinction. [[listen()]] will put it into 
-[[Listening]] state. [[accept()]] starts a [[Connected]]Ênew socket. 
-[[connect()]] puts an [[Unconnected]] socket into [[Connecting]] state from
+as [[Unbound]]. [[bind]] will put it into [[Unconnected]] state, though few
+socket classes care about this distinction. [[listen]] will put it into 
+[[Listening]] state. [[accept]] starts a [[Connected]]Ênew socket. 
+[[connect]] puts an [[Unconnected]] socket into [[Connecting]] state from
 where it emerges [[Connected]]. [[fReadShutdown]] and [[fWriteShutdown]] record
 shutdown promises.
 <<Definition of class [[GUSISMState]]>>=
@@ -124,8 +127,8 @@ public:
 @ %def GUSISMState::fReadShutdown GUSISMState::fWriteShutdown GUSISMState::Shutdown
 
 [[GUSISMInputBuffer]] defines the input buffer and some socket options that go
-with it. [[DoGetSockOpt()]] and [[DoSetSockOpt()]]Êwork the same way as 
-[[DoFcntl()]] and [[DoIoctl()]] above.
+with it. [[DoGetSockOpt]] and [[DoSetSockOpt]]Êwork the same way as 
+[[DoFcntl]] and [[DoIoctl]] above.
 <<Definition of class [[GUSISMInputBuffer]]>>=
 class GUSISMInputBuffer {
 public:
@@ -185,7 +188,7 @@ All sockets start out blocking.
 inline GUSISMBlocking::GUSISMBlocking() : fBlocking(true)	{}
 @
 
-For historical reasons, there is both an [[ioctl()]] and a [[fcntl()]] interface
+For historical reasons, there is both an [[ioctl]] and a [[fcntl]] interface
 to the blocking flag.
 <<Inline member functions for class [[GUSISMBlocking]]>>=
 inline bool GUSISMBlocking::DoFcntl(int * result, int cmd, va_list arg)
@@ -230,7 +233,7 @@ Buffers initially are 8K.
 inline GUSISMInputBuffer::GUSISMInputBuffer() : fInputBuffer(8192)	{}
 @
 
-[[getsockopt()]] is used to obtain the buffer size.
+[[getsockopt]] is used to obtain the buffer size.
 <<Inline member functions for class [[GUSISMInputBuffer]]>>=
 inline bool GUSISMInputBuffer::DoGetSockOpt(
 					int * result, int level, int optname, 
@@ -245,7 +248,7 @@ inline bool GUSISMInputBuffer::DoGetSockOpt(
 }
 @
 
-[[setsockopt()]] modifies the buffer size.
+[[setsockopt]] modifies the buffer size.
 <<Inline member functions for class [[GUSISMInputBuffer]]>>=
 inline bool GUSISMInputBuffer::DoSetSockOpt(
 					int * result, int level, int optname, 
@@ -260,7 +263,7 @@ inline bool GUSISMInputBuffer::DoSetSockOpt(
 }
 @
 
-[[ioctl()]] returns the number of available bytes.
+[[ioctl]] returns the number of available bytes.
 <<Inline member functions for class [[GUSISMInputBuffer]]>>=
 inline bool GUSISMInputBuffer::DoIoctl(int * result, unsigned int request, va_list arg)
 {
@@ -277,7 +280,7 @@ inline bool GUSISMInputBuffer::DoIoctl(int * result, unsigned int request, va_li
 inline GUSISMOutputBuffer::GUSISMOutputBuffer() : fOutputBuffer(8192)	{}
 @
 
-[[getsockopt()]] is used to obtain the buffer size.
+[[getsockopt]] is used to obtain the buffer size.
 <<Inline member functions for class [[GUSISMOutputBuffer]]>>=
 inline bool GUSISMOutputBuffer::DoGetSockOpt(
 					int * result, int level, int optname, 
@@ -292,7 +295,7 @@ inline bool GUSISMOutputBuffer::DoGetSockOpt(
 }
 @
 
-[[setsockopt()]] is modifies the buffer size.
+[[setsockopt]] is modifies the buffer size.
 <<Inline member functions for class [[GUSISMOutputBuffer]]>>=
 inline bool GUSISMOutputBuffer::DoSetSockOpt(
 					int * result, int level, int optname, 

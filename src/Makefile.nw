@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.23 1999/09/09 07:18:06 neeri Exp $
+% $Id: Makefile.nw,v 1.24 2000/01/17 01:42:39 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.24  2000/01/17 01:42:39  neeri
+% Update to CW 5.3 command line tools
+%
 % Revision 1.23  1999/09/09 07:18:06  neeri
 % Added support for foreign threads
 %
@@ -102,8 +105,9 @@ STLportInc	=	-i ::::STLport-3.12.3:stl:
 Our build targets are the Metrowerks C/C++ compiler and the standard MPW compilers SCpp and MrC.
 <<Compiler options for GUSI>>=
 MWCWarn		= 	-w noimplicitconv,nostructclass,nopossible
-MWCInc		= 	-convertpaths -nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc}
-MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  ${SFIOInc} ${STLportInc}
+MWCSysInc	= 	-i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc}
+MWCInc		= 	-convertpaths -nodefaults -i- -i ::include ${MWCSysInc}
+MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  ${SFIOInc} ${STLportInc} 
 COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on 
 Opt68K		=	-model far -mc68020 -mbg on
 OptPPC		=	-tb on
@@ -170,7 +174,8 @@ SIOWWEBS		=	\
 	GUSISIOW.nw
 FTWEBS		=	\
 	GUSIForeignThreads.nw
-SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) $(SIOUXWEBS) $(SIOWWEBS) $(FTWEBS)
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) \
+	$(SIOUXWEBS) $(SIOWWEBS) $(FTWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 @
@@ -236,8 +241,10 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 Most targets can be defined by a pattern rules, combined with a directory rule.
 <<Pattern rules for GUSI>>=
 %.nws 	: %.nw
-	pnotangle '-c++' -L -t -R$*.h  $< > tmp; ::scripts:update-source tmp $(@:s/nws/h/:s/:tangled/::include/)
-	pnotangle '-c++' -L -t -R$*.cp $< > tmp; ::scripts:update-source tmp $(@:s/nws/cp/)
+	pnotangle '-c++' -L -t -R$*.h  $< > tmp
+	::scripts:update-source tmp $(@:s/nws/h/:s/:tangled/::include/)
+	pnotangle '-c++' -L -t -R$*.cp $< > tmp
+	::scripts:update-source tmp $(@:s/nws/cp/)
 	Set EzDepend 1
 	echo > $@
 %.nww	: %.nw
@@ -343,7 +350,6 @@ GUSIInternal.h	:	GUSIBasics.nw
 GUSI.dvi : GUSI.tex
 	biglatex GUSI
 	pnoindex GUSI
-	biglatex GUSI
 
 GUSI.tex : $(WOVEN)
 	setfile -m . $@

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.8  2000/03/15 07:22:07  neeri
+% Enforce alignment choices
+%
 % Revision 1.7  1999/11/15 07:20:18  neeri
 % Safe context setup
 %
@@ -54,6 +57,8 @@ typedef struct GUSITimer GUSITimer;
 
 #include <ConditionalMacros.h>
 
+#include "GUSIContext.h"
+
 #if PRAGMA_STRUCT_ALIGN
 #pragma options align=native
 #endif
@@ -73,7 +78,6 @@ typedef struct GUSITimer GUSITimer;
 <<GUSITimer.cp>>=
 #include "GUSIInternal.h"
 #include "GUSITimer.h"
-#include "GUSIContext.h"
 #include "GUSIDiag.h"
 
 #include <errno.h>
@@ -390,7 +394,7 @@ GUSITime GUSITime::Now()
 }
 @
 
-The time zone is cached by [[Now()]].
+The time zone is cached by [[Now]].
 <<Member functions for class [[GUSITime]]>>=
 timezone & GUSITime::Zone()
 {
