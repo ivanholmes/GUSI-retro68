@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSITCP.cp,v $
+% $Log: GUSIDiag.nw,v $
+% Revision 1.1.1.1  1996/11/03  02:43:32  neeri
+% Imported into CVS
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -31,6 +34,9 @@ but external errors will always be checked.
 #define _GUSIDiag_
 
 #include <sys/cdefs.h>
+#include <stdio.h>
+#include <stdarg.h>
+#include <string.h>
 
 #include <Types.h>
 
@@ -68,7 +74,6 @@ Boolean GUSI_break(const char * format, ...);
 @ %def GUSI_log
 
 There are four levels of diagnostic handling:
-<<Definition of diagnostic levels>>=
 \begin{itemize}
 \item [[GUSI_DIAG_RECKLESS]] totally ignores all internal and client errors. This
 setting is not recommended.
@@ -123,8 +128,8 @@ the condition as the message.
 #define GUSI_CASSERT_INTERNAL(COND)		GUSI_SASSERT_INTERNAL(COND, (#COND "\n"))
 #define GUSI_CASSERT_CLIENT(COND)		GUSI_SASSERT_CLIENT(COND, (#COND "\n"))
 #define GUSI_CASSERT_EXTERNAL(COND)		GUSI_SASSERT_EXTERNAL(COND, (#COND "\n"))
-#define GUSI_MESSAGE(ARGLIST)	GUSI_ASSERT_EXTERNAL(1, ARGLIST)
-#define GUSI_SMESSAGE(MSG)		GUSI_SASSERT_EXTERNAL(1, MSG)
+#define GUSI_MESSAGE(ARGLIST)	GUSI_ASSERT_EXTERNAL(0, ARGLIST)
+#define GUSI_SMESSAGE(MSG)		GUSI_SASSERT_EXTERNAL(0, MSG)
 @ %def GUSI_ASSERT_INTERNAL GUSI_ASSERT_CLIENT GUSI_ASSERT_EXTERNAL GUSI_MESSAGE
 
 [[GUSI_DIAG_RECKLESS]] only checks for external errors.

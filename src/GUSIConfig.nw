@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSITCP.cp,v $
+% $Log: GUSIConfig.nw,v $
+# Revision 1.1.1.1  1996/11/03  02:43:32  neeri
+# Imported into CVS
+#
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -119,7 +122,7 @@ inline const GUSIConfiguration & GUSIConfiguration::Instance()
 	if (!instance)
 		instance = new GUSIConfiguration();
 	
-	return instance;
+	return *instance;
 }
 @
 

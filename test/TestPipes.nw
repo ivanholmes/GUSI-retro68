@@ -1,0 +1,100 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestPipes.nw		-	Test the GUSIPipeSocket class
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: TestTimers.nw,v $
+# Revision 1.1  1996/11/18  00:53:47  neeri
+# TestTimers (basic threading/timer test) works
+#
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Testing the [[GUSIPipeSocket]]Êclass}
+
+This is a test program for the [[GUSIPipeSocket]] class. 
+
+<<TestPipes.cp>>=
+#include "GUSIPipe.h"
+
+#include <iostream.h>
+#include <iomanip.h>
+#include <string.h>
+
+<<Thread procedures for [[TestPipes]]>>
+<<Main program for [[TestPipes]]>>
+@
+
+The main program is quite simple.
+<<Main program for [[TestPipes]]>>=
+void main()
+{
+	GUSIPipeSocket *	s1 = new GUSIPipeSocket;
+	GUSIPipeSocket *	s2 = new GUSIPipeSocket;
+	
+	s1->SetPeer(s2);
+	s2->SetPeer(s1);
+
+	ThreadID	producer;
+	ThreadID	consumer;
+	void * 		producerDone = 0;
+	void * 		consumerDone = 0;
+	
+	GUSINewThread(kCooperativeThread, ProducerThread, (void *) s1, 20480, kCreateIfNeeded, &producerDone, &producer);
+	GUSINewThread(kCooperativeThread, ConsumerThread, (void *) s2, 20480, kCreateIfNeeded, &consumerDone, &consumer);
+
+	while (!producerDone ||Ê!consumerDone) {
+		cout << "Main Yielding " << TickCount() << "\n";
+		GUSIContext::Yield(false);
+		cout << "Main Back " << TickCount() << "\n";
+	}
+}
+@
+
+And so are the producer and consumer threads.
+<<Thread procedures for [[TestPipes]]>>=
+pascal void * ProducerThread(void * s)
+{
+	char 			buffer[200];
+	GUSISocket * 	sock = (GUSISocket *) s;
+	long			written = 0;
+	
+	while (cin.getline(buffer, 200)) {
+		int len = strlen(buffer);
+		if (sock->write(buffer, len) < 0) {
+			cout << "Write Error: " << errno << "\n";
+			
+			break;
+		}
+		cout << "Written " << (written += len) << " " << TickCount() << "\n";
+	}
+	
+	delete sock;
+	
+	return (void *) 1;
+}
+pascal void * ConsumerThread(void * s)
+{
+	char 			buffer[1000];
+	GUSISocket * 	sock = (GUSISocket *) s;
+	long			read = 0;
+	int				len;
+	
+	while (len = sock->read(buffer, 1000)) {
+		if (len < 0) {
+			cout << "Read Error: " << errno << "\n";
+			
+			break;
+		}
+		cout << "Read " << (read += len) << " " << TickCount() << "\n";
+	}
+	
+	delete sock;
+
+	return (void *) 1;
+}
+@
+
+\end{document}

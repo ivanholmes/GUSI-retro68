@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIBasics.nw,v $
+% $Log: TestTimers.nw,v $
+# Revision 1.1  1996/11/18  00:53:47  neeri
+# TestTimers (basic threading/timer test) works
+#
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -48,7 +51,7 @@ void main()
 
 	while (gLastNumber < 20) {
 		cout << "Main Yielding " << TickCount() << "\n";
-		GUSIContext::Current()->Yield(false);
+		GUSIContext::Yield(false);
 		cout << "Main Back " << TickCount() << "\n";
 	}
 	
@@ -70,7 +73,7 @@ pascal void * MultiplierThread(void * inc)
 	for (;;) {
 		cout << incr << " Yielding " << TickCount() << "\n";
 		timer->Sleep(incr*1000);
-		GUSIContext::Current()->Yield(true);
+		GUSIContext::Yield(true);
 		cout << incr << " Back     " << TickCount() << "\n";
 		cur += incr;
 		if (gLastNumber > cur)

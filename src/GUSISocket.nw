@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSITCP.cp,v $
+% $Log: GUSISocket.nw,v $
+# Revision 1.1.1.1  1996/11/03  02:43:32  neeri
+# Imported into CVS
+#
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -17,6 +20,14 @@ to return sensible error codes.
 <<GUSISocket.h>>=
 #ifndef _GUSISocket_
 #define _GUSISocket_
+
+#include "GUSIBasics.h"
+
+#include <sys/types.h>
+#include <sys/socket.h>
+
+#include <Types.h>
+
 <<Definition of class [[GUSISocket]]>>
 <<Inline member functions for class [[GUSISocket]]>>
 #endif // _GUSISocket_
@@ -25,8 +36,10 @@ to return sensible error codes.
 <<GUSISocket.cp>>=
 #include "GUSISocket.h"
 #include "GUSIDiag.h"
-#include "GUSIBasics.h"
 #include "GUSIBuffer.h"
+
+#include <sys/errno.h>
+#include <sys/stat.h>
 
 <<Auxiliary data structures for class [[GUSISocket]]>>
 <<Member functions for class [[GUSISocket]]>>
@@ -40,8 +53,7 @@ left out.
 <<Definition of class [[GUSISocket]]>>=
 class GUSISocket {
 	<<Reference counting for [[GUSISocket]]>>
-	<<Event masks for [[GUSISocket]]>>
-	<<Context link for [[GUSISocket]]>>
+	<<Context links for [[GUSISocket]]>>
 	<<Configuration options for [[GUSISocket]]>>
 public:
 	<<Socket name management for [[GUSISocket]]>>
@@ -63,24 +75,29 @@ probably be overridden) is called.
 public:
 	void	AddReference();
 	void 	RemoveReference();
-protected:
 	virtual	~GUSISocket();
+protected:
+	GUSISocket();
 private:
 	u_short	fRefCount;
-@ %def GUSISocket::AddReference GUSISocket::ReleaseReference
+@ %def GUSISocket::AddReference GUSISocket::RemoveReference
 
 [[GUSIContext]]s are defined in {\tt GUSIBasics}. A context references all 
 information you need in a completion procedure: The contents of [[A5]],
 the process ID, and thread information. [[Wakeup()]] wakes up the thread
 and/or process associated with the socket and is guaranteed to work even
-at interrupt level. On each socket, both a regular call and an arbitrary
-number of [[select()]]Êcalls may be pending.
-<<Context link for [[GUSISocket]]>>=
+at interrupt level. We allow several contexts per socket, so you could do a 
+blocking read, a blocking write, and two blocking selects simultaneously.
+[[AddContext()]] adds another context and returns [[true]] if successful.
+[[RemoveContext()]] indicates that this context no longer should be woken 
+up when something happens.
+<<Context links for [[GUSISocket]]>>=
 public:
 	void			Wakeup();
+	Boolean			AddContext(GUSIContext * context = nil);
+	void			RemoveContext(GUSIContext * context = nil);
 private:
-	GUSIContext *	fContext;
-	GUSIContext *	fSelectContext;
+	GUSIContext *	fContext[4];
 @
 
 Both read and write calls on sockets come in five different variants:
@@ -109,7 +126,7 @@ protected:
 	enum ConfigOption {
 		kSimpleCalls,		// [[read()]], [[write()]]
 		kSocketCalls,		// [[recvfrom()]], [[sendto()]]
-		kMsgCalls,			// [[recvmsg()]], [[sendmsg()]]
+		kMsgCalls			// [[recvmsg()]], [[sendmsg()]]
 	};
 	virtual Boolean	Supports(ConfigOption config);
 @ %def GUSISocket::ConfigOption GUSISocket::Supports	
@@ -150,7 +167,7 @@ In the datagram model, you don't need to establish connections. You may call
 [[connect()]] anyway to temporarily establish a virtual circuit.
 <<Connection establishment for [[GUSISocket]]>>=
 	virtual int listen(int qlen);
-	virtual Socket * accept(void * address, int * addrlen);
+	virtual GUSISocket * accept(void * address, int * addrlen);
 	virtual int connect(void * address, int addrlen);
 @ %def GUSISocket::listen GUSISocket::accept GUSISocket::connect
 
@@ -227,18 +244,69 @@ inline void GUSISocket::RemoveReference()
 	if (!--fRefCount)
 		delete this;
 }
-@
 
 <<Member functions for class [[GUSISocket]]>>=
+GUSISocket::GUSISocket()
+ : fRefCount(0)
+{
+	memset(fContext, 0, 4*sizeof(GUSIContext *));
+}
+
 GUSISocket::~GUSISocket()
 {
 }
-@
 
-<<Member functions for class [[GUSISocket]]>>=
-Boolean GUSISocket::Supports(ConfigOption config)
+Boolean GUSISocket::Supports(ConfigOption)
 {
 	return false;
+}
+@
+
+\subsubsection{Context management}
+
+<<Inline member functions for class [[GUSISocket]]>>=
+void GUSISocket::Wakeup()
+{
+	if (fContext[0]) 
+		fContext[0]->Wakeup();
+	if (fContext[1]) 
+		fContext[1]->Wakeup();
+	if (fContext[2]) 
+		fContext[2]->Wakeup();
+	if (fContext[3]) 
+		fContext[3]->Wakeup();
+}
+
+<<Member functions for class [[GUSISocket]]>>=
+Boolean GUSISocket::AddContext(GUSIContext * context)
+{
+	if (!context)
+		context = GUSIContext::Current();
+	if (!fContext[0]) 
+		fContext[0] = context;
+	else if (!fContext[1]) 
+		fContext[1] = context;
+	else if (!fContext[2]) 
+		fContext[2] = context;
+	else if (!fContext[33]) 
+		fContext[3] = context;
+	else
+		return false;
+	return true;
+}
+
+void GUSISocket::RemoveContext(GUSIContext * context)
+{
+	if (!context)
+		context = GUSIContext::Current();
+	if (fContext[0] == context)
+		fContext[0] = (GUSIContext *) 0;
+	else if (fContext[1] == context)
+		fContext[1] = (GUSIContext *) 0;
+	else if (fContext[2] == context)
+		fContext[2] = (GUSIContext *) 0;
+	else if (fContext[3] == context)
+		fContext[3] = (GUSIContext *) 0;
 }
 @
 
@@ -247,7 +315,7 @@ Boolean GUSISocket::Supports(ConfigOption config)
 Many socket operations by default simply return [[EOPNOTSUPP]].
 <<No default implementation, return [[EOPNOTSUPP]]>>=
 {
-	return GUSISetPOSIXError(EOPNOTSUPP);
+	return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -272,25 +340,25 @@ int	GUSISocket::ioctl(unsigned int, void *)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
 int GUSISocket::ftruncate(long)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int GUSISocket::shutdown(int);
+int GUSISocket::shutdown(int)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
 @
 
 [[accept()]] behaves similarly to the above, but returns a [[NULL]]Êpointer,
 not [[-1]].
 <<Member functions for class [[GUSISocket]]>>=
-Socket * GUSISocket::accept(void *, int *)
+GUSISocket * GUSISocket::accept(void *, int *)
 {
-	return (GUSISetPOSIXError(EOPNOTSUPP), (Socket *) nil);
+	return (GUSISetPosixError(EOPNOTSUPP), (GUSISocket *) nil);
 }
 @
 
 [[lseek()]] should, according to the POSIX standard, return [[ESPIPE]] 
 rather than [[EOPNOTSUPP]].
 <<Member functions for class [[GUSISocket]]>>=
-long GUSISocket::lseek(long offset, int whence)
+long GUSISocket::lseek(long, int)
 {
-	return GUSISetPOSIXError(ESPIPE);
+	return GUSISetPosixError(ESPIPE);
 }
 @
 
@@ -334,7 +402,7 @@ To simplify filling in a [[msghdr]], we provide an extension class with a
 convenient constructor.
 <<Auxiliary data structures for class [[GUSISocket]]>>=
 struct GUSImsghdr : public msghdr {
-	GUSImsghdr(void * buffer, void * buflen, void * addr = nil, int addrlen = 0);
+	GUSImsghdr(void * buffer, int buflen, void * addr = nil, int addrlen = 0);
 private:
 	iovec	fBuffer;
 };
@@ -342,15 +410,16 @@ private:
 
 The constructor of [[GUSImsghdr]]Êtranslates a simple buffer into an [[iovec]].
 <<Auxiliary data structures for class [[GUSISocket]]>>=
-GUSImsghdr::GUSImsghdr(void * buffer, void * buflen, void * addr, int addrlen)
-	: 	msg_name(addr), 
-		msg_namelen(addrlen),
-		msg_iov(&fBuffer),
-		msg_iovlen(1),
-		msg_accrights(nil),
-		msg_accrightslen(0),
-		fBuffer(buffer, buflen)
+GUSImsghdr::GUSImsghdr(void * buffer, int buflen, void * addr, int addrlen)
 {
+	msg_name		=	(char *)addr;
+	msg_namelen		=	addrlen;
+	msg_iov			=	&fBuffer;
+	msg_iovlen		=	1;
+	msg_control		=	nil;
+	msg_controllen	=	0;
+	fBuffer.iov_base=	(char *)buffer;
+	fBuffer.iov_len	=	buflen;
 }
 @
 
@@ -372,7 +441,7 @@ int	GUSISocket::read(void * buffer, int buflen)
 		
 		return recvmsg(&msg, 0);
 	} else
-		return GUSISetPOSIXError(EOPNOTSUPP);
+		return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -393,7 +462,7 @@ int GUSISocket::recvfrom(void * buffer, int buflen, int flags, void * from, int 
 		
 		return result;
 	} else
-		return GUSISetPOSIXError(EOPNOTSUPP);
+		return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -407,16 +476,16 @@ int	GUSISocket::recvmsg(msghdr * msg, int flags)
 	if (!flags && !msg->msg_name && Supports(kSimpleCalls)) {
 		GUSIScatterer	scatter(msg->msg_iov, msg->msg_iovlen);
 		
-		return gather.Setlen(read(scatter.Buffer(), scatter.Buflen()));
+		return scatter.SetLength(read(scatter.Buffer(), scatter.Length()));
 	} else if (Supports(kSocketCalls)) {
 		GUSIScatterer	scatter(msg->msg_iov, msg->msg_iovlen);
 
-		return gather.Setlen(recvfrom(
-					scatter.Buffer(), scatter.Buflen(), 
+		return scatter.SetLength(recvfrom(
+					scatter.Buffer(), scatter.Length(), 
 					flags, 
-					msg->msg_name, &msg->msg_namelen));
+					msg->msg_name, (int *)&msg->msg_namelen));
 	} else
-		return GUSISetPOSIXError(EOPNOTSUPP);	
+		return GUSISetPosixError(EOPNOTSUPP);	
 }
 @
 
@@ -432,7 +501,7 @@ int GUSISocket::write(void * buffer, int buflen)
 		
 		return sendmsg(&msg, 0);
 	} else
-		return GUSISetPOSIXError(EOPNOTSUPP);
+		return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -448,7 +517,7 @@ int GUSISocket::sendto(void * buffer, int buflen, int flags, void * to, int tole
 		
 		return sendmsg(&msg, flags);
 	} else
-		return GUSISetPOSIXError(EOPNOTSUPP);
+		return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -460,16 +529,16 @@ int GUSISocket::sendmsg(msghdr * msg, int flags)
 	if (!flags && !msg->msg_name && Supports(kSimpleCalls)) {
 		GUSIGatherer	gather(msg->msg_iov, msg->msg_iovlen);
 		
-		return write(gather.Buffer(), gather.Buflen());
+		return write(gather.Buffer(), gather.Length());
 	} else if (Supports(kSocketCalls)) {
 		GUSIGatherer	gather(msg->msg_iov, msg->msg_iovlen);
 
 		return sendto(
-					gather.Buffer(), gather.Buflen(), 
+					gather.Buffer(), gather.Length(), 
 					flags, 
 					msg->msg_name, msg->msg_namelen);
 	} else
-		return GUSISetPOSIXError(EOPNOTSUPP);	
+		return GUSISetPosixError(EOPNOTSUPP);	
 }
 @
 

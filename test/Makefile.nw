@@ -1,14 +1,17 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.1.1.1 1996/11/03 02:43:33 neeri Exp $
+% $Id: Makefile.nw,v 1.2 1996/11/18 00:53:47 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
-# Revision 1.1.1.1  1996/11/03  02:43:33  neeri
-# Imported into CVS
-#
+% Revision 1.2  1996/11/18  00:53:47  neeri
+% TestTimers (basic threading/timer test) works
+%
+% Revision 1.1.1.1  1996/11/03  02:43:33  neeri
+% Imported into CVS
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -29,7 +32,7 @@
 
 Our build target for development is the Metrowerks C/C++ compiler.
 <<Compiler options for GUSI>>=
-COpt		=	-sym on -i ::include
+COpt		=	-sym on -i ::include -w nopossible
 C68K		=	MWC68K ${COpt} -model far -mbg on
 CPPC		=	MWCPPC ${COpt} -traceback
 ROptions 	= 	-i :
@@ -49,8 +52,9 @@ html 	:	$(HTMLS)
 
 Almost all GUSI source files are built from nowebs.
 <<Source files for GUSI>>=
-SRCWEBS		=	GUSIDiag.nw		GUSIBasics.nw
-TESTWEBS	=	TestTimers.nw
+SRCWEBS		=	GUSIDiag.nw		GUSIBasics.nw	GUSISocket.nw	GUSIBuffer.nw	\
+				GUSIPipe.nw
+TESTWEBS	=	TestTimers.nw	TestPipes.nw
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) $(TESTWEBS)
 WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/)
@@ -58,7 +62,7 @@ WEBSOURCES	=	$(SRCWEBS:s/.nw/.cp/)
 TESTSOURCES = 	$(TESTWEBS:s/.nw/.cp/)
 SOURCES		=	$(WEBSOURCES) $(WEBHEADERS) $(TESTSOURCES)
 BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
-OBJ68K		=	:Obj:{$(WEBSOURCES)}.68K.o
+OBJ68K		=	{$(WEBSOURCES)}.68K.o
 HTMLS		=	$(WEBS:s/.nw/.html/)
 @
 
@@ -68,8 +72,10 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 <<Directory locations for GUSI>>=
 .SOURCE.nw	:	"::web"
 .SOURCE.h	:	"::include"
-.SOURCE.o	:	Obj
-.SOURCE.68K	:	Obj
+.SOURCE.c	:	:
+.SOURCE.cp	:	:
+.SOURCE.o	:	":Obj"
+.SOURCE.68K	:	":Obj"
 .SOURCE.html:	"::HTML"
 @
 
@@ -118,6 +124,7 @@ ObjectsPPC	:	Obj $(OBJPPC)
 
 <<Test build rules for GUSI>>=
 <<Build rules for [[TestTimers]]>>
+<<Build rules for [[TestPipes]]>>
 @
 
 <<Build rules for [[TestTimers]]>>=
@@ -126,6 +133,13 @@ tests	::	TestTimers
 
 TestTimers : TestTimers.cp.o.68K
 	${Link68K} -o TestTimers :Obj:{TestTimers.cp.o.68K $(OBJ68K)} $(LibFiles68K)
+@
+
+<<Build rules for [[TestPipes]]>>=
+tests	::	TestPipes
+
+TestPipes : TestPipes.cp.o.68K
+	${Link68K} -o TestPipes :Obj:{TestPipes.cp.o.68K $(OBJ68K)} $(LibFiles68K)
 @
 
 <<Libraries for GUSI tests>>=
