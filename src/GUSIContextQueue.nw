@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContextQueue.nw,v $
+% Revision 1.2  1998/08/01 21:32:02  neeri
+% About ready for 2.0a1
+%
 % Revision 1.1  1998/01/25 21:02:43  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -81,7 +84,7 @@ public:
 
 	<<Define [[iterator]] for [[GUSIContextQueue]]>>
 private:
-	<<Privatissima of [[GUSIContextQueue]>>
+	<<Privatissima of [[GUSIContextQueue]]>>
 };
 @ %def GUSIContextQueue
 
@@ -108,7 +111,7 @@ iterator 		end();
 
 Efficiency of context queues is quite important, so we provide a custom 
 allocator for queue elements.
-<<Privatissima of [[GUSIContextQueue]>>=
+<<Privatissima of [[GUSIContextQueue]]>>=
 struct element {
 	GUSIContext *	fContext;
 	element *		fNext;
@@ -199,7 +202,7 @@ for (header * s = sBlocks; s; s = s->fNext)
 @
 
 A [[GUSIContextQueue]] is a single linked list with a separate back pointer.
-<<Privatissima of [[GUSIContextQueue]>>=
+<<Privatissima of [[GUSIContextQueue]]>>=
 element *	fFirst;
 element *	fLast;
 @

@@ -5,6 +5,9 @@
 // % Language	:	C++                                                        
 // %                                                                       
 // % $Log: GUSIPThread.nw,v $                                              
+// % Revision 1.2  1998/08/01 21:32:10  neeri                              
+// % About ready for 2.0a1                                                 
+// %                                                                       
 // % Revision 1.1  1998/01/25 21:02:51  neeri                              
 // % Engine implemented, except for signals & scheduling                   
 // %                                                                       

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFactory.nw,v $
+% Revision 1.2  1998/01/25 20:53:54  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.1  1996/12/16 02:12:40  neeri
 % TCP Sockets sort of work
 %
@@ -206,7 +209,7 @@ GUSISocketFactory * GUSISocketDomainRegistry::AddFactory(int domain, GUSISocketF
 @
 [[RemoveFactory()]] can actually be implemented in terms of [[AddFactory()]] but
 that might confuse readers.
-<<Inline member functions for class [[GUSISocketDomainRegistry]]>>
+<<Inline member functions for class [[GUSISocketDomainRegistry]]>>=
 inline GUSISocketFactory * GUSISocketDomainRegistry::RemoveFactory(int domain)
 {
 	return AddFactory(domain, nil);
@@ -325,7 +328,7 @@ GUSISocketFactory * GUSISocketTypeRegistry::AddFactory(int type, int protocol, G
 @
 
 [[RemoveFactory()]] has to take care of keeping all valid entries together.
-<<Member functions for class [[GUSISocketTypeRegistry]]>>
+<<Member functions for class [[GUSISocketTypeRegistry]]>>=
 GUSISocketFactory * GUSISocketTypeRegistry::RemoveFactory(int type, int protocol)
 {
 	Entry * ent;
