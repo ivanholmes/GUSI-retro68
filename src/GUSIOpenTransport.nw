@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.19  2001/03/09 09:25:21  neeri
+% Fixed select logic bugs, listener queue
+%
 % Revision 1.18  2001/01/17 08:58:06  neeri
 % Releasing 2.1.4
 %
@@ -703,6 +706,22 @@ int GUSIOTSocket::ioctl(unsigned int request, va_list arg)
 }
 @
 
+Before we call [[select]], we check whether there is data currently available and turn
+off the data flags otherwise.
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual bool pre_select(bool wantRead, bool wantWrite, bool wantExcept);
+<<Member functions for class [[GUSIOTSocket]]>>=
+bool GUSIOTSocket::pre_select(bool wantRead, bool wantWrite, bool wantExcept)
+{
+	size_t	sz;
+	
+	if (wantRead && OTCountDataBytes(fEndpoint, &sz) == kOTNoDataErr)
+		fEvent &= ~(T_DATA|T_EXDATA);
+	
+	return true;
+}
+@
+
 [[getsockopt]] and [[setsockopt]] are available for a variety of options.
 <<Overridden member functions for [[GUSIOTSocket]]>>=
 virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
@@ -1316,7 +1335,6 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 	OTResult	state 	= OTGetEndpointState(fEndpoint);
 	
 	if (canRead) {
-		size_t	sz;
 		if (*canRead = 
 			fReadShutdown										// EOF
 		 || fAsyncError											// Asynchronous error
@@ -1591,8 +1609,7 @@ bool GUSIOTDatagramSocket::select(bool * canRead, bool * canWrite, bool * except
 	OTResult	state 	= OTGetEndpointState(fEndpoint);
 	
 	if (canRead) {
-		size_t	sz;
-		if (*canRead = fAsyncError || OTCountDataBytes(fEndpoint, &sz) != kOTNoDataErr) 
+		if (*canRead = fAsyncError || fEvent & T_DATA) 
 			res = true;
 	}
 	if (canWrite)
