@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.18.4.2  2002/01/09 16:32:12  aubonbeurre
+% For MacOSX, the file socket now doesn't use async op anymore. Thus it stops crashing.
+%
 % Revision 1.18.4.1  2001/11/07 06:28:50  aubonbeurre
 % Port to Carbon and CW7. Mostly the work done for MacPython and MacCvs.
 %
@@ -295,6 +298,10 @@ void GUSISetupConfig()
 #endif
 @
 
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=mac68k
+#endif
+
 The configuration resource format of GUSI is quite old by now and has grown 
 over the years. We have to be careful to keep it compatible across versions.
 <<Definition of struct [[GUSIConfigRsrc]]>>=
@@ -310,6 +317,11 @@ struct GUSIConfigRsrc {
 	short							fNumSuffices;
 	GUSIConfiguration::FileSuffix 	fSuffices[1];
 };
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
+
 @ %def GUSIConfigRsrc
 
 The [[GUSIConfiguration]] constructor initializes all fields to reasonable defaults
