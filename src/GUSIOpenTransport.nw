@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.13  2000/03/06 06:10:01  neeri
+% Reorganize Yield()
+%
 % Revision 1.12  1999/12/14 06:28:29  neeri
 % Read pending data while closing
 %
@@ -1132,6 +1135,9 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 	OTFlags	 otflags;
 	uint16_t exp	= fEvent & T_EXDATA;
 	fEvent ^= exp;
+	
+	AddContextInScope	scope(this);
+	
 	OTResult res 	= OTRcv(fEndpoint, buffer.Buffer(), buffer.Length(), &otflags);
 	if (res < 0 && fReadShutdown)
 		return 0;
@@ -1141,7 +1147,6 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 		if (!fBlocking)
 			return GUSISetPosixError(EWOULDBLOCK);
 		bool signal = false;
-		AddContext();
 		MopupEvents();
 		while (res == kOTNoDataErr && !(res = fAsyncError)) {
 			signal = GUSIContext::Yield(kGUSIBlock);
@@ -1150,7 +1155,6 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 				break;
 			res = OTRcv(fEndpoint, buffer.Buffer(), buffer.Length(), &otflags);
 		}
-		RemoveContext();
 		if (signal)
 			return GUSISetPosixError(EINTR);
 	}
@@ -1178,16 +1182,17 @@ ssize_t GUSIOTStreamSocket::sendto(const GUSIGatherer & buffer, int flags, const
 	long		done= 0;
 	char * 		buf = static_cast<char *>(buffer.Buffer());
 	long		len = buffer.Length();
+	
+	AddContextInScope	scope(this);
+	
 	while (len) {
 		OTResult res = OTSnd(fEndpoint, buf, len, 0);
 		if (res <= 0)
 			if (res == kOTFlowErr) {
 				if (!fBlocking)
 					return done ? done : GUSISetPosixError(EWOULDBLOCK);
-				AddContext();
 				bool signal = GUSIContext::Yield(kGUSIBlock);
 				MopupEvents();
-				RemoveContext();
 				if (signal)
 					return done ? done : GUSISetPosixError(EINTR);
 			} else
@@ -1351,6 +1356,8 @@ virtual ssize_t recvfrom(const GUSIScatterer & buffer, int flags, void * from, s
 <<Member functions for class [[GUSIOTDatagramSocket]]>>=
 ssize_t GUSIOTDatagramSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
+	AddContextInScope	scope(this);
+	
 	MopupEvents();
 	GUSIOTTUnitData * data = new (fEndpoint, T_ADDR|T_OPT) GUSIOTTUnitData;
 	if (!data)
@@ -1368,10 +1375,8 @@ retry:
 		else if (!fBlocking)
 			res = GUSISetPosixError(EWOULDBLOCK);
 		else {
-			AddContext();
 			bool signal = GUSIContext::Yield(kGUSIBlock);
 			MopupEvents();
-			RemoveContext();
 			if (signal)
 				return GUSISetPosixError(EINTR);
 			continue;
@@ -1443,14 +1448,14 @@ ssize_t GUSIOTDatagramSocket::sendto(const GUSIGatherer & buffer, int flags, con
 	} 
 	data->udata.len = data->udata.maxlen = buffer.Length();
 	data->udata.buf = static_cast<UInt8 *>(buffer.Buffer());
-	OTResult res;
+	
+	AddContextInScope	scope(this);
+	OTResult 			res;
 	while ((res = OTSndUData(fEndpoint, data)) == kOTFlowErr) {
 		if (!fBlocking)
 			return GUSISetPosixError(EWOULDBLOCK);
-		AddContext();
 		bool signal = GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
-		RemoveContext();
 		if (signal)
 			return GUSISetPosixError(EINTR);
 	}
