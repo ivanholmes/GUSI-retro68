@@ -1,11 +1,14 @@
 #######################################################################
-# 	$Id: Makefile.mk,v 1.3 1998/02/11 12:57:08 neeri Exp $
+# 	$Id: Makefile.mk,v 1.4 1998/08/01 21:31:58 neeri Exp $
 #
 #	Project	:	GUSI 2				-	Grand Unified Socket Interface
 #	File	:	Makefile			-	Build examples
 #	Author	:	Matthias Neeracher		Language	:	dmake
 #	
 #	$Log: Makefile.mk,v $
+#	Revision 1.4  1998/08/01 21:31:58  neeri
+#	About ready for 2.0a1
+#
 #	Revision 1.3  1998/02/11 12:57:08  neeri
 #	PowerPC Build
 #
@@ -20,7 +23,9 @@
 #######################################################################
 # Build rules
 #
-source lib .PHONY	: ":src:Makefile.mk"
+all: lib
+
+source lib lib-68k lib-ppc .PHONY	: ":src:Makefile.mk"
 	Directory :src
 		Set OldEcho {Echo}
 		Set Echo 0
@@ -28,8 +33,7 @@ source lib .PHONY	: ":src:Makefile.mk"
 		Set Echo {OldEcho}
 	Directory ::
 
-lib: source
-all: source lib
+lib lib-68k lib-ppc: source DCon
 
 tests .PHONY : lib ":test:Makefile.mk"
 	Directory :test
@@ -45,3 +49,24 @@ tests .PHONY : lib ":test:Makefile.mk"
 
 ":test:Makefile.mk" : ":test:Makefile.nw"   
 	nountangle -make -t -RMakefile.mk :test:Makefile.nw > :test:Makefile.mk
+
+DCon:
+	Echo "You don't seem to have the DCon SDK installed as an alias named 
+	Echo "ÒDConÓ in the top level GUSI2 directory. I will fake a minimal header
+	Echo "for you instead."
+	NewFolder DCon
+	NewFolder :DCon:Headers
+	Begin
+		Echo "/* Fake header for DCon SDK for the purposes of GUSI ]["
+		Echo -n " * Written: "; Date
+		Echo " */"
+		Echo
+		Echo "#ifdef __cplusplus"
+		Echo "extern "C" {"
+		Echo "#endif"
+		Echo "void dprintf(const char *format,...);"
+		Echo "void dfprintf(const char *log,const char *format,...);"
+		Echo "#ifdef __cplusplus"
+		Echo "}"
+		Echo "#endif"
+	End > :DCon:Headers:DCon.h
