@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.14  2000/03/15 07:19:53  neeri
+% Fix numerous race conditions
+%
 % Revision 1.13  2000/03/06 06:10:01  neeri
 % Reorganize Yield()
 %
@@ -71,6 +74,8 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 #undef SIGURG
 #undef AF_INET
 #undef TCP_KEEPALIVE
+#undef TCP_NODELAY
+#undef TCP_MAXSEG
 
 #include <OpenTransport.h>
 #include <OpenTptInternet.h>
@@ -167,11 +172,19 @@ virtual const char *	ConfigPath() = 0;
 [[PackAddress]] converts a socket address into an OT address, and 
 [[UnpackAddress]] performs the reverse step. [[CopyAddress]] copies an address.
 <<Strategic interfaces for [[GUSIOTStrategy]]>>=
-virtual	int	PackAddress(const void * address, socklen_t len, TNetbuf & addr, bool non_null = false) = 0;
+virtual	int	PackAddress(
+	const void * address, socklen_t len, TNetbuf & addr, bool non_null = false) = 0;
 virtual	int	UnpackAddress(const TNetbuf & addr, void * address, socklen_t * len) = 0;
 virtual int CopyAddress(const TNetbuf & from, TNetbuf & to);
 @ %def GUSIOTStrategy::PackAddress GUSIOTStrategy::UnpackAddress
 
+[[EndpointInfo]] returns a data structure storing endpoint parameters. We only
+need one copy per socket type.
+<<Strategic interfaces for [[GUSIOTStrategy]]>>=
+TEndpointInfo *	EndpointInfo()	{ return &fEndpointInfo; }
+<<Privatissima of [[GUSIOTStrategy]]>>=
+TEndpointInfo	fEndpointInfo;
+@ %def GUSIOTStrategy::EndpointInfo
 \section{Definition of [[GUSIOT]]}
 
 Open Transport allocates and deallocates many data structures, which we
@@ -430,6 +443,7 @@ provider.
 GUSIOTStrategy *	fStrategy;
 EndpointRef			fEndpoint;
 linger				fLinger;
+UInt32				fDeadline;
 <<Initialize fields of [[GUSIOTSocket]]>>=
 fStrategy		= strategy;
 fEndpoint		= nil;
@@ -442,7 +456,7 @@ GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 	SetAsyncMacError(
 		OTAsyncOpenEndpoint(
 			fStrategy->CreateConfiguration(), 
-			0, nil, 
+			0, fStrategy->EndpointInfo(), 
 			reinterpret_cast<OTNotifyProcPtr>(GUSIOTNotify), 
 			this)); 
 	AddContext();
@@ -586,14 +600,40 @@ virtual int getsockname(void * name, socklen_t * namelen);
 <<Member functions for class [[GUSIOTSocket]]>>=
 int GUSIOTSocket::getsockname(void * name, socklen_t * namelen)
 {
+	int res;
+	
 	if (!fSockName)
 		BindToAddress(nil);
+
+	if (fStrategy->EndpointInfo()->flags & T_XPG4_1) {
+		GUSIOTTBind * 	otname	= new (fEndpoint) GUSIOTTBind;
+		if (!otname)
+			return GUSISetPosixError(ENOMEM);
 		
-	return fSockName->Unpack(fStrategy, name, namelen);
+		fCompletion &= ~CompleteMask(T_GETPROTADDRCOMPLETE);
+		SetAsyncMacError(OTGetProtAddress(fEndpoint, otname, nil));
+
+		AddContext();
+		MopupEvents();
+		while (!fAsyncError && !(fCompletion & CompleteMask(T_GETPROTADDRCOMPLETE))) {
+			GUSIContext::Yield(kGUSIBlock);
+			MopupEvents();
+		}
+		RemoveContext();
+		
+		res = fAsyncError 
+				? GUSISetPosixError(GetAsyncError()) 
+				: otname->Unpack(fStrategy, name, namelen);
+		
+		delete otname;
+	} else
+		res = fSockName->Unpack(fStrategy, name, namelen);
+		
+	return res;
 }
 @
 
-[[shutdown()]] just delegates to [[GUSISMState]].
+[[shutdown]] just delegates to [[GUSISMState]].
 <<Overridden member functions for [[GUSIOTSocket]]>>=
 virtual int shutdown(int how);
 <<Member functions for class [[GUSIOTSocket]]>>=
@@ -614,7 +654,7 @@ int GUSIOTSocket::shutdown(int how)
 }
 @
 
-[[fcntl()]] handles the blocking support.
+[[fcntl]] handles the blocking support.
 <<Overridden member functions for [[GUSIOTSocket]]>>=
 virtual int fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIOTSocket]]>>=
@@ -631,7 +671,7 @@ int GUSIOTSocket::fcntl(int cmd, va_list arg)
 }
 @
 
-[[ioctl()]] deals with blocking support and with [[FIONREAD]].
+[[ioctl]] deals with blocking support and with [[FIONREAD]].
 <<Overridden member functions for [[GUSIOTSocket]]>>=
 virtual int ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIOTSocket]]>>=
@@ -838,33 +878,32 @@ GUSIOTSocket * GUSIOTStreamSocket::Clone()
 
 <<Overridden member functions for [[GUSIOTStreamSocket]]>>=
 virtual void close();
+virtual bool Close(UInt32 now);
 ~GUSIOTStreamSocket();
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
 void GUSIOTStreamSocket::close()
 {
-	OTSndOrderlyDisconnect(fEndpoint);	
-
-	GUSITimer	lingerer;
+	if (fLinger.l_onoff && !fLinger.l_linger) {
+		GUSIOTSocket::close();
+	} else {
+		OTSndOrderlyDisconnect(fEndpoint);	
 	
-	if (fLinger.l_onoff) 
-		lingerer.Sleep(fLinger.l_linger*1000+1);
-		
-	AddContext();
-	MopupEvents();
-	while (OTGetEndpointState(fEndpoint) > T_IDLE)
-		if (fLinger.l_onoff && !lingerer.Primed()) { // Linger timer ran out
-			break;
-		} else if (GUSIContext::Yield(kGUSIBlock)) {
-			break;
+		if (fLinger.l_onoff) {
+			if (fBlocking) {
+				<<Linger on [[GUSIOTStreamSocket]]>>
+				
+				return;
+			} else {
+				fDeadline = LMGetTicks()+fLinger.l_linger*60;
+			}
 		} else {
-			<<Read and discard data sent to [[GUSIOTStreamSocket]]>>
-			MopupEvents();
+			fDeadline	=	LMGetTicks()+3600;
 		}
-	RemoveContext();
-	
-	GUSIOTSocket::close();
+		if (!Close(LMGetTicks()))
+			GUSIProcess::Instance()->QueueForClose(this);
+	}		
 }
-
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
 GUSIOTStreamSocket::~GUSIOTStreamSocket()
 {
 	delete fPeerName;
@@ -876,7 +915,38 @@ succeeds.
 <<Read and discard data sent to [[GUSIOTStreamSocket]]>>=
 char 	discard[256];
 OTFlags	otflags;
-(void)OTRcv(fEndpoint, discard, 256, &otflags);
+while (OTRcv(fEndpoint, discard, 256, &otflags) >= 0)
+	;
+MopupEvents();
+<<Linger on [[GUSIOTStreamSocket]]>>=
+GUSITimer	lingerer;
+
+lingerer.Sleep(fLinger.l_linger*1000+1);
+
+AddContext();
+MopupEvents();
+while (OTGetEndpointState(fEndpoint) > T_IDLE)
+	if (fLinger.l_onoff && !lingerer.Primed()) { // Linger timer ran out
+		break;
+	} else {
+		<<Read and discard data sent to [[GUSIOTStreamSocket]]>>
+		if (GUSIContext::Yield(kGUSIBlock)) 
+			break;
+	} 
+RemoveContext();
+GUSIOTSocket::close();
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+bool GUSIOTStreamSocket::Close(UInt32 now)
+{
+	<<Read and discard data sent to [[GUSIOTStreamSocket]]>>
+	if (now < fDeadline && OTGetEndpointState(fEndpoint) > T_IDLE) {
+		return false;
+	} else {
+		GUSIOTSocket::close();
+		
+		return true;
+	}
+}
 @
 
 Stream sockets include a mopup action for connect and disconnect.
@@ -1129,7 +1199,8 @@ Data transfer is simple as well. Here is the version for stream protocols.
 <<Overridden member functions for [[GUSIOTStreamSocket]]>>=
 virtual ssize_t recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
-ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIOTStreamSocket::recvfrom(
+	const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	MopupEvents();
 	OTFlags	 otflags;
@@ -1174,7 +1245,8 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 <<Overridden member functions for [[GUSIOTStreamSocket]]>>=
 virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen);
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
-ssize_t GUSIOTStreamSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
+ssize_t GUSIOTStreamSocket::sendto(
+	const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
 {
 	MopupEvents();
 	if (GUSISetPosixError(GetAsyncError()))
@@ -1251,7 +1323,7 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 @
 
 
-[[shutdown()]] for stream sockets has to send an orderly disconnect.
+[[shutdown]] for stream sockets has to send an orderly disconnect.
 <<Overridden member functions for [[GUSIOTStreamSocket]]>>=
 virtual int shutdown(int how);
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
@@ -1354,7 +1426,8 @@ Datagram protocols use slightly different calls for data transfers.
 <<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
 virtual ssize_t recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIOTDatagramSocket]]>>=
-ssize_t GUSIOTDatagramSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIOTDatagramSocket::recvfrom(
+	const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	AddContextInScope	scope(this);
 	
@@ -1430,7 +1503,8 @@ if (otflags & T_MORE) {
 <<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
 virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen);
 <<Member functions for class [[GUSIOTDatagramSocket]]>>=
-ssize_t GUSIOTDatagramSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
+ssize_t GUSIOTDatagramSocket::sendto(
+	const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
 {
 	MopupEvents();
 	if (GUSISetPosixError(GetAsyncError()))
