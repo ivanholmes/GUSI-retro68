@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.27  2002/01/07 05:56:20  neeri
+% Compatibility fixes for CodeWarrior Pro 7
+%
 % Revision 1.26  2001/07/23 06:31:37  neeri
 % Use PBXGetVolInfoSync to get correct block size for stat() (MacPerl Bug #424874)
 %
@@ -445,17 +448,19 @@ if (file->vRefNum != newfile->vRefNum)
 
 If one of the two files is locked, or if the two names are distinct only by case,
 we call ourselves recursively, wrapped in the special case code. These conditions
-are rare, so some inefficiency is not all that tragic.
+are rare, so some inefficiency is not all that tragic. What was tragic, however, was
+that we used to do the recusrive call without resetting the [[CatInfo]].
 <<Handle special renaming cases by recursing>>=
 if (samename && samedir)
 	return 0;
 if (file.CatInfo()->Locked()) {
 	GUSIFSRstFLock(&file);
+	file.ResetCatInfo();
 	int res = rename(file, newname);
 	GUSIFSSetFLock(res ? &file : &newfile);
 	return res;
 }
-if (newexists && file.CatInfo()->Locked()) {
+if (newexists && newfile.CatInfo()->Locked()) {
 	GUSIFSRstFLock(&newfile);
 	int res = rename(file, newname);
 	if (res)

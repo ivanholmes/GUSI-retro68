@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.20  2002/02/04 07:37:59  neeri
+% Empty path is ENOENT (MacPerl Bug #512351)
+%
 % Revision 1.19  2001/04/16 01:50:02  neeri
 % Fix GUSIFSpGetCatInfo (MacPerl bug #232702); Fix parsing of absolute paths with embedded aliases.
 %
@@ -337,12 +340,14 @@ Each [[GUSIFileSpec]] has an implicit [[GUSICatInfo]] record associated with it.
 returns a pointer to the record. [[DirInfo]] replaces the [[GUSIFileSpec]] by 
 the specification of its parent directory and returns a pointer to information 
 about the parent. Both calls return a [[nil]] pointer if the object does not exist.
-If all you are interested in is whether the object exists, call [[Exists]]. 
+If all you are interested in is whether the object exists, call [[Exists]]. If
+external circumstances invalidate the information, call [[ResetCatInfo]].
 <<Getting the [[GUSICatInfo]] for a [[GUSIFileSpec]]>>=
 const GUSICatInfo * CatInfo(short index);
 const GUSICatInfo * DirInfo();
 const GUSICatInfo * CatInfo() const;
 bool				Exists() const;
+void				ResetCatInfo() const;
 @
 
 In many POSIXish contexts, it's necessary to specify path names with C string. 
@@ -579,7 +584,7 @@ that it is valid.
 <<Privatissima of [[GUSIFileSpec]]>>=
 FSSpec							fSpec;
 GUSIIOPBWrapper<GUSICatInfo>	fInfo;
-bool							fValidInfo;
+mutable bool					fValidInfo;
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSIFileSpec::GUSIFileSpec(const GUSIFileSpec & spec)
 	: fValidInfo(false), fSpec(spec.fSpec), fError(spec.fError)
@@ -1052,6 +1057,11 @@ inline const GUSICatInfo * GUSIFileSpec::DirInfo()
 inline bool GUSIFileSpec::Exists() const
 {
 	return CatInfo() != nil;
+}
+
+inline void GUSIFileSpec::ResetCatInfo() const
+{
+	GUSI_MUTABLE(GUSIFileSpec, fValidInfo) = false;
 }
 @
 
