@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.9  1999/07/07 04:17:41  neeri
+% Final tweaks for 2.0b3
+%
 % Revision 1.8  1999/06/08 04:31:29  neeri
 % Getting ready for 2.0b2
 %
@@ -218,7 +221,7 @@ bool GUSIMPWDevice::Want(GUSIFileToken & file)
 {
 	switch (file.WhichRequest()) {
 	case GUSIFileToken::kWillOpen:
-		return !file.IsFile() && (file.StrStdStream(file.Path()) > -1);
+		return file.IsDevice() && (file.StrStdStream(file.Path()) > -1);
 	default:
 		return false;
 	}
@@ -293,6 +296,8 @@ GUSISocket * GUSIMPWDevice::open(GUSIFileToken & file, int flags)
 
 [[stdopen]] handles the GUSI side of the opening.
 <<Member functions for class [[GUSIMPWDevice]]>>=
+extern int StandAlone;
+
 GUSISocket * GUSIMPWDevice::stdopen(int fd, int flags)
 {
 	if (!ConnectToMPWLibrary())
@@ -308,11 +313,14 @@ GUSISocket * GUSIMPWDevice::stdopen(int fd, int flags)
 
 Our support of MacOS files is far superiour to our MPW console support, so
 whenever we find that in fact we're talking to a real file, we switch to
-using a [[MacFileSocket]] instead.
+using a [[MacFileSocket]] instead. This whole parocedure does not apply to
+SIOW applications: The initial sockets 0, 1, and 2 get closed right away and
+calling anything else on them would be counterproductive.
 <<Open and return a [[MacFileSocket]] if possible>>=
 short	fRef;
 	
-if (MPW_ioctl(fd, FIOINTERACTIVE, nil) == -1
+if (!StandAlone 
+ && MPW_ioctl(fd, FIOINTERACTIVE, nil) == -1
  && MPW_ioctl(fd, FIOREFNUM, (long *) &fRef) != -1
 ) {
 	MPW_close(fd);
@@ -336,17 +344,21 @@ void GUSIMPWSpin(bool wait)
 @
 
 As opposed to an application, an MPW tool connects to the three standard
-descriptors on startup.
+descriptors on startup. 
 <<MPW implementation of [[GUSISetupConsoleDescriptors]]>>=
 void GUSISetupConsoleDescriptors()
 {
-	GUSIDescriptorTable * table = GUSIDescriptorTable::Instance();
 	GUSIMPWDevice *       mpw  	= GUSIMPWDevice::Instance();
+	GUSIDescriptorTable * table = GUSIDescriptorTable::Instance();
 	
-	table->InstallSocket(mpw->stdopen(0, O_RDONLY));
-	table->InstallSocket(mpw->stdopen(1, O_WRONLY));
-	table->InstallSocket(mpw->stdopen(2, O_WRONLY));
+	GUSIDeviceRegistry::Instance()->AddDevice(mpw);
 	
+	if (!(*table)[0]) {
+		table->InstallSocket(mpw->stdopen(0, O_RDONLY));
+		table->InstallSocket(mpw->stdopen(1, O_WRONLY));
+		table->InstallSocket(mpw->stdopen(2, O_WRONLY));
+	}
+
 	GUSISetHook(GUSI_EventHook+mouseDown,	(GUSIHook)-1);
 	GUSISetHook(GUSI_SpinHook, 				(GUSIHook)GUSIMPWSpin);
 }

@@ -46,6 +46,7 @@ include/GUSIPipe.h
 include/GUSIPPC.h
 include/GUSISignal.h
 include/GUSISIOUX.h
+include/GUSISIOW.h
 include/GUSISocket.h
 include/GUSISocketMixins.h
 include/GUSISpecific.h
@@ -140,6 +141,7 @@ src/GUSIPipe.nw
 src/GUSISfio.nw
 src/GUSISignal.nw
 src/GUSISIOUX.nw
+src/GUSISIOW.nw
 src/GUSISocket.nw
 src/GUSISocketMixins.nw
 src/GUSISpecific.nw
@@ -179,14 +181,15 @@ src/tangled/GUSIPipe.cp
 src/tangled/GUSISfio.cp
 src/tangled/GUSISignal.cp
 src/tangled/GUSISIOUX.cp
+src/tangled/GUSISIOW.cp
 src/tangled/GUSISocket.cp
 src/tangled/GUSISocketMixins.cp
 src/tangled/GUSISpecific.cp
 src/tangled/GUSITimer.cp
 test/Makefile.mk
 test/Makefile.nw
-test/GUSIConfig_MTINET.c
-test/GUSIConfig_OTINET.c
+test/GUSIConfig_MTINET.cp
+test/GUSIConfig_OTINET.cp
 test/TestDaytime.nw
 test/TestDuplicate.nw
 test/TestFileSpecs.nw
