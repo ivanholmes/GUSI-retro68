@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.11  2000/03/15 07:22:06  neeri
+% Enforce alignment choices
+%
 % Revision 1.10  2000/03/06 06:30:30  neeri
 % Check for nonexistent device
 %
@@ -153,7 +156,7 @@ private:
 \section{Definition of [[GUSIDevice]]}
 
 [[GUSIDevice]] consists of a few maintenance functions and the 
-device operations. The request dispatcher first calls [[Want()]] for
+device operations. The request dispatcher first calls [[Want]] for
 each candidate device and as soon as it's successful, calls the specific
 operation. Devices are kept in a linked list by the [[GUSIDeviceRegistry]].
 <<Definition of class [[GUSIDevice]]>>=
@@ -192,12 +195,12 @@ private:
 @ %def GUSIDeviceRegistry
 
 The only instance of [[GUSIDeviceRegistry]] is, as usual, obtained by calling
-[[Instance()]]. 
+[[Instance]]. 
 <<Creation of [[GUSIDeviceRegistry]]>>=
 static  GUSIDeviceRegistry *	Instance();
 @ %def GUSIDeviceRegistry::Instance
 
-[[AddDevice()]] and [[RemoveDevice()]] add and remove a [[GUSIDevice]]. 
+[[AddDevice]] and [[RemoveDevice]] add and remove a [[GUSIDevice]]. 
 <<Registration interface of [[GUSIDeviceRegistry]]>>=
 void AddDevice(GUSIDevice * device);
 void RemoveDevice(GUSIDevice * device);
@@ -554,7 +557,7 @@ GUSIDeviceRegistry::GUSIDeviceRegistry()
 }
 @
 
-[[AddDevice()]] and [[RemoveDevice()]] add and remove a [[GUSIDevice]].
+[[AddDevice]] and [[RemoveDevice]] add and remove a [[GUSIDevice]].
 <<Member functions for class [[GUSIDeviceRegistry]]>>=
 void GUSIDeviceRegistry::AddDevice(GUSIDevice * device)
 {

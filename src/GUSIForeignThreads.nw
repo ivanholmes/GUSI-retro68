@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIForeignThreads.nw,v $
+% Revision 1.2  2000/03/06 08:28:32  neeri
+% Releasing 2.0.5
+%
 % Revision 1.1  1999/09/09 07:18:06  neeri
 % Added support for foreign threads
 %
@@ -30,10 +33,10 @@ a precompiled header that includes \texttt{GUSIForeignThreads.h}.
 #ifndef _GUSIForeignThreads_
 #define _GUSIForeignThreads_
 
-#define NewThread(threadStyle, threadEntry, threadParam, stackSize, options, threadResult, threadMade)	\
-	GUSINewThread((threadStyle), (threadEntry), (threadParam), (stackSize), (options), (threadResult), (threadMade))
-#define SetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut) \
-	GUSISetThreadSwitcher((thread), (threadSwitcher), (switchProcParam), (inOrOut))
+#define NewThread(style, entry, param, stack, options, result, made)	\
+	GUSINewThread((style), (entry), (param), (stack), (options), (result), (made))
+#define SetThreadSwitcher(thread, switcher, param, inOrOut) \
+	GUSISetThreadSwitcher((thread), (switcher), (param), (inOrOut))
 #define SetThreadTerminator(thread, threadTerminator, terminationProcParam) \
 	GUSISetThreadTerminator((thread), (threadTerminator), (terminationProcParam))
 #endif /* _GUSIForeignThreads_ */
@@ -92,7 +95,8 @@ static void DoConnectToThreadLibrary()
 	Str255				error;
 
 	if (sGUSIThreadFailure = GetSharedLibrary(
-		StringPtr("\pThreadsLib"), GetCurrentArchitecture(), kLoadCFrag, &ThreadsLib, &whoCares, error)
+		StringPtr("\pThreadsLib"), GetCurrentArchitecture(), kLoadCFrag, 
+		&ThreadsLib, &whoCares, error)
 	)
 		return;
 
@@ -120,9 +124,16 @@ static bool ConnectToThreadLibrary()
 
 Now we only have to declare the list once, and can reuse it numerous times.
 <<Declarations for Threads functions>>=
-DECL_thread(GUSIStdNewThread, "\pNewThread", OSErr, (ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade))
-DECL_thread(GUSIStdSetThreadSwitcher, "\pSetThreadSwitcher", OSErr, (ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut))
-DECL_thread(GUSIStdSetThreadTerminator, "\pSetThreadTerminator", OSErr, (ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam))
+DECL_thread(GUSIStdNewThread, "\pNewThread", OSErr, 
+	(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, 
+	 void *threadParam, Size stackSize, ThreadOptions options, 
+	 void **threadResult, ThreadID *threadMade))
+DECL_thread(GUSIStdSetThreadSwitcher, "\pSetThreadSwitcher", OSErr, 
+	(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, 
+	 void *switchProcParam, Boolean inOrOut))
+DECL_thread(GUSIStdSetThreadTerminator, "\pSetThreadTerminator", OSErr, 
+	(ThreadID thread, ThreadTerminationProcPtr threadTerminator, 
+	 void *terminationProcParam))
 @
 
 
@@ -130,19 +141,23 @@ DECL_thread(GUSIStdSetThreadTerminator, "\pSetThreadTerminator", OSErr, (ThreadI
 
 People naively using thread manager calls will find themselves redirected to GUSI routines instead. 
 <<Override implementations of thread manager functions>>=
-pascal OSErr NewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade)
+pascal OSErr NewThread(
+	ThreadStyle style, ThreadEntryProcPtr entry, void *param, 
+	Size stack, ThreadOptions options, void **result, ThreadID *made)
 {
-	return GUSINewThread(threadStyle, threadEntry, threadParam, stackSize, options, threadResult, threadMade);
+	return GUSINewThread(style, entry, param, stack, options, result, made);
 }
 
-pascal OSErr SetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut)
+pascal OSErr SetThreadSwitcher(
+	ThreadID thread, ThreadSwitchProcPtr switcher, void *param, Boolean inOrOut)
 {
-	return GUSISetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut);
+	return GUSISetThreadSwitcher(thread, switcher, param, inOrOut);
 }
 
-pascal OSErr SetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam)
+pascal OSErr SetThreadTerminator(
+	ThreadID thread, ThreadTerminationProcPtr terminator, void *terminatorParam)
 {
-	return GUSISetThreadTerminator(thread, threadTerminator, terminationProcParam);
+	return GUSISetThreadTerminator(thread, terminator, terminatorParam);
 }
 @
 
@@ -152,34 +167,42 @@ pascal OSErr SetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threa
 <<Declaration of class [[GUSIThreadManagerForeignProxy]]>>=
 class GUSIThreadManagerForeignProxy : public GUSIThreadManagerProxy {
 public:
-	virtual OSErr NewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade);
-	virtual OSErr SetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut);
-	virtual OSErr SetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam);
+	virtual OSErr NewThread(
+		ThreadStyle style, ThreadEntryProcPtr entry, void *param, 
+		Size stack, ThreadOptions options, void **result, ThreadID *made);
+	virtual OSErr SetThreadSwitcher(ThreadID thread,
+		ThreadSwitchProcPtr switcher, void *switchProcParam, Boolean inOrOut);
+	virtual OSErr SetThreadTerminator(ThreadID thread, 	
+		ThreadTerminationProcPtr terminator, void *terminatorParam);
 };
 @ %def GUSIThreadManagerForeignProxy
 
 Note that the calls below resolve to a statically linked procedure on non-CFM, but call through an indirect procedure pointer on
 CFM.
 <<Member functions for class [[GUSIThreadManagerForeignProxy]]>>=
-OSErr GUSIThreadManagerForeignProxy::NewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade)
+OSErr GUSIThreadManagerForeignProxy::NewThread(
+	ThreadStyle style, ThreadEntryProcPtr entry, void *param, 
+	Size stack, ThreadOptions options, void **result, ThreadID *made)
 {
 	if (!ConnectToThreadLibrary())
 		return sGUSIThreadFailure;
-	return GUSIStdNewThread(threadStyle, threadEntry, threadParam, stackSize, options, threadResult, threadMade);
+	return GUSIStdNewThread(style, entry, param, stack, options, result, made);
 }
 
-OSErr GUSIThreadManagerForeignProxy::SetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut)
+OSErr GUSIThreadManagerForeignProxy::SetThreadSwitcher(
+	ThreadID thread, ThreadSwitchProcPtr switcher, void *param, Boolean inOrOut)
 {
 	if (!ConnectToThreadLibrary())
 		return sGUSIThreadFailure;
-	return GUSIStdSetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut);
+	return GUSIStdSetThreadSwitcher(thread, switcher, param, inOrOut);
 }
 
-OSErr GUSIThreadManagerForeignProxy::SetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam)
+OSErr GUSIThreadManagerForeignProxy::SetThreadTerminator(
+	ThreadID thread, ThreadTerminationProcPtr terminator, void *terminatorParam)
 {
 	if (!ConnectToThreadLibrary())
 		return sGUSIThreadFailure;
-	return GUSIStdSetThreadTerminator(thread, threadTerminator, terminationProcParam);
+	return GUSIStdSetThreadTerminator(thread, terminator, terminatorParam);
 }
 @
 

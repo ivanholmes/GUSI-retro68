@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.11  1999/08/26 05:45:03  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.10  1999/07/19 06:17:08  neeri
 % Add SIOW support
 %
@@ -214,7 +217,7 @@ GUSIMPWDevice * GUSIMPWDevice::Instance()
 }
 @
 
-[[GUSIMPWDevice]] is prepared to handle an [[open()]] on a limited set of names.
+[[GUSIMPWDevice]] is prepared to handle an [[open]] on a limited set of names.
 <<Overridden member functions for class [[GUSIMPWDevice]]>>=
 virtual bool Want(GUSIFileToken & file);
 <<Member functions for class [[GUSIMPWDevice]]>>=

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFactory.nw,v $
+% Revision 1.9  2000/03/15 07:22:07  neeri
+% Enforce alignment choices
+%
 % Revision 1.8  1999/11/15 07:27:18  neeri
 % Getting ready for GUSI 2.0.1
 %
@@ -113,14 +116,14 @@ private:
 @ %def GUSISocketDomainRegistry
 
 The only instance of [[GUSISocketDomainRegistry]] is, as usual, obtained by calling
-[[Instance()]]. Calling [[socket()]] on this instance will then create a socket.
+[[Instance]]. Calling [[socket]] on this instance will then create a socket.
 <<Socket creation interface of [[GUSISocketDomainRegistry]]>>=
 virtual GUSISocket * socket(int domain, int type, int protocol);
 virtual int  socketpair(int domain, int type, int protocol, GUSISocket * s[2]);
 static  GUSISocketDomainRegistry *	Instance();
 @ %def GUSISocketDomainRegistry::Instance
 
-[[AddFactory()]] and [[RemoveFactory()]] add and remove a [[GUSISocketFactory]] 
+[[AddFactory]] and [[RemoveFactory]] add and remove a [[GUSISocketFactory]] 
 for a given domain number. Both return the previous registrant.
 <<Registration interface of [[GUSISocketDomainRegistry]]>>=
 GUSISocketFactory * AddFactory(int domain, GUSISocketFactory * factory);
@@ -144,14 +147,14 @@ private:
 [[GUSISocketTypeRegistry]] is not a singleton, but each instance is somewhat
 singletonish in that it does some delayed initialization only when it's used
 and at that point registers itself with the [[GUSISocketDomainRegistry]].
-Calling [[socket()]] on these instances will then create a socket.
+Calling [[socket]] on these instances will then create a socket.
 <<Socket creation interface of [[GUSISocketTypeRegistry]]>>=
 GUSISocketTypeRegistry(int domain, int maxfactory);
 virtual GUSISocket * socket(int domain, int type, int protocol);
 virtual int socketpair(int domain, int type, int protocol, GUSISocket * s[2]);
 @ %def GUSISocketTypeRegistry::socket
 
-[[AddFactory()]] and [[RemoveFactory()]] add and remove a [[GUSISocketFactory]] 
+[[AddFactory]] and [[RemoveFactory]] add and remove a [[GUSISocketFactory]] 
 for a given type and protocol (both of which can be specified as 0 to match any
 value). Both return the previous registrant.
 <<Registration interface of [[GUSISocketTypeRegistry]]>>=
@@ -208,7 +211,7 @@ GUSISocketDomainRegistry::GUSISocketDomainRegistry()
 }
 @
 
-The [[socket()]]Êcall is swiftly delegated to the registered domain.
+The [[socket]]Êcall is swiftly delegated to the registered domain.
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
 GUSISocket * GUSISocketDomainRegistry::socket(int domain, int type, int protocol)
 {
@@ -228,7 +231,7 @@ int GUSISocketDomainRegistry::socketpair(int domain, int type, int protocol, GUS
 }
 @
 
-[[AddFactory()]] and [[RemoveFactory()]] add and remove a [[GUSISocketFactory]] 
+[[AddFactory]] and [[RemoveFactory]] add and remove a [[GUSISocketFactory]] 
 for a given domain number. Both return the previous registrant. Out of range
 errors are considered internal errors rather than merely client errors.
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
@@ -242,7 +245,7 @@ GUSISocketFactory * GUSISocketDomainRegistry::AddFactory(int domain, GUSISocketF
 	return old;
 }
 @
-[[RemoveFactory()]] can actually be implemented in terms of [[AddFactory()]] but
+[[RemoveFactory]] can actually be implemented in terms of [[AddFactory]] but
 that might confuse readers.
 <<Inline member functions for class [[GUSISocketDomainRegistry]]>>=
 inline GUSISocketFactory * GUSISocketDomainRegistry::RemoveFactory(int domain)
@@ -273,8 +276,8 @@ inline GUSISocketTypeRegistry::GUSISocketTypeRegistry(int domain, int maxfactory
 }
 @
 
-[[Initialize()]] initializes the table and registers the object with the 
-[[GUSISocketDomainRegistry()]] the first time it's called.
+[[Initialize]] initializes the table and registers the object with the 
+[[GUSISocketDomainRegistry]] the first time it's called.
 <<Privatissima of [[GUSISocketTypeRegistry]]>>=
 void			Initialize();
 @ %def GUSISocketTypeRegistry::Initialize
@@ -289,7 +292,7 @@ void GUSISocketTypeRegistry::Initialize()
 @
 
 Unlike for a [[GUSISocketDomainRegistry]], match identification for a 
-[[GUSISocketTypeRegistry]] takes a linear search. [[Find()]] stops 
+[[GUSISocketTypeRegistry]] takes a linear search. [[Find]] stops 
 when it has found either a match or an empty slot. 
 <<Privatissima of [[GUSISocketTypeRegistry]]>>=
 bool Find(int type, int protocol, bool exact, Entry *&found);
@@ -343,7 +346,7 @@ int GUSISocketTypeRegistry::socketpair(int domain, int type, int protocol, GUSIS
 }
 @
 
-[[AddFactory()]] and [[RemoveFactory()]] add and remove a [[GUSISocketFactory]] 
+[[AddFactory]] and [[RemoveFactory]] add and remove a [[GUSISocketFactory]] 
 Both return the previous registrant. Table overflow errors are considered 
 internal errors rather than merely client errors.
 <<Member functions for class [[GUSISocketTypeRegistry]]>>=
@@ -362,7 +365,7 @@ GUSISocketFactory * GUSISocketTypeRegistry::AddFactory(int type, int protocol, G
 }
 @
 
-[[RemoveFactory()]] has to take care of keeping all valid entries together.
+[[RemoveFactory]] has to take care of keeping all valid entries together.
 <<Member functions for class [[GUSISocketTypeRegistry]]>>=
 GUSISocketFactory * GUSISocketTypeRegistry::RemoveFactory(int type, int protocol)
 {

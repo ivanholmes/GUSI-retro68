@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPWStdio.nw,v $
+% Revision 1.2  1999/08/26 05:45:03  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.1  1999/06/30 07:42:06  neeri
 % Getting ready to release 2.0b3
 %
@@ -40,9 +43,9 @@ SC and MrC.
 
 We have to reimplement a substantial portion of the MPW stdio library 
 because of shared library problems and incompatible macro definitions for
-[[open()]] flags.
+[[open]] flags.
 
-We'll start with a couple of internals. [[findfile()]] searches for a free
+We'll start with a couple of internals. [[findfile]] searches for a free
 [[FILE]] structure.
 <<Implementation of MPW ANSI library specific public GUSI functions>>=
 static FILE * findfile()
@@ -57,7 +60,7 @@ static FILE * findfile()
 }
 @
 
-[[fdreopen()]] initializes a [[FILE]] for use, which is actually quite simple.
+[[fdreopen]] initializes a [[FILE]] for use, which is actually quite simple.
 <<Implementation of MPW ANSI library specific public GUSI functions>>=
 static FILE *fdreopen(int fd, short flags, FILE* stream)
 {
@@ -73,7 +76,7 @@ static FILE *fdreopen(int fd, short flags, FILE* stream)
 }
 @
 
-[[mode2flags]] parses the mode string and translates it to [[open()]] and stdio
+[[mode2flags]] parses the mode string and translates it to [[open]] and stdio
 flags.
 <<Implementation of MPW ANSI library specific public GUSI functions>>=
 static int mode2flags(const char * mode, int * openflags, int * stdioflags)

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContextQueue.nw,v $
+% Revision 1.7  2000/03/15 07:22:06  neeri
+% Enforce alignment choices
+%
 % Revision 1.6  1999/08/26 05:45:00  neeri
 % Fixes for literate edition of source code
 %
@@ -280,7 +283,7 @@ inline void GUSIContextQueue::pop_front()
 }
 @
 
-Making [[remove()]] inline as well would probably push things too far, though.
+Making [[remove]] inline as well would probably push things too far, though.
 <<Implementation of context queues>>=
 void GUSIContextQueue::remove(GUSIContext * context)
 {
@@ -315,7 +318,7 @@ void GUSIContextQueue::push_back(GUSIContext * context)
 }
 @
 
-[[Wakeup()]] is the only context specific operation.
+[[Wakeup]] is the only context specific operation.
 <<Implementation of context queues>>=
 void GUSIContextQueue::Wakeup()
 {
@@ -334,7 +337,7 @@ iterator(element * elt) : fCurrent(elt) {}
 iterator()				: fCurrent(0)   {}
 @
 
-The constructors are not public, so only [[begin()]] and [[end()]] call them.
+The constructors are not public, so only [[begin]] and [[end]] call them.
 <<Inline member functions for class [[GUSIContextQueue]]>>=
 inline GUSIContextQueue::iterator GUSIContextQueue::begin()
 {

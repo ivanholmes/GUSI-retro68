@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.10  1999/08/26 05:45:01  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.9  1999/08/02 07:02:43  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -90,14 +93,23 @@ extern char * GUSI_diag_log;
 
 Printing is done by passing an argument list to [[GUSI_log]]. To simplify the job
 for the diagnostic macros, [[GUSI_log]] returns a [[bool]]Êvalue which is
-always [[false]]. [[GUSI_break]]Êstops with a [[DebugStr()]] call. [[GUSI_pos]] 
+always [[false]]. [[GUSI_break]]Êstops with a [[DebugStr]] call. [[GUSI_pos]] 
 establishes the source code position for diagnostic messages.
 instead of logging.
 <<Definition of diagnostic logfile>>=
 bool GUSI_pos(const char * file, int line);
 bool GUSI_log(const char * format, ...);
 bool GUSI_break(const char * format, ...);
-@ %def GUSI_log
+@ %def GUSI_log GUSI_pos GUSI_break
+<<Definition of diagnostics>>=
+#if GUSI_LOG_POS
+#define GUSI_POS	GUSI_pos(__FILE__, __LINE__)
+#define GUSI_LOG	GUSI_POS ||ÊGUSI_log
+#else
+#define GUSI_LOG	GUSI_log
+#endif
+#define GUSI_BREAK	GUSI_break
+@
 
 There are four levels of diagnostic handling:
 \begin{itemize}
@@ -118,6 +130,19 @@ internal development.
 #define GUSI_DIAG_CAUTIOUS	2
 #define GUSI_DIAG_PARANOID	3
 @ %def GUSI_DIAG_RECKLESS GUSI_DIAG_RELAXED GUSI_DIAG_CAUTIOUS GUSI_DIAG_PARANOID
+<<Definition of diagnostics>>=
+#if GUSI_DIAG == GUSI_DIAG_RECKLESS
+<<Diagnostics for [[GUSI_DIAG_RECKLESS]]>>
+#elif GUSI_DIAG == GUSI_DIAG_RELAXED
+<<Diagnostics for [[GUSI_DIAG_RELAXED]]>>
+#elif GUSI_DIAG == GUSI_DIAG_CAUTIOUS
+<<Diagnostics for [[GUSI_DIAG_CAUTIOUS]]>>
+#elif GUSI_DIAG == GUSI_DIAG_PARANOID
+<<Diagnostics for [[GUSI_DIAG_PARANOID]]>>
+#else
+#error "GUSI_DIAG defined to illegal value: " GUSI_DIAG
+#endif
+@
 
 [[GUSI_DIAG]]Êis defined to the diagnostic level. It can be overridden on a 
 module by module basis, or by changing the default setting here. 
@@ -146,24 +171,6 @@ and [[SMESSAGE]]Êvariants do the same checking, but only take a simple
 message instead of an argument list. The [[CASSERT]]Êvariants simply output
 the condition as the message.
 <<Definition of diagnostics>>=
-#if GUSI_LOG_POS
-#define GUSI_POS	GUSI_pos(__FILE__, __LINE__)
-#define GUSI_LOG	GUSI_POS ||ÊGUSI_log
-#else
-#define GUSI_LOG	GUSI_log
-#endif
-#define GUSI_BREAK	GUSI_break
-#if GUSI_DIAG == GUSI_DIAG_RECKLESS
-<<Diagnostics for [[GUSI_DIAG_RECKLESS]]>>
-#elif GUSI_DIAG == GUSI_DIAG_RELAXED
-<<Diagnostics for [[GUSI_DIAG_RELAXED]]>>
-#elif GUSI_DIAG == GUSI_DIAG_CAUTIOUS
-<<Diagnostics for [[GUSI_DIAG_CAUTIOUS]]>>
-#elif GUSI_DIAG == GUSI_DIAG_PARANOID
-<<Diagnostics for [[GUSI_DIAG_PARANOID]]>>
-#else
-#error "GUSI_DIAG defined to illegal value: " GUSI_DIAG
-#endif
 #define GUSI_CASSERT_INTERNAL(COND)	\
 	GUSI_SASSERT_INTERNAL(COND, "(" #COND ") -- assertion failed.\n" )
 #define GUSI_CASSERT_CLIENT(COND)	\
@@ -268,7 +275,7 @@ bool GUSI_log(const char * format, ...)
 }
 @
 
-[[GUSI_break]] does a [[DebugStr()]].
+[[GUSI_break]] does a [[DebugStr]].
 <<Implementation of diagnostics>>=
 bool GUSI_break(const char * format, ...)
 {

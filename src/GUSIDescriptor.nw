@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.11  2000/03/15 07:14:26  neeri
+% Prevent double destruction of descriptor table
+%
 % Revision 1.10  2000/03/06 06:26:57  neeri
 % Introduce (and call) CloseAllDescriptors()
 %
@@ -347,7 +350,8 @@ inline GUSIDescriptorTable::iterator GUSIDescriptorTable::iterator::operator++(i
 	return GUSIDescriptorTable::iterator(fTable, oldFD);
 }
 
-inline bool GUSIDescriptorTable::iterator::operator==(const GUSIDescriptorTable::iterator & other) const
+inline bool GUSIDescriptorTable::iterator::operator==(
+				const GUSIDescriptorTable::iterator & other) const
 {
 	return fFd == other.fFd;
 }

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFSWrappers.nw,v $
+% Revision 1.5  2000/01/17 01:41:52  neeri
+% Handle special cases in FSMoveRename
+%
 % Revision 1.4  1999/08/26 05:45:01  neeri
 % Fixes for literate edition of source code
 %
@@ -447,7 +450,7 @@ OSErr GUSIFSMoveRename(const FSSpec * spec, const FSSpec * dest)
 	OSErr							err;
 	GUSIIOPBWrapper<HParamBlockRec> pb; 
 	
-	<<Try [[GUSIFSCatMove]] or {{GUSIFSRename]] if appropriate>>
+	<<Try [[GUSIFSCatMove]] or [[GUSIFSRename]] if appropriate>>
 	<<Try [[PBMoveRename]] if available>>
 	<<Move and rename, moving the corner file out of the way if necessary>>
 	
@@ -457,7 +460,7 @@ OSErr GUSIFSMoveRename(const FSSpec * spec, const FSSpec * dest)
 
 Sometimes we get away with a simple call where a complex call would do
 the wrong thing. 
-<<Try [[GUSIFSCatMove]] or {{GUSIFSRename]] if appropriate>>=
+<<Try [[GUSIFSCatMove]] or [[GUSIFSRename]] if appropriate>>=
 if (spec->vRefNum != dest->vRefNum)
 	return GUSISetPosixError(EXDEV);
 if (spec->parID == dest->parID)

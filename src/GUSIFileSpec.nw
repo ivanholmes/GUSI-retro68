@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.10  2000/03/15 07:16:08  neeri
+% Fix path construction, temp name bugs
+%
 % Revision 1.9  2000/03/06 06:34:11  neeri
 % Added C FSSpec convenience calls
 %
@@ -166,19 +169,19 @@ public:
 	bool 		HasWrPerm() const;
 	bool 		Locked() const;
 	
-	CInfoPBRec &					Info()				{	return fInfo; 									}
-	operator CInfoPBRec &()								{	return fInfo; 									}
-	struct HFileInfo &			FileInfo()			{	return fInfo.hFileInfo;						}
-	struct DirInfo &				DirInfo()			{	return fInfo.dirInfo;						}
-	struct FInfo &					FInfo()				{	return fInfo.hFileInfo.ioFlFndrInfo;	}
-	struct FXInfo &				FXInfo()				{	return fInfo.hFileInfo.ioFlXFndrInfo;	}
+	CInfoPBRec &				Info()			{	return fInfo; 							}
+	operator CInfoPBRec &()						{	return fInfo; 							}
+	struct HFileInfo &			FileInfo()		{	return fInfo.hFileInfo;					}
+	struct DirInfo &			DirInfo()		{	return fInfo.dirInfo;					}
+	struct FInfo &				FInfo()			{	return fInfo.hFileInfo.ioFlFndrInfo;	}
+	struct FXInfo &				FXInfo()		{	return fInfo.hFileInfo.ioFlXFndrInfo;	}
 	
-	const CInfoPBRec &			Info() const		{	return fInfo; 									}
-	operator const CInfoPBRec &()	const				{	return fInfo; 									}
-	const struct HFileInfo &	FileInfo() const	{	return fInfo.hFileInfo;						}
-	const struct DirInfo &		DirInfo() const	{	return fInfo.dirInfo;						}
-	const struct FInfo &			FInfo() const		{	return fInfo.hFileInfo.ioFlFndrInfo;	}
-	const struct FXInfo &		FXInfo()	const		{	return fInfo.hFileInfo.ioFlXFndrInfo;	}
+	const CInfoPBRec &			Info() const	{	return fInfo; 							}
+	operator const CInfoPBRec &()	const		{	return fInfo; 							}
+	const struct HFileInfo &	FileInfo() const{	return fInfo.hFileInfo;					}
+	const struct DirInfo &		DirInfo() const	{	return fInfo.dirInfo;					}
+	const struct FInfo &		FInfo() const	{	return fInfo.hFileInfo.ioFlFndrInfo;	}
+	const struct FXInfo &		FXInfo() const	{	return fInfo.hFileInfo.ioFlXFndrInfo;	}
 };
 @ %def GUSICatInfo
 
@@ -240,7 +243,7 @@ explicit GUSIFileSpec(short fRefNum);
 @
 
 Finally, there is a constructor for constructing a [[GUSIFileSpec]] for one of
-the folders obtainable with [[FindFolder()]].
+the folders obtainable with [[FindFolder]].
 <<Constructors for [[GUSIFileSpec]]>>=
 GUSIFileSpec(OSType object, short vol = kOnSystemDisk);
 @
@@ -266,7 +269,7 @@ OSErr	GetVolume(short index = -1);
 
 Conversions of [[GUSIFileSpec]] to [[FSSpec]] values and references is, of course, 
 simple. Pointers are a bit trickier; we define an custom [[operator&]] and two 
-smart pointer classes. [[operator->()]], however, is simpler.
+smart pointer classes. [[operator->]], however, is simpler.
 <<Converting a [[GUSIFileSpec]] to a [[FSSpec]]>>=
 operator const FSSpec &() const;
 
@@ -294,11 +297,11 @@ const FSSpec * operator->() const;
 @
 
 Each [[GUSIFileSpec]] has an implicit [[GUSICatInfo]] record associated with it.
-[[CatInfo()]] calls [[GetCatInfo()]] if the record is not already valid and
-returns a pointer to the record. [[DirInfo()]] replaces the [[GUSIFileSpec]] by 
+[[CatInfo]] calls [[GetCatInfo]] if the record is not already valid and
+returns a pointer to the record. [[DirInfo]] replaces the [[GUSIFileSpec]] by 
 the specification of its parent directory and returns a pointer to information 
 about the parent. Both calls return a [[nil]] pointer if the object does not exist.
-If all you are interested in is whether the object exists, call [[Exists()]]. 
+If all you are interested in is whether the object exists, call [[Exists]]. 
 <<Getting the [[GUSICatInfo]] for a [[GUSIFileSpec]]>>=
 const GUSICatInfo * CatInfo(short index);
 const GUSICatInfo * DirInfo();
@@ -1167,13 +1170,18 @@ char * GUSIFileSpec::AliasPath() const
 	/*
 		Build path from target up to root.  Separate with colons.
 	*/
-	for (short index = 0; !(GUSI_MUTABLE(GUSIFileSpec, fError) = GetAliasInfo(alias, index, component)); ++index)
+	for (short index = 0; 
+		!(GUSI_MUTABLE(GUSIFileSpec, fError) = GetAliasInfo(alias, index, component));
+		++index
+	)
 		if (!*component || PrependPathComponent(path, component, directory)) 
 			break;
 		else
 			directory = true;
 	
-	if (!fError && !(GUSI_MUTABLE(GUSIFileSpec, fError) = GetAliasInfo(alias, asiVolumeName, component)))
+	if (!fError 
+	 && !(GUSI_MUTABLE(GUSIFileSpec, fError) = GetAliasInfo(alias, asiVolumeName, component))
+	)
 		PrependPathComponent(path, component, true);
 
 	DisposeHandle((Handle) alias);
@@ -1417,10 +1425,10 @@ if (!id) {
 }
 @
 
-\section{Implementation of C APIs to {{GUSIFileSpec]]}
+\section{Implementation of C APIs to [[GUSIFileSpec]]}
 
 The C API is fairly easy to implement. We move the common parts of the [[FSSpec]] constructors
-into an auxiliary procedure
+into an auxiliary procedure.
 <<C API functions for [[GUSIFileSpec]]>>=
 static OSErr GUSIFileSpec2FSp(const GUSIFileSpec & spec, FSSpec * desc)
 {
