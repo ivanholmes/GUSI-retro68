@@ -96,8 +96,6 @@ lib/GUSI_Sfio.PPC.Lib
 lib/GUSI_Stdio.SC.Lib			GUSI support for MPW Stdio library
 lib/GUSI_SIOUX.68K.Lib			GUSI support for SIOUX console library
 lib/GUSI_SIOUX.PPC.Lib
-lib/GUSI.r
-lib/GUSI.rsrc
 project/GUSI2.µ
 scripts/EzDepend				Tool to create makefile dependences
 scripts/update-source			Conditional file duplication & locking

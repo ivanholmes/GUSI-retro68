@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.15 1999/05/30 03:09:33 neeri Exp $
+% $Id: Makefile.nw,v 1.16 1999/06/08 04:31:31 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.16  1999/06/08 04:31:31  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.15  1999/05/30 03:09:33  neeri
 % Added support for MPW compilers
 %
@@ -224,6 +227,10 @@ obj :
 
 tangled :
 	NewFolder	tangled
+
+"::include:mpw:" : 
+	NewFolder "::include:mpw:"
+	Duplicate -y "{{CIncludes}}"errno.h ::include:mpw:errno.h
 @
 
 <<Library build rules for GUSI>>=
@@ -290,7 +297,7 @@ ObjectsPPC	:	obj "::lib" $(OBJPPC)
 	End
 	echo > ObjectsPPC
 	
-ObjectsSC	:	obj "::lib" $(OBJSC) 	
+ObjectsSC	:	obj "::include:mpw:" "::lib" $(OBJSC) 	
 ObjectsMrC	:	obj "::lib" $(OBJMRC) 	
 @
 
