@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.17  2001/07/23 06:34:30  neeri
+% Fix errno for CW68K, stdout/stderr being redirected to same file (MacPerl Bugs #436537, 436506)
+%
 % Revision 1.16  2001/07/03 05:38:54  neeri
 % Propagate MPW errno, don't O_CREAT twice (MacPerl Bugs #436537, 425901)
 %
@@ -249,12 +252,12 @@ virtual bool Want(GUSIFileToken & file);
 <<Member functions for class [[GUSIMPWDevice]]>>=
 bool GUSIMPWDevice::Want(GUSIFileToken & file)
 {
-	switch (file.WhichRequest()) {
-	case GUSIFileToken::kWillOpen:
-		return !file.IsDevice() || (file.StrStdStream(file.Path()) > -1);
-	default:
-		return false;
-	}
+	if (file.WhichRequest() != GUSIFileToken::kWillOpen)
+		return false; 		// Won't handle anything but open
+	if (file.IsDevice())	// Handle standard devices
+		return file.StrStdStream(file.Path()) > -1; 
+	else					// File or its parent directory must exist
+		return file.Error() ? file.Error() == fnfErr : file.Exists();
 }
 @
 
