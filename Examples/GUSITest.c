@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSITest.c,v $
+Revision 1.3  1999/06/28 05:43:30  neeri
+Handle signals
+
 Revision 1.2  1999/04/10 04:26:22  neeri
 Get rid of nonstandard error codes
 
@@ -33,8 +36,13 @@ Factor out more common code
 #include <stdio.h>
 #include <fcntl.h>
 #include <string.h>
+#include <signal.h>
 #include <errno.h>
 #include <sys/errno.h>
+
+#if __profile__
+#include <Profiler.h>
+#endif
 
 #ifdef __MWERKS__
 #include <SIOUX.h>
@@ -241,6 +249,11 @@ void RunTest(int argc, char ** argv)
 	struct sigaction	act;
 	char 				cmd[80];
 
+#if __profile__
+	ProfilerInit(collectDetailed, bestTimeBase, 100, 20);
+	ProfilerSetStatus(0);
+#endif
+
 	COMMAND('h',   0, Help,  "", 						"Print this list");
 	COMMAND('a', 'l', Alarm, "n", 						"Raise an alarm in n seconds");
 	COMMAND('q',   0, Quit,  "", 						"End the sad existence of this program");
@@ -271,10 +284,21 @@ void RunTest(int argc, char ** argv)
 		inputline	=	1;
 		
 		while (HellHoundOnMyTrail && (Prompt(), fgets(cmd, 80, input)))	{
+#if __profile__
+			ProfilerSetStatus(1);
+#endif
 			Dispatch(cmd);
+#if __profile__
+			ProfilerSetStatus(0);
+#endif
 			++inputline;
 		}
 	} while (HellHoundOnMyTrail && --argc > 0);
+
+#if __profile__
+	ProfilerDump("\pGUSI.prof");
+	ProfilerTerm();
+#endif
 		
 	printf("So long, it's been good to know you.\n");
 }
