@@ -104,8 +104,28 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.0.6		14Mar00
+
+ - Fixed several race conditions causing hangs in OpenTransport code 
+ 	[Alexandre Parenteau].
+ - Console would get initialized twice [Steven Gillispie].
+ - Suffix finding code was broken [Alexandre Parenteau].
+ - open(":x:y", O_RDWR) would create x as a file if it didn't exist [Alexandre Parenteau].
+ - Temporary name creation would crash horribly [Alexandre Parenteau].
+ - rename() was broken [Alexandre Parenteau].
+ - Try to enforce alignment of struct and class fields when GUSI headers are
+ 	included by clients with arbitrary default alignments [Alexandre Parenteau].
+ - Custom thread switchers were not getting correctly reinstalled upon destruction
+   of a thread [Andre Radke].
+ - GUSIFileSpec::Resolve needed to clear fValidInfo [Alexandre Parenteau].
+ - Accidentally had reversed the logic for my "fix" of the double destruction of detached
+   threads [Stephen Coy].
+ - getservbyname would crash if /etc/services did not exist 
+ 	[Christopher Stern, Alexandre Parenteau].
+
 Version 2.0.5		06Mar00
 
+ - Added a visual manual for first time CodeWarrior GUSI users [Rich Cook].
  - Forgot include guard in inttypes.h
  - Device families did not check that the paths passed to them were device paths
  	[Christopher Stern]
@@ -113,13 +133,14 @@ Version 2.0.5		06Mar00
  - Called InitGraf in one location without checking configuration flag 
    [Alexandre Parenteau].
  - Used a flaky plausibility test for automatic InitGraf.
- - Detached threads were ddeleted twice [Stephen Coy].
+ - Detached threads were deleted twice [Stephen Coy].
  - Force order of static destructors by closing descriptors before deleting threads
    [Christopher Stern].
  - Checked for nonexistent devices in file calls [Alexandre Parenteau].
  - readdir() would always return an error at the end of the directory, which is against
  	the specification [Alexandre Parenteau].
  - sleep() from the main thread didn't [Darrell Walisser].
+ - Renamed CodeWarrior projects to .mcp for cross platform compilability [Chris Brown].
  
 Version 2.0.4		16Jan00
 
