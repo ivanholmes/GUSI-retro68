@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.20  2001/03/20 02:35:21  neeri
+% Refined new select() implementation
+%
 % Revision 1.19  2001/03/09 09:25:21  neeri
 % Fixed select logic bugs, listener queue
 %
@@ -1155,6 +1158,7 @@ case 0:
 	
 	sock->getpeername(address, addrlen);
 	sock->fSockName = new (fEndpoint) GUSIOTTBind;
+	sock->fEvent |= T_GODATA; /* Ready to write */
 	if (sock->fSockName && !fSockName->Copy(fStrategy, sock->fSockName))
 		return sock;
 	else
@@ -1351,7 +1355,8 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 			switch (state) {
 			case T_DATAXFER:
 			case T_INREL:
-				res = *canWrite = (fEvent & T_GODATA) != 0;
+				if (*canWrite = (fEvent & T_GODATA) != 0)
+					res = true;
 				break;
 			default:
 				*canWrite = false;
