@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.11  2000/05/23 07:00:00  neeri
+% Improve formatting
+%
 % Revision 1.10  2000/03/15 07:16:08  neeri
 % Fix path construction, temp name bugs
 %
@@ -1121,7 +1124,7 @@ char * GUSIFileSpec::EncodedPath() const
 	if (!CScratch())
 		return nil;
 
-	sprintf(sScratch, "\021%04hX%08X:%#s", vRefNum, parID, name);
+	GUSI_sprintf(sScratch, "\021%04hX%08X:%#s", vRefNum, parID, name);
 	
 	return sScratch;
 }
@@ -1359,7 +1362,7 @@ void GUSITempFileSpec::TempName()
 	for (;;) {
 		char	name[8];
 
-		sprintf(name, "tmp%04d", sID++);		
+		GUSI_sprintf(name, "tmp%04d", sID++);		
 		SetName(name);
 		
 		sID 		%= 10000;
@@ -1414,13 +1417,13 @@ if (!id) {
 } else if (*basename + len > 31) {
 	name[0] = 30;
 	memcpy(name+1, basename+1, 31-len);
-	sprintf(reinterpret_cast<char *>(name+32-len), "%d", id);
+	GUSI_sprintf(reinterpret_cast<char *>(name+32-len), "%d", id);
 } else {
 	name[0] = *basename + len;
 	unsigned char * period = reinterpret_cast<unsigned char *>(memchr(basename+1, '.', *basename));
 	int prelen = period ? (period-basename)-1 : *basename;
 	memcpy(name+1, basename+1, prelen);
-	sprintf(reinterpret_cast<char *>(name+1+prelen), ".%d", id);
+	GUSI_sprintf(reinterpret_cast<char *>(name+1+prelen), ".%d", id);
 	memcpy(name+1+prelen+len, period, *basename-prelen);
 }
 @

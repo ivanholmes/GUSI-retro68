@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.16  2000/05/23 06:51:55  neeri
+% Reorganize errors to improve formatting
+%
 % Revision 1.15  2000/03/15 07:22:05  neeri
 % Enforce alignment choices
 %
@@ -93,6 +96,7 @@ first by all GUSI source files.
 
 #include <errno.h>
 #include <sys/cdefs.h>
+#include <stdarg.h>
 
 #include <ConditionalMacros.h>
 
@@ -100,6 +104,7 @@ first by all GUSI source files.
 <<Definition of hook handling>>
 <<Definition of error handling>>
 <<Definition of event handling>>
+<<Definition of string formatting>>
 
 #endif /* GUSI_SOURCE */
 
@@ -115,6 +120,7 @@ first by all GUSI source files.
 
 #include <errno.h>
 #include <netdb.h>
+#include <stdio.h>
 
 #include <MacTypes.h>
 #include <Events.h>
@@ -130,6 +136,7 @@ first by all GUSI source files.
 <<Implementation of hook handling>>
 <<Implementation of error handling>>
 <<Implementation of event handling>>
+<<Implementation of string formatting>>
 @
 
 \section{Definition of compiler features}
@@ -288,6 +295,15 @@ private:
 using the [[GUSI_EventHook]] mechanism. 
 <<Definition of event handling>>=
 void GUSIHandleNextEvent(long sleepTime);
+@
+
+\section{Definition of string formatting}
+
+We occasionally need sprintf. To keep compatibility with MSL, Stdio, and Sfio, 
+we use an internal version which can be overridden.
+<<Definition of string formatting>>=
+int GUSI_vsprintf(char * s, const char * format, va_list args);
+int GUSI_sprintf(char * s, const char * format, ...);
 @
 
 \section{Implementation of hook handling}
@@ -641,5 +657,25 @@ void GUSIHandleNextEvent(long sleepTime)
 
 	if (gGUSIEventHook[event.what])
 		gGUSIEventHook[event.what](&event);
+}
+@
+
+\section{Implementation of string formatting}
+
+<<Implementation of string formatting>>=
+int GUSI_vsprintf(char * s, const char * format, va_list args)
+{
+	return vsprintf(s, format, args);
+}
+
+int GUSI_sprintf(char * s, const char * format, ...)
+{
+	va_list	ap;
+		
+	va_start(ap, format);
+	int len = GUSI_vsprintf(s, format, ap);
+	va_end(ap);
+	
+	return len;
 }
 @

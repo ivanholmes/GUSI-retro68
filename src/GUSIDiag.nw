@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.11  2000/05/23 06:58:04  neeri
+% Improve formatting
+%
 % Revision 1.10  1999/08/26 05:45:01  neeri
 % Fixes for literate edition of source code
 %
@@ -59,7 +62,6 @@ but external errors will always be checked.
 #define _GUSIDiag_
 
 #include <sys/cdefs.h>
-#include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
 
@@ -77,6 +79,7 @@ __END_DECLS
 <<GUSIDiag.cp>>=
 #include "GUSIInternal.h"
 #include "GUSIDiag.h"
+#include "GUSIBasics.h"
 
 #include <DCon.h>
 #include <LowMem.h>
@@ -266,7 +269,7 @@ bool GUSI_log(const char * format, ...)
 	va_start(ap, format);
 	
 	char f[100];
-	sprintf(f, "%d: %s", LMGetTicks(), format);
+	GUSI_sprintf(f, "%d: %s", LMGetTicks(), format);
 	vdfprintf(GUSI_diag_log, f, ap);
 		
 	va_end(ap);
@@ -285,7 +288,7 @@ bool GUSI_break(const char * format, ...)
 	va_start(ap, format);
 	
 	strcpy(breakmsgbuf+1, "GUSI: ");
-	breakmsgbuf[0] = vsprintf(breakmsgbuf+7, format, ap)+6;
+	breakmsgbuf[0] = GUSI_vsprintf(breakmsgbuf+7, format, ap)+6;
 		
 	va_end(ap);
 	

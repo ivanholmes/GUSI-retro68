@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.7  2000/05/23 07:11:45  neeri
+% Improve formatting, handle failed lookups correctly
+%
 % Revision 1.6  2000/03/06 06:10:01  neeri
 % Reorganize Yield()
 %
@@ -292,7 +295,7 @@ virtual char * inet_ntoa(in_addr inaddr);
 char * GUSIOTNetDB::inet_ntoa(in_addr inaddr)
 {
 	GUSIhostent &	unixHost = *fHost;
-	sprintf(unixHost.fAddrString, "%d.%d.%d.%d", 
+	GUSI_sprintf(unixHost.fAddrString, "%d.%d.%d.%d", 
 		(inaddr.s_addr >> 24) & 0xFF,
 		(inaddr.s_addr >> 16) & 0xFF,
 		(inaddr.s_addr >> 8) & 0xFF,

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTNetDB.nw,v $
+% Revision 1.6  2000/03/06 06:10:02  neeri
+% Reorganize Yield()
+%
 % Revision 1.5  1999/08/26 05:45:04  neeri
 % Fixes for literate edition of source code
 %
@@ -228,7 +231,7 @@ virtual char * inet_ntoa(in_addr inaddr);
 char * GUSIMTNetDB::inet_ntoa(in_addr inaddr)
 {
 	GUSIhostent &	unixHost = *fHost;
-	sprintf(unixHost.fAddrString, "%d.%d.%d.%d", 
+	GUSI_sprintf(unixHost.fAddrString, "%d.%d.%d.%d", 
 		(inaddr.s_addr >> 24) & 0xFF,
 		(inaddr.s_addr >> 16) & 0xFF,
 		(inaddr.s_addr >> 8) & 0xFF,

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISfio.nw,v $
+% Revision 1.4  1999/08/26 05:45:08  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.3  1999/06/30 07:42:07  neeri
 % Getting ready to release 2.0b3
 %
@@ -35,6 +38,7 @@ This section interfaces GUSI to the Sfio library.
 
 #include "GUSIInternal.h"
 #include <sfhdr.h>
+#include "GUSIBasics.h"
 #include "GUSIDescriptor.h"
 
 <<Implementation of internal GUSI functions for Sfio>>
@@ -94,3 +98,10 @@ void GUSISetupConsoleStdio()
 }
 @ 
 
+We need to use the sfio function for string formatting, not the stdio version.
+<<Implementation of internal GUSI functions for Sfio>>=
+int GUSI_vsprintf(char * s, const char * format, va_list args)
+{
+	return sfvsprintf(s, 4096, format, args);
+}
+@
