@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.20  2000/12/23 06:09:21  neeri
+% May need to create context for IO completions
+%
 % Revision 1.19  2000/10/16 04:34:22  neeri
 % Releasing 2.1.2
 %
@@ -143,6 +146,7 @@ typedef struct GUSIContext GUSIContext;
 #include "GUSISignal.h"
 #include "GUSIConfig.h"
 #include "GUSIDescriptor.h"
+#include "GUSITimer.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -172,6 +176,7 @@ class GUSIContext;
 class GUSIProcess;
 class GUSISigProcess;
 class GUSISigContext;
+class GUSITimer;
 @ 
 
 A [[GUSIProcess]]Êcontains all the data needed to wake up a process:
@@ -213,6 +218,7 @@ protected:
 	~GUSIProcess();
 	
 	int						fReadyThreads;
+	int						fExistingThreads;
 	GUSISigProcess *		fSigProcess;
 private:
 	<<Privatissima of [[GUSIProcess]]>>
@@ -397,17 +403,15 @@ protected:
 \section{Implementation of completion handling}
 
 [[Instance]] returns the sole instance of [[GUSIProcess]], creating it if
-necessary.
+necessary. 
 <<Privatissima of [[GUSIProcess]]>>=
 static GUSIProcess *	sInstance;
-@
 <<Implementation of completion handling>>=
 GUSIProcess * GUSIProcess::sInstance;
-@
 <<Inline member functions for file GUSIContext>>=
 inline GUSIProcess * GUSIProcess::Instance()
 {
-	if (!sInstance)
+	if (!sInstance) 
 		sInstance = new GUSIProcess(GUSIContext::sHasThreading);
 	return sInstance;
 }
@@ -458,6 +462,7 @@ GUSIProcess::GUSIProcess(bool threading)
 		fTaskRef = 0;
 	GUSIConfiguration::Instance()->AutoInitGraf();
 	fReadyThreads 	= 0;
+	fExistingThreads= 0;
 	fResumeTicks  	= 0;
 	fWillSleep 		= false;
 	fDontSleep 		= false;
@@ -511,10 +516,12 @@ void GUSIContext::Setup(bool threading)
 	bool	wasThreading = sHasThreading;
 	if (threading)
 		sHasThreading = true;
-	if (!sCurrentContext)
+	if (!sCurrentContext) {
+		MaxApplZone();		// It's about time, too!
+		
 		sCurrentContext = 
 			new GUSIContext(kApplicationThreadID);
-	else if (!wasThreading && threading) {
+	} else if (!wasThreading && threading) {
 		<<Upgrade application context to threading>>
 	}
 }
@@ -623,6 +630,7 @@ void GUSIContext::FinishSetup()
 		GUSISigFactory::Instance()->CreateSigContext(
 			sCurrentContext ? sCurrentContext->fSigContext : 0);
 	++fProcess->fReadyThreads;
+	++fProcess->fExistingThreads;
 	sContexts.push(this);
 	if (sHasThreading) {
 		GUSIThreadManagerProxy::Instance()->SetThreadSwitcher(
@@ -715,12 +723,6 @@ void GUSIContext::Liquidate()
 		break;
 	default:					// Other thread, terminate
 		if (!(fFlags & done)) {
-			ThreadState state;
-			
-			GetThreadState(fThreadID, &state);
-			if (state != kStoppedThreadState)
-				--fProcess->fReadyThreads;
-			
 			fFlags &= ~detached;	// Will destroy context ourselves
 			DisposeThread(fThreadID, nil, false);
 		}
@@ -737,42 +739,61 @@ by checking for a wakeup in the switch out procedure (an idea due to Quinn).
 <<Implementation of completion handling>>=
 void GUSIContext::Wakeup()
 {
-	GUSI_MESSAGE(("Wakeup #%d\n", fThreadID));
-	fWakeup = true;
-	if (fThreadID && fThreadID != kApplicationThreadID)
-		SetThreadReadyGivenTaskRef(Process()->GetTaskRef(), fThreadID);
-	Process()->Wakeup();
+	if (fWakeup) {
+		GUSI_MESSAGE(("Duplicate wakeup #%d\n", fThreadID));
+	} else {
+		GUSI_MESSAGE(("Wakeup #%d\n", fThreadID));
+		fWakeup = true;
+		if (fThreadID && fThreadID != kApplicationThreadID)
+			SetThreadReadyGivenTaskRef(Process()->GetTaskRef(), fThreadID);
+		Process()->Wakeup();
+	}
 }
 @ 
 
 The code for processes is quite complex. There are three cases for a wakeup:
 
 \begin{itemize}
-\item If the process to be woken up is not the current process, we can simply 
+	\item If the process to be woken up is not the current process, we can simply 
 	call [[WakeUpProcess]].
-\item Otherwise, if [[fWillSleep]] has not yet been set, we can prevent the
-	process from going to sleep by setting [[fDontSleep]].
-\item In the rare case where that does not work, we post a null event.
- (An idea due to George Warner).
+\item Otherwise, if [[fWillSleep]] is not set, we can prevent the process from going to sleep by setting 
+	[[fDontSleep]].
+\item In very rare cases, we can hit the window of vulnerability between [[fWillSleep]] being set and
+	WaitNextEvent being called. In this case, we used to post a [[nullEvent]], until Andreas Grosam found
+	out that this tends not to work when the application is in the background. We therefore have to both
+	post a null event (an idea sue to George Warner) and call [[WakeUpProcess]].
 \end{itemize}
 
 <<Implementation of completion handling>>=
 void GUSIProcess::Wakeup()
 {
-	ProcessSerialNumber	we;
-	Boolean				same;
-
-	we.highLongOfPSN = 0;
-	we.lowLongOfPSN = kCurrentProcess;
-	if (!SameProcess(&fProcess, &we, &same) && !same) {
-		GUSI_SMESSAGE("WakeUpProcess\n");
-		GUSI_CASSERT_EXTERNAL(!WakeUpProcess(&fProcess));
-	} else if (!fWillSleep) {
-		GUSI_SMESSAGE("DontSleep\n");
-		fDontSleep = true;
+	if (fDontSleep) {
+		GUSI_SMESSAGE("Duplicate WakeUpProcess\n");
 	} else {
-		GUSI_SMESSAGE("PostEvent\n");
-		PostEvent(nullEvent, 0);
+		OSErr				err;
+		ProcessSerialNumber	we;
+		Boolean				same = false;
+	
+		fDontSleep 			= true;
+		
+		if (!fWillSleep) {
+			GUSI_SMESSAGE("Caught sleep in time\n");
+		} else {		
+			GUSI_SMESSAGE("WakeUpProcess\n");
+			GUSI_CASSERT_EXTERNAL(!WakeUpProcess(&fProcess));
+			if (err = GetCurrentProcess(&we)) 
+				GUSI_MESSAGE(("GetCurrentProcess -> %d\n", err));
+			else if (err = SameProcess(&fProcess, &we, &same))
+				GUSI_MESSAGE(("SameProcess -> %d\n", err));
+			if (same) {
+				GUSI_SMESSAGE("PostEvent\n");
+				EvQElPtr	newEvent;
+				
+				PPostEvent(nullEvent, 0, &newEvent);
+				
+				newEvent->evtQWhat = nullEvent;
+			}
+		}
 	}
 }
 @
@@ -930,6 +951,7 @@ void GUSIContext::SwitchIn()
 	if (fFlags & asleep) {
 		fFlags &= ~asleep;
 		++fProcess->fReadyThreads;
+		fProcess->fDontSleep = false; // We're back to at least 2 threads
 	}
 	
 	if (fSwitchInProc)
@@ -938,6 +960,18 @@ void GUSIContext::SwitchIn()
 @
 
 When we are switched out, we check whether we should wake up again right away.
+Pleasantly enough, there are no race conditions between this code and 
+[[GUSIContext::Wakeup()]]:
+
+\begin{Itemize}
+\item By the time [[GUSIThreadSwitchOut]] is called, the thread state is 
+	already set to stopped, so the [[GetThreadStateGivenTaskRef]] call in
+	[[GUSIContext::Wakeup]] will take effect.
+\item If [[GUSIContext::Wakeup]] is called before [[GUSIThreadSwitchOut]],
+	it will be able to set [[fWakeup]] in time for the switchout procedure
+	to notice and set the thread to ready again.
+\end{itemize}
+
 <<Implementation of completion handling>>=
 pascal void GUSIThreadSwitchOut(ThreadID, GUSIContext * context)
 {
@@ -961,14 +995,11 @@ void GUSIContext::SwitchOut()
 				GUSI_MESSAGE(("Sleep #%d\n", fThreadID));
 				fFlags |= asleep;
 				--fProcess->fReadyThreads;
-				sCurrentContext = nil;
 			}
 }
 @
 
-The terminator wakes up all other threads if a join is pending. Joins are probably
-rather infrequent, so it's not worth setting up a great deal of context management
-for this.
+The terminator wakes up the joining thread if a join is pending. 
 <<Friends of [[GUSIContext]]>>=
 friend pascal void GUSIThreadTerminator(ThreadID thread, GUSIContext * context);
 <<Implementation of completion handling>>=
@@ -979,6 +1010,9 @@ pascal void GUSIThreadTerminator(ThreadID, GUSIContext * context)
 
 void GUSIContext::Terminate()
 {
+	--fProcess->fExistingThreads;
+	if (!(fFlags & asleep))
+		--fProcess->fReadyThreads;
 	if (fTerminateProc)
 		CallThreadTerminationProc(fTerminateProc, fThreadID, fTerminateParam);
 	if (fFlags & detached) {
@@ -1008,11 +1042,17 @@ bool GUSIContext::Done(bool join)
 
 [[Yield]] tries to do the smart thing in all contexts. The basic idea is that 
 both in threading and non-threading contexts, everyone gets their fair turn.
+We'll start with some constants determining scheduling policy (which we possibly 
+should make user configurable).
+<<Implementation of completion handling>>=
+const int kThreadTimeSliceTicks		=	12;
+const int kProcessTimeSliceTicks	= 	20;
+const int kProcessSleepTicks		= 	60;
 <<Implementation of completion handling>>=
 bool GUSIContext::Yield(GUSIYieldMode wait)
 {
-	<<Check thread timeslice before doing voluntary switch>>
 	<<Determine process and blocking parameters>>
+	<<Check thread timeslice before doing voluntary switch>>
 	
 	bool 			interrupt 	= false;
 	
@@ -1027,7 +1067,7 @@ done:
 	return interrupt;
 }
 <<Check thread timeslice before doing voluntary switch>>=
-if (wait == kGUSIYield && LMGetTicks() - CreateCurrent()->fEntryTicks < 12)
+if (wait == kGUSIYield && LMGetTicks() - sCurrentContext->fEntryTicks < kThreadTimeSliceTicks)
 	return false;	
 <<Determine process and blocking parameters>>=
 bool			mainThread	= CreateCurrent()->fThreadID == kApplicationThreadID;
@@ -1083,32 +1123,42 @@ void GUSIContext::SigSuspend()
 @
 
 [[GUSIProcess::Yield]] tries to narrow down the critical time for race conditions,
-so we rarely have to force a wakeup.
+so we rarely have to force a wakeup. This is done using the [[fWillSleep]] and [[fDontSleep]]
+flags. The former signals the processes willingness to block, the latter is set by wakeup
+routines to try stopping it from doing so. According to Andreas Grosam, the thread manager 
+may need a number of calls to [[YieldToAnyThread]] to reorganize its queues, so we leave the
+[[fDontSleep]] flag set until the number of ready threads increases above 2 or the number of
+threads in the process drops to 1 -- the application thread itself.
 <<Implementation of completion handling>>=
 void GUSIProcess::Yield(GUSIYieldMode wait)
 {
 	<<Check for interrupts if we are the front process>>
 	if (wait == kGUSIBlock) {
 		fWillSleep = true;
-		if (fReadyThreads > 1 || fDontSleep)
+		if (fReadyThreads > 1 || fDontSleep) {
+			GUSI_SMESSAGE("Don't Sleep\n");
 			wait = kGUSIYield;
+		}
 	}
-	if (wait == kGUSIYield && LMGetTicks() - fResumeTicks < 20) {
+	if (fExistingThreads < 2) // Single threaded process skips sleep only once
+		fDontSleep = false;
+	if (wait == kGUSIYield && LMGetTicks() - fResumeTicks < kProcessTimeSliceTicks) {
+		fWillSleep 		= false;
 		return;
 	}
-	if (fClosing)
-		fClosing->CheckClose();
 	if (gGUSISpinHook) {
 		gGUSISpinHook(wait == kGUSIBlock);
 	} else {
 		GUSI_SMESSAGE("Suspend\n");
-		GUSIHandleNextEvent(wait == kGUSIBlock ? 600 : 0);
+		GUSIHandleNextEvent(wait == kGUSIBlock ? kProcessSleepTicks : 0);
 		GUSI_SMESSAGE("Resume\n");
 	} 
-		
+	if (fExistingThreads < 2) 		// Single threaded process skips sleep only once
+		fDontSleep = false;
 	fWillSleep 		= false;
-	fDontSleep 		= false;
 	fResumeTicks 	= LMGetTicks();
+	if (fClosing)
+		fClosing->CheckClose();
 }
 @
 
