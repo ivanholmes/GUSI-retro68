@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.18  2000/10/16 04:34:22  neeri
+% Releasing 2.1.2
+%
 % Revision 1.17  2000/06/12 04:20:58  neeri
 % Introduce GUSI_*printf
 %
@@ -108,6 +111,7 @@ first by all GUSI source files.
 <<Definition of error handling>>
 <<Definition of event handling>>
 <<Definition of string formatting>>
+<<Definition of locking primitives>>
 
 #endif /* GUSI_SOURCE */
 
@@ -140,6 +144,7 @@ first by all GUSI source files.
 <<Implementation of error handling>>
 <<Implementation of event handling>>
 <<Implementation of string formatting>>
+<<Implementation of locking primitives>>
 @
 
 \section{Definition of compiler features}
@@ -309,6 +314,17 @@ int GUSI_vsprintf(char * s, const char * format, va_list args);
 int GUSI_sprintf(char * s, const char * format, ...);
 @
 
+\section{Definition of locking primitives}
+
+On extremely rare occasions, we need an atomic lock. Since neither Open Transport
+nor DriverServicesLib are available across quite all Macs, we provide our own implementation.
+<<Definition of locking primitives>>=
+typedef unsigned	GUSIAtomicMutex;
+
+bool GUSIAtomicLock(GUSIAtomicMutex * mutex);
+void GUSIAtomicUnlock(GUSIAtomicMutex *mutex);
+@
+
 \section{Implementation of hook handling}
 
 Each hook is represented by a hook variable and a piece of code in the set and
@@ -461,6 +477,7 @@ int GUSIMapMacError(OSErr error)
 	<<Map File Manager errors to POSIX errors>>
 	<<Map MacTCP errors to POSIX errors>>
 	<<Map Open Transport errors to POSIX errors>>
+	<<Map PPC Toolbox errors to POSIX errors>>
 	case memFullErr:
 		return GUSIErrorMapping(error, ENOMEM);
 	default:
@@ -474,7 +491,7 @@ int GUSISetMacError(OSErr error)
 }
 @
 
-The errors we handle originate mainly from three major sources. The first
+The errors we handle originate mainly from four major sources. The first
 of them is the File Manager.
 <<Map File Manager errors to POSIX errors>>=
 case opWrErr:
@@ -599,6 +616,18 @@ MAP_OT_POSIX_ERROR(EINPROGRESS);	/* 										*/
 MAP_OT_POSIX_ERROR(ESRCH);			/* 										*/
 @
 
+Finally, the PPC Toolbox generates some errors.
+<<Map PPC Toolbox errors to POSIX errors>>=
+case destPortErr:      		/* -906 Port does not exist at destination*/		
+	return GUSIErrorMapping(error, EADDRNOTAVAIL);
+case portNameExistsErr: 	/* -910 port is already open (perhaps in another app)*/
+	return GUSIErrorMapping(error, EISCONN);
+case userRejectErr: 		/* -912 Destination rejected the session request*/
+	return GUSIErrorMapping(error, ECONNREFUSED);
+case noResponseErr: 		/* -916 unable to contact destination*/
+	return GUSIErrorMapping(error, ENETUNREACH);
+@
+
 [[h_errno]] is defined here.
 <<Implementation of error handling>>=
 int h_errno;
@@ -644,7 +673,7 @@ void GUSIHandleNextEvent(long sleepTime)
 {
 	EventRecord event;
 	
-	if (WaitNextEvent(gGUSIEventMask, &event, sleepTime, nil))
+	if (WaitNextEvent(gGUSIEventMask|1, &event, sleepTime, nil))
 		switch (event.what) {
 		case mouseDown:
 			if (!gGUSIEventHook[mouseDown]) {
@@ -682,5 +711,36 @@ int GUSI_sprintf(char * s, const char * format, ...)
 	va_end(ap);
 	
 	return len;
+}
+@
+
+\section{Implementation of locking primitives}
+
+Our code relies on a primitive shamelessly borrowed from OpenTransport. Our PowerPC implementation 
+(which switches in 68K) is rather slow, but should have a good chance to remain portable.
+<<Implementation of locking primitives>>=
+#if TARGET_OS_MAC && TARGET_CPU_68K && !TARGET_RT_MAC_CFM
+
+#define GUSIAtomicLockPrimitive(oldValue, newValue, dest)	\
+	OTCompareAndSwap32((oldValue), (newValue), (UInt32 *) (dest))
+#else
+static unsigned short sGUSIAtomicLockPrimitive[] = {0x0ED0, 0x0040, 0x57C0, 0x7201, 0xC081, 0x4E75};
+#define GUSIAtomicLockPrimitive(oldValue, newValue, dest)	\
+	CallUniversalProc((UniversalProcPtr) sGUSIAtomicLockPrimitive, kRegisterBased 	\
+		 | RESULT_SIZE(sizeof(bool)) | REGISTER_RESULT_LOCATION(kRegisterD0)		\
+	     | REGISTER_ROUTINE_PARAMETER(1, kRegisterD0, SIZE_CODE(sizeof(unsigned))) 	\
+	     | REGISTER_ROUTINE_PARAMETER(2, kRegisterD1, SIZE_CODE(sizeof(unsigned))) 	\
+	     | REGISTER_ROUTINE_PARAMETER(3, kRegisterA0, SIZE_CODE(sizeof(unsigned*))),\
+		 (oldValue), (newValue), (dest))
+#endif
+
+bool GUSIAtomicLock(GUSIAtomicMutex * mutex)
+{
+	return GUSIAtomicLockPrimitive(0, 1, mutex);
+}
+
+void GUSIAtomicUnlock(GUSIAtomicMutex *mutex)
+{
+	*mutex = 0;
 }
 @
