@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.18  2000/06/01 06:31:09  neeri
+% Delete SigContext
+%
 % Revision 1.17  2000/05/23 06:56:19  neeri
 % Improve formatting, add socket closing queue, tune scheduling
 %
@@ -214,9 +217,7 @@ private:
 @ %def GUSIProcess
 
 A [[GUSIProcess::A5Saver]]Êis a class designed to restore the process A5 
-register for the scope of its declaration. It is typically declared with 
-a [[GUSISocket *]] argument, as that is what's most likey to be available
-in a completion procedure.
+register for the scope of its declaration. 
 <<Definition of class [[GUSIProcess::A5Saver]]>>=
 class A5Saver {
 public:
@@ -1023,10 +1024,10 @@ done:
 	return interrupt;
 }
 <<Check thread timeslice before doing voluntary switch>>=
-if (wait == kGUSIYield && LMGetTicks() - sCurrentContext->fEntryTicks < 12)
+if (wait == kGUSIYield && LMGetTicks() - CreateCurrent()->fEntryTicks < 12)
 	return false;	
 <<Determine process and blocking parameters>>=
-bool			mainThread	= sCurrentContext->fThreadID == kApplicationThreadID;
+bool			mainThread	= CreateCurrent()->fThreadID == kApplicationThreadID;
 bool 			block		= wait == kGUSIBlock && !mainThread;
 GUSIProcess	*	process 	= GUSIProcess::Instance();
 <<Suspend the current process if necessary>>=
@@ -1090,7 +1091,6 @@ void GUSIProcess::Yield(GUSIYieldMode wait)
 			wait = kGUSIYield;
 	}
 	if (wait == kGUSIYield && LMGetTicks() - fResumeTicks < 20) {
-		GUSI_SMESSAGE("Skip WNE\n");
 		return;
 	}
 	if (fClosing)

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.7  2000/05/23 07:15:31  neeri
+% Improve formatting
+%
 % Revision 1.6  2000/03/06 06:10:00  neeri
 % Reorganize Yield()
 %
@@ -72,6 +75,8 @@ The [[GUSIPPCFactory]] singleton creates [[GUSIPPCSockets]].
 #include <errno.h>
 
 #include <algorithm>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Definition of class [[GUSIPPCSocket]]>>
 <<Member functions for class [[GUSIPPCFactory]]>>

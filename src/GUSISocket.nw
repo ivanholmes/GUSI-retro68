@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.17  2000/05/23 07:19:34  neeri
+% Improve formatting, add close queue
+%
 % Revision 1.16  2000/03/15 07:20:53  neeri
 % Add GUSISocket::AddContextInScope
 %
@@ -414,7 +417,7 @@ void GUSISocket::CheckClose(UInt32 now)
 		next->CheckClose(now);
 }
 
-bool GUSISocket::Close(UInt32 now)
+bool GUSISocket::Close(UInt32)
 {
 	delete this;
 	

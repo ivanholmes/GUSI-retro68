@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.18  2000/05/23 06:53:14  neeri
+% Improve formatting
+%
 % Revision 1.17  2000/03/15 07:22:06  neeri
 % Enforce alignment choices
 %
@@ -111,6 +114,8 @@ normal code and the other interrupt level code.
 #include <algorithm>
 #include <stdlib.h>
 #include <Memory.h>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Member functions for class [[GUSIScattGath]]>>
 <<Member functions for class [[GUSIRingBuffer]]>>

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.17  2000/06/12 04:20:58  neeri
+% Introduce GUSI_*printf
+%
 % Revision 1.16  2000/05/23 06:51:55  neeri
 % Reorganize errors to improve formatting
 %
@@ -528,6 +531,8 @@ case ipLoadErr:
 Open Transport both generates its own version of many
 POSIX error codes and a number of ``native'' error codes.
 <<Map Open Transport errors to POSIX errors>>=
+case kOTLookErr:			/* -3158 An event occurred - call Look() 			*/
+	return GUSIErrorMapping(error, ELOOK);
 case kOTAddressBusyErr:		/* -3172 Address requested is already in use		*/
 	return GUSIErrorMapping(error, EADDRINUSE);
 case kOTNoAddressErr:		/* -3154 No address was specified					*/
@@ -544,7 +549,7 @@ case kEAGAINErr:		/*  Seems to be returned for refused connections	*/
 <<Map Open Transport POSIXish errors to POSIX errors>>
 @
 
-A little macros provides a great service in translating the POSIXish OpenTransport errors.
+A little macro provides a great service in translating the POSIXish OpenTransport errors.
 <<Map Open Transport POSIXish errors to POSIX errors>>=
 #define MAP_OT_POSIX_ERROR(err)	case k##err##Err: return err
 

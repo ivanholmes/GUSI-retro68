@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.13  2000/05/23 07:03:25  neeri
+% Improve formatting
+%
 % Revision 1.12  1999/08/26 05:45:04  neeri
 % Fixes for literate edition of source code
 %
@@ -89,6 +92,8 @@ __END_DECLS
 #include <algorithm>
 
 #include <Devices.h>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Member functions for class [[GUSIMTInetSocket]]>>
 @

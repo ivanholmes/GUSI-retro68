@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.19  2000/06/12 04:24:50  neeri
+% Fix time, localtime, gmtime
+%
 % Revision 1.18  2000/05/23 07:15:30  neeri
 % Improve formatting
 %
@@ -93,6 +96,7 @@ void fsetfileinfo(const char * path, OSType creator, OSType type);
 time_t time(time_t * timer);
 struct tm * localtime(const time_t * timer);
 struct tm * gmtime(const time_t * timer);
+time_t mktime(struct tm *timeptr);
 __END_DECLS
 
 #endif /* _GUSIPOSIX_ */
@@ -542,7 +546,7 @@ time_t time(time_t * timer)
 	if (!timer) 
 		timer = &t;
 		
-	GetDateTime(timer);
+	GetDateTime(reinterpret_cast<unsigned long *>(timer));
 	
 	return *timer;
 }

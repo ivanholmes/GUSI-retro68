@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.6  2000/05/23 07:03:25  neeri
+% Improve formatting
+%
 % Revision 1.5  1999/08/26 05:45:03  neeri
 % Fixes for literate edition of source code
 %
@@ -51,7 +54,11 @@ here are in three different categories:
 #include <stdio.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <algorithm>
 
+GUSI_USING_STD_NAMESPACE
+
+<<Prototypes for internal MSL variables>>
 extern "C" {
 <<Prototypes for internal MSL functions>>
 <<Prototypes for MSL override functions>>
@@ -128,6 +135,7 @@ idiom.
 int __open_temp_file(__file_handle * handle);
 <<Prototypes for internal MSL functions>>=
 void __temp_file_name(char * name_str, void * fsspec);
+<<Prototypes for internal MSL variables>>=
 extern __file_modes __temp_file_mode;
 <<Implementation of MSL override functions>>=
 int __open_temp_file(__file_handle * handle)

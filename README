@@ -14,7 +14,7 @@ REQUIREMENTS
 
 To use GUSI with Metrowerks CodeWarrior, you need one of the following compilers:
 
- - Metrowerks CodeWarrior Pro 4 or later.
+ - Metrowerks CodeWarrior Pro 5 or later.
  - SC/SCpp 8.8.4d1c1 or later.
  - MrC/MrCpp 4.1.0a6c1 or later.
 
@@ -101,10 +101,26 @@ KNOWN BUGS
  - MSG_PEEK does not yet work for for native OpenTransport sockets, only for MacTCP 
  	sockets [John Cargill-Ek].
  - hstrerror() is not yet implemented [Darrell Walisser].
- - The notions of localtime() and such are inconsistent between GUSI and the rest 
- 	of the C libraries.
  
 RELEASE NOTES
+
+Version 2.1.2 		16Oct00
+
+ - Fixes for CodeWarrior 6 [Jack Jansen, Jeff Shulman].
+ - SC would always use A5 relative addresses, with disastrous consequences in 
+ 	completion routines [Jean-Pierre Stierlin].
+ - The OpenTransport code for dealing with multiple incoming connections had
+   severe bugs [Gordon McMillan].
+ - Accommodate the fact that CodeWarrior internally uses a different numbering 
+ 	scheme for SIGINT [Jack Jansen].
+
+Version 2.1.1		05Jun00
+
+ - Some functions were returning references to stack values [Alexandre Parenteau].
+ - Fixed a shocking amount of bugs in time(), localtime(), and gmtime() 
+ 	[Jack Jansen, Alexandre Parenteau].
+ - Keep DCon support from crashing under Sfio.
+ - Introduced preliminary support for multiple descriptor tables.
 
 Version 2.1.0		29May00
 
