@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.9  2001/03/09 09:24:16  neeri
+% FIxed handling of network configuration changes
+%
 % Revision 1.8  2000/06/12 04:20:59  neeri
 % Introduce GUSI_*printf
 %
@@ -158,10 +161,15 @@ pascal void GUSIOTNetDBNotify(
 		}
 		break;
 	default:
-		if (code != kOTProviderWillClose) 
-			result = 0;
-		else 
+		switch (code) {
+		case kOTProviderWillClose:
+		case kOTProviderIsClosed:
 			netdb->fCreationContext = nil;	// Close & reopen
+			break;
+		default: 
+			result = 0;
+			break;
+		}
 		break;
 	}
 	if (result)
