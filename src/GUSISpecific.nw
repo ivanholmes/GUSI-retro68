@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISpecific.nw,v $
+% Revision 1.8  2000/03/15 07:22:07  neeri
+% Enforce alignment choices
+%
 % Revision 1.7  1999/08/26 05:45:10  neeri
 % Fixes for literate edition of source code
 %
@@ -208,12 +211,14 @@ GUSISpecificTable::~GUSISpecificTable()
 {
 	void * data;
 	
-	if (fValues)
+	if (fValues) {
 		for (unsigned id = 0; id < fAlloc; ++id) 
 			while ((data = fValues[0][id]) && sKeys[0][id]) {
 				fValues[0][id] = 0;
 				sKeys[0][id]->Destruct(data);
 			}
+		DisposeHandle((Handle)fValues);
+	}
 }
 @
 
