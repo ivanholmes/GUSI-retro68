@@ -1,11 +1,14 @@
 #######################################################################
-# 	$Id: Makefile.mk,v 1.7 1999/08/26 05:48:44 neeri Exp $
+# 	$Id: Makefile.mk,v 1.8 1999/09/03 06:31:07 neeri Exp $
 #
 #	Project	:	GUSI 2				-	Grand Unified Socket Interface
-#	File	:	Makefile			-	Build examples
+#	File	:	Makefile.mk			-	Build everything
 #	Author	:	Matthias Neeracher		Language	:	dmake
 #	
 #	$Log: Makefile.mk,v $
+#	Revision 1.8  1999/09/03 06:31:07  neeri
+#	Added manual target
+#	
 #	Revision 1.7  1999/08/26 05:48:44  neeri
 #	Getting ready for 2.0b8
 #	
@@ -28,6 +31,8 @@
 # Imported into CVS
 #
 #######################################################################
+
+.INCLUDE : GUSIConfig.mk
 
 #######################################################################
 # Build rules
@@ -59,10 +64,10 @@ tests .PHONY : lib ":test:Makefile.mk"
 	Directory ::
 
 ":src:Makefile.mk" : ":src:Makefile.nw"   
-	nountangle -make -t -RMakefile.mk :src:Makefile.nw > :src:Makefile.mk
+	$(UNTANGLE) -make -t -RMakefile.mk :src:Makefile.nw > :src:Makefile.mk
 
 ":test:Makefile.mk" : ":test:Makefile.nw"   
-	nountangle -make -t -RMakefile.mk :test:Makefile.nw > :test:Makefile.mk
+	$(UNTANGLE) -make -t -RMakefile.mk :test:Makefile.nw > :test:Makefile.mk
 
 DCon:
 	Echo "You don't seem to have the DCon SDK installed as an alias named"
