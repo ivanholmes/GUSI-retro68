@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestDuplicate.nw,v $
+% Revision 1.5  2000/10/16 04:15:27  neeri
+% Use s->close() instead of delete s
+%
 % Revision 1.4  1999/05/30 03:09:34  neeri
 % Added support for MPW compilers
 %
@@ -31,6 +34,7 @@ duplicate a file.
 
 #include "GUSIDevice.h"
 #include "GUSISocket.h"
+#include "GUSIDiag.h"
 
 #include <iostream.h>
 #include <iomanip.h>
@@ -39,6 +43,7 @@ duplicate a file.
 #include <fcntl.h>
 #include <unistd.h>
 #include <stdlib.h>
+#include <CursorCtl.h>
 
 <<Main program for [[TestDuplicate]]>>
 @
@@ -47,6 +52,8 @@ This program does no multithreading, so it just consists of a single loop.
 <<Main program for [[TestDuplicate]]>>=
 void main(int, char ** argv)
 {
+	GUSI_diag_log	= "TestDuplicate";
+
 	long bigbuf = argv[3]?atol(argv[3]):0;
 	
 	GUSISocket * src = 
@@ -86,6 +93,7 @@ void main(int, char ** argv)
 				break;
 			}
 			total += len;
+			SpinCursor(1);
 		}
 		cout << "Total read: " << (unsigned long)total << endl;
 	}
