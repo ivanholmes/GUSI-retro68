@@ -35,6 +35,9 @@
 
 /* Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
+#ifndef _SYS_UN_H_
+#define _SYS_UN_H_
+
 /*
  * Definitions for UNIX IPC domain.
  */
@@ -46,4 +49,5 @@ struct	sockaddr_un {
 /* actual length of an initialized sockaddr_un */
 #define SUN_LEN(su) \
 	(sizeof(*(su)) - sizeof((su)->sun_path) + strlen((su)->sun_path))
-#endif
+
+#endif /* _SYS_UN_H_ */
