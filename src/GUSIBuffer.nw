@@ -5,9 +5,12 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
-# Revision 1.1.1.1  1996/11/03  02:43:32  neeri
-# Imported into CVS
-#
+% Revision 1.2  1996/11/24  12:52:05  neeri
+% Added GUSIPipeSockets
+%
+% Revision 1.1.1.1  1996/11/03  02:43:32  neeri
+% Imported into CVS
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}

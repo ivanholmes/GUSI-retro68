@@ -4,10 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestTimers.nw,v $
-# Revision 1.1  1996/11/18  00:53:47  neeri
-# TestTimers (basic threading/timer test) works
-#
+% $Log: TestPipes.nw,v $
+% Revision 1.1  1996/11/24  12:52:11  neeri
+% Added GUSIPipeSockets
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
