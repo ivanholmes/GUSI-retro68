@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSIFileTest.c,v $
+Revision 1.3  2000/01/17 01:38:32  neeri
+Fix rename() directory separator handling
+
 Revision 1.2  1999/04/10 04:24:53  neeri
 Reimplement ls and ll in a more standard way
 
@@ -415,21 +418,47 @@ void Open(char ch1, char ch2, const char * cmd)
 
 	if (sscanf(cmd, "%s", filename) != 1)
 		Usage(ch1, ch2);
-	else if (open(filename, O_RDONLY) < 0)
+	else if ((sock = open(filename, O_RDONLY)) < 0)
 		printf("# open(\"%s\") returned error %s\n", filename, Explain());
+}
+
+void Seek(char ch1, char ch2, const char * cmd)
+{
+	int		whence;
+	int		offset;
+	int		result;
+	
+	if (sock == -1)	{
+		printf("# socket is not open\n");
+		Where();
+			
+		return;
+	}
+
+	if (sscanf(cmd, "%d %d", &offset, &whence) != 2) {
+		Usage(ch1, ch2);
+		return;
+	}
+	
+	if ((result = lseek(sock, offset, whence)) < 0)
+		printf("# lseek(%d %d) returned error %s\n", offset, whence, Explain());
+	else
+		printf("# lseek(%d %d) ended up at offset %d\n", offset, whence, result);
 }
 
 main(int argc, char ** argv)
 {
-	printf("GUSIFileTest		MN 31Mar99\n\n");
+	printf("GUSIFileTest		MN 21May00\n\n");
 
+	AddDescriptorCommands();
+	
 	COMMAND('s', 't', Stat,  "filename", 			"Call stat() on a file");
 	COMMAND('s', 'l', Stat,  "filename", 			"Call lstat() on a file");
 	COMMAND('c', 'd', ChDir, "directory", 			"Call chdir()");
 	COMMAND('l', 's', List,  "[ directory ]", 	"List a directory");
 	COMMAND('l', 'l', List,  "[ directory ]", 	"List a directory with more info");
 	COMMAND('m', 'd', MkDir, "directory",			"Make a new directory");
-	COMMAND('r', 'd', RmDir, "directory",			"Delete an empty directory");
+	COMMAND('d', 'd', RmDir, "directory",			"Delete an empty directory");
 	COMMAND('t', 'y', Type,  "filename",			"Type out the contents of a file");
 	COMMAND('e', 'd', Edit,  "filename",			"Enter the contents of a new file");
 	COMMAND('m', 'v', Mv,  	 "oldfile newfile",	"Rename/Move a file");
@@ -441,6 +470,6 @@ main(int argc, char ** argv)
 	COMMAND('g', 'l', Glob,	 "filename",			"Expand wildcards");
 	COMMAND('a', 'c', Access,"filename",			"Test access rights");
 	COMMAND('o', 'p', Open,  "filename",			"Open a file (to test commands on open files)");
-	
+	COMMAND('s', 'k', Seek,  "offset whence", 		"Seek on open descriptor");
 	RunTest(argc, argv);
 }
