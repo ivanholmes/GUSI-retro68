@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.13  1999/07/19 06:21:03  neeri
+% Add mkdir/rmdir, fix various file manager related bugs
+%
 % Revision 1.12  1999/07/07 04:17:41  neeri
 % Final tweaks for 2.0b3
 %
@@ -68,6 +71,8 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 @
 
 <<GUSIMacFile.cp>>=
+#define GUSI_MESSAGE_LEVEL 5
+
 #include "GUSIInternal.h"
 #include "GUSIMacFile.h"
 #include "GUSIFSWrappers.h"
@@ -126,6 +131,7 @@ protected:
 <<Definition of class [[GUSIMacFileSocket]]>>=
 class GUSIMacFileSocket : 
 	public GUSISocket,
+	protected	GUSISMAsyncError,
 	protected 	GUSISMBlocking,
 	protected	GUSISMState,
 	protected	GUSISMInputBuffer,
@@ -1164,7 +1170,10 @@ ssize_t GUSIMacFileSocket::read(const GUSIScatterer & buffer)
 	
 	SyncWrite();
 	if (fBeyondEOF)
-		return 0;
+		if (GUSISetPosixError(GetAsyncError()))
+			return -1;
+		else
+			return 0;
 
 	<<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>
 	<<Read directly from file into [[buffer]] if necessary>>
@@ -1186,6 +1195,8 @@ while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 		fInputBuffer.Release();
 		rest 	-= len;
 	} else {
+		if (GUSISetPosixError(GetAsyncError()))
+			return -1;
 		if (!fBlocking)
 			if (!offset) // Nothing read yet
 				return GUSISetPosixError(EWOULDBLOCK);
@@ -1252,6 +1263,8 @@ virtual ssize_t write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 ssize_t GUSIMacFileSocket::write(const GUSIGatherer & buffer)
 {
+	if (GUSISetPosixError(GetAsyncError()))
+		return -1;
 	if (fWriteShutdown)	// Background error
 		return GUSISetMacError(fWritePB.ioParam.ioResult);
 		
@@ -1312,10 +1325,10 @@ bool GUSIMacFileSocket::select(bool * canRead, bool * canWrite, bool *)
 {
 	bool cond = false;
 	if (canRead)
-		if (*canRead = fBeyondEOF || fReadAhead || fReadShutdown || fInputBuffer.Valid())
+		if (*canRead = fBeyondEOF || fAsyncError || fReadAhead || fReadShutdown || fInputBuffer.Valid())
 			cond = true;
 	if (canWrite)
-		if (*canWrite = fBeyondEOF || fWriteShutdown || fOutputBuffer.Free())
+		if (*canWrite = fBeyondEOF || fAsyncError || fWriteShutdown || fOutputBuffer.Free())
 			cond = true;
 		
 	return cond;
@@ -1371,7 +1384,8 @@ int GUSIMacFileSocket::ioctl(unsigned int request, va_list arg)
 }
 @
 
-[[getsockopt]] and [[setsockopt]] are available for setting buffer sizes.
+[[getsockopt]] and [[setsockopt]] are available for setting buffer sizes and getting
+asynchronous errors.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
@@ -1381,6 +1395,7 @@ int GUSIMacFileSocket::getsockopt(int level, int optname, void *optval, socklen_
 	
 	if (GUSISMInputBuffer::DoGetSockOpt(&result, level, optname, optval, optlen)
 	 || GUSISMOutputBuffer::DoGetSockOpt(&result, level, optname, optval, optlen)
+	 || GUSISMAsyncError::DoGetSockOpt(&result, level, optname, optval, optlen)
 	)
 		return result;
 	
@@ -1574,7 +1589,7 @@ static void GUSIMFWriteDone(ParamBlockRec * pb)
 		sock->fOutputBuffer.ClearDefer();
 		sock->fOutputBuffer.FreeBuffer(
 			sock->fWritePB.ioParam.ioBuffer, sock->fWritePB.ioParam.ioReqCount);
-		if (sock->fWritePB.ioParam.ioResult) {
+		if (sock->SetAsyncMacError(sock->fWritePB.ioParam.ioResult)) {
 			for (long valid; valid = sock->fOutputBuffer.Valid(); )
 				sock->fOutputBuffer.FreeBuffer(nil, valid);
 			sock->fWriteShutdown 	= true;
@@ -1641,7 +1656,7 @@ static void GUSIMFReadDone(ParamBlockRec * pb)
 		sock->fInputBuffer.ClearDefer();
 		sock->fInputBuffer.ValidBuffer(
 			sock->fReadPB.ioParam.ioBuffer, sock->fReadPB.ioParam.ioActCount);
-		if (sock->fReadPB.ioParam.ioResult)
+		if (sock->SetAsyncMacError(sock->fReadPB.ioParam.ioResult))
 			sock->fReadShutdown = true;
 		else if (!sock->fReadShutdown)
 			GUSIMFRead(sock);
@@ -1670,7 +1685,7 @@ static void GUSIMFRead(GUSIMacFileSocket * sock)
 		sock->fReadPB.ioParam.ioReqCount	= free;
 		sock->fReadPB.ioParam.ioActCount	= 0;
 			
-		GUSI_MESSAGE(("Async read (0x%x bytes).\n", free));
+		GUSI_MESSAGE(("Async read 0x%x 0x%x (0x%x bytes).\n", sock, &sock->fReadPB, free));
 		PBReadAsync(&sock->fReadPB);		
 	}
 }

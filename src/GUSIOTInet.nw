@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.4  1999/05/29 06:26:44  neeri
+% Fixed header guards
+%
 % Revision 1.3  1999/04/14 04:21:19  neeri
 % Correct option sizes
 %
@@ -20,8 +23,8 @@
 \begin{document}
 \section{Open Transport TCP/IP sockets}
 
-For TCP and UDP, we don't need to define any socket classes, just 
-strategy classes.
+For TCP and UDP, the strategy classes do most of the work, the derived socket 
+classes only have to do option management.
 <<GUSIOTInet.h>>=
 #ifndef _GUSIOTInet_
 #define _GUSIOTInet_
@@ -51,29 +54,20 @@ __END_DECLS
 #include <errno.h>
 #include <netinet/in.h>
 
-#undef AF_INET
-#undef IP_OPTIONS
-#undef IP_TOS
-#undef IP_TTL
-#undef IP_HDRINCL
-#undef IP_MULTICAST_IF
-#undef IP_MULTICAST_TTL
-#undef IP_MULTICAST_LOOP
-#undef IP_ADD_MEMBERSHIP
-#undef IP_DROP_MEMBERSHIP
-
-#include <OpenTptInternet.h>
-
 <<Definition of class [[GUSIOTTcpFactory]]>>
 <<Definition of class [[GUSIOTUdpFactory]]>>
 <<Definition of class [[GUSIOTInetStrategy]]>>
+<<Definition of class [[GUSIOTMInetOptions]]>>
 <<Definition of class [[GUSIOTTcpStrategy]]>>
+<<Definition of class [[GUSIOTTcpSocket]]>>
 <<Definition of class [[GUSIOTUdpStrategy]]>>
 <<Definition of class [[GUSIOTUdpSocket]]>>
 <<Member functions for class [[GUSIOTTcpFactory]]>>
 <<Member functions for class [[GUSIOTUdpFactory]]>>
 <<Member functions for class [[GUSIOTInetStrategy]]>>
+<<Member functions for class [[GUSIOTMInetOptions]]>>
 <<Member functions for class [[GUSIOTTcpStrategy]]>>
+<<Member functions for class [[GUSIOTTcpSocket]]>>
 <<Member functions for class [[GUSIOTUdpStrategy]]>>
 <<Member functions for class [[GUSIOTUdpSocket]]>>
 <<Implementation of [[GUSIwithOTInetSockets]]>>
@@ -98,6 +92,7 @@ public:
 protected:
 	GUSIOTTcpFactory()				{}
 	
+	GUSISocket * socket(int domain, int type, int protocol);
 	virtual GUSIOTStrategy *Strategy(int domain, int type, int protocol);
 private:
 	<<Privatissima of [[GUSIOTTcpFactory]]>>
@@ -144,6 +139,22 @@ protected:
 };
 @ %def GUSIOTTcpStrategy
 
+\subsection{Definition of [[GUSIOTMInetOptions]]}
+
+The options common to TCP and UDP sockets are implemented in the mixin class
+[[GUSIOTMInetOptions]].
+<<Definition of class [[GUSIOTMInetOptions]]>>=
+class GUSIOTMInetOptions {
+protected:
+	bool 		DoGetSockOpt(
+						int * result, EndpointRef endpoint, int level, int optname, 
+						void *optval, socklen_t * optlen);
+	bool 		DoSetSockOpt(
+						int * result, EndpointRef endpoint, int level, int optname, 
+						void *optval, socklen_t optlen);		
+};
+@ %def GUSIOTMInetOptions
+
 \subsection{Definition of [[GUSIOTUdpStrategy]]}
 
 The [[GUSIOTUdpStrategy]] defines the configuration for UDP sockets
@@ -158,7 +169,7 @@ protected:
 
 A [[GUSIOTUdpSocket]] supports UDP datagram services over Open Transport.
 <<Definition of class [[GUSIOTUdpSocket]]>>=
-class GUSIOTUdpSocket : GUSIOTDatagramSocket {
+class GUSIOTUdpSocket : public GUSIOTDatagramSocket, protected GUSIOTMInetOptions {
 public:
 	<<Overridden member functions for [[GUSIOTUdpSocket]]>>
 protected:
@@ -167,6 +178,20 @@ protected:
 	friend class GUSIOTUdpFactory;
 };
 @ %def GUSIOTUdpSocket
+
+\subsection{Definition of [[GUSIOTTcpSocket]]}
+
+A [[GUSIOTUdpSocket]] supports TCP stream services over Open Transport.
+<<Definition of class [[GUSIOTTcpSocket]]>>=
+class GUSIOTTcpSocket : public GUSIOTStreamSocket, protected GUSIOTMInetOptions {
+public:
+	<<Overridden member functions for [[GUSIOTTcpSocket]]>>
+protected:
+	GUSIOTTcpSocket(GUSIOTStrategy * strategy) : GUSIOTStreamSocket(strategy) {}
+
+	friend class GUSIOTTcpFactory;
+};
+@ %def GUSIOTTcpSocket
 
 \subsection{Implementation of [[GUSIOTTcpFactory]]}
 
@@ -191,6 +216,19 @@ GUSIOTStrategy * GUSIOTTcpFactory::Strategy(int, int, int)
 	static GUSIOTStrategy * tcpStrategy = new GUSIOTTcpStrategy;
 		
 	return tcpStrategy;
+}
+@
+
+OpenTransport TCP sockets have a little bit of added functionality over
+stream sockets.
+<<Member functions for class [[GUSIOTTcpFactory]]>>=
+GUSISocket * GUSIOTTcpFactory::socket(int domain, int type, int protocol)
+{
+	GUSIOTStrategy * strategy = Strategy(domain, type, protocol);
+	if (Initialize() && strategy)
+		return new GUSIOTTcpSocket(strategy);
+	else
+		return static_cast<GUSISocket *>(0);
 }
 @
 
@@ -284,6 +322,139 @@ if (!GUSI_ASSERT_CLIENT(
 	return GUSISetPosixError(EINVAL);
 @
 
+\subsection{Implementation of [[GUSIOTMInetOptions]]}
+
+<<Member functions for class [[GUSIOTMInetOptions]]>>=
+bool GUSIOTMInetOptions::DoGetSockOpt(
+					int * result, EndpointRef endpoint, int level, int optname, 
+					void *optval, socklen_t * optlen)
+{
+	TOptMgmt 	optReq;
+	UInt8	 	optBuffer[ kOTOptionHeaderSize + 50 ];
+	TOption*	opt 	= (TOption*)optBuffer;
+	int			len;
+	
+	optReq.flags = T_CURRENT;
+	optReq.opt.buf = (UInt8*) optBuffer;
+		
+	opt->level 	= INET_IP;
+	opt->name 	= optname;
+		
+	switch (level) {
+	case SOL_SOCKET:
+		switch (optname) {
+		case SO_REUSEPORT:
+			opt->name = SO_REUSEADDR;
+			// Fall through
+		case SO_REUSEADDR:
+		case SO_DONTROUTE:
+			len = 4;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	case IPPROTO_IP:
+		switch (optname) {
+		case IP_OPTIONS:
+			len = *optlen;
+			break;
+		case IP_TOS:
+		case IP_TTL:
+			len = 1;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	default:
+		goto notSupported;
+	}
+	optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
+	if (*result = GUSISetMacError(OTOptionManagement(endpoint, &optReq, &optReq)))
+		return true;
+	switch (optname) {
+	case IP_TOS:
+	case IP_TTL:
+		*reinterpret_cast<int *>(optval) = *reinterpret_cast<char *>(opt->value);
+		*optlen = 4;
+		break;
+	case IP_OPTIONS:
+		len = optReq.opt.len;
+		// Fall through
+	default:
+		memcpy(optval, opt->value, len);
+		*optlen = len;
+		break;
+	}
+	
+	return true;
+notSupported:	
+	return false;
+}
+@
+
+<<Member functions for class [[GUSIOTMInetOptions]]>>=
+bool GUSIOTMInetOptions::DoSetSockOpt(
+					int * result, EndpointRef endpoint, int level, int optname, 
+					void *optval, socklen_t optlen)
+{
+	TOptMgmt 			optReq;
+	UInt8	 			optBuffer[ kOTOptionHeaderSize + sizeof(struct linger) ];
+	TOption*	 		opt 	= (TOption*)optBuffer;
+	t_kpalive			kpal	= {1, 120};
+	int					len;
+	char				val;
+		
+	optReq.flags = T_NEGOTIATE;
+	optReq.opt.buf = (UInt8*) optBuffer;
+		
+	opt->level 	= INET_IP;
+	opt->name 	= optname;
+	
+	switch (level) {
+	case SOL_SOCKET:
+		switch (optname) {
+		case SO_REUSEPORT:
+			opt->name = SO_REUSEADDR;
+			// Fall through
+		case SO_REUSEADDR:
+		case SO_DONTROUTE:
+			len = 4;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	case IPPROTO_IP:
+		switch (optname) {
+		case IP_OPTIONS:
+			len = optlen;
+			break;
+		case IP_TOS:
+		case IP_TTL:
+			val 	= *reinterpret_cast<int *>(optval);
+			optval	= &val;
+			len 	= 1;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	default:
+		goto notSupported;
+	}
+	optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
+	memcpy(opt->value, optval, len);
+
+	*result = GUSISetMacError(OTOptionManagement(endpoint, &optReq, &optReq));
+	
+	return true;
+notSupported:	
+	return false;
+}
+@
+
 \subsection{Implementation of [[GUSIOTTcpStrategy]]}
 
 [[GUSIOTTcpStrategy]] merely needs to define the creation options.
@@ -291,6 +462,110 @@ if (!GUSI_ASSERT_CLIENT(
 const char * GUSIOTTcpStrategy::ConfigPath()
 {
 	return kTCPName;
+}
+@
+
+\subsection{Implementation of [[GUSIOTTcpSocket]]}
+
+[[getsockopt]] and [[setsockopt]] for [[GUSIOTTcpSocket]] add the options
+for multicast.
+<<Overridden member functions for [[GUSIOTTcpSocket]]>>=
+virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
+<<Member functions for class [[GUSIOTTcpSocket]]>>=
+int GUSIOTTcpSocket::getsockopt(int level, int optname, void *optval, socklen_t * optlen)
+{
+	int result = GUSIOTSocket::getsockopt(level, optname, optval, optlen);
+	
+	if (!result || errno != EOPNOTSUPP 
+	 || GUSIOTMInetOptions::DoGetSockOpt(&result, fEndpoint, level, optname, optval, optlen)
+	)
+		return result;
+	
+	TOptMgmt 	optReq;
+	UInt8	 	optBuffer[ kOTOptionHeaderSize + sizeof(long) ];
+	TOption*	opt 	= (TOption*)optBuffer;
+	int			len;
+		
+	optReq.flags = T_CURRENT;
+	optReq.opt.buf = (UInt8*) optBuffer;
+		
+	opt->level 	= INET_TCP;
+	opt->name 	= optname;
+	
+	switch (level) {
+	case IPPROTO_TCP:
+		switch (optname) {
+		case TCP_MAXSEG:
+		case TCP_NODELAY:
+			len = 4;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	default:
+		goto notSupported;
+	}
+		
+	optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
+	if (GUSISetMacError(OTOptionManagement(fEndpoint, &optReq, &optReq)))
+		return -1;
+	memcpy(optval, opt->value, len);
+	*optlen = len;
+	
+	return 0;
+notSupported:	
+	GUSI_ASSERT_CLIENT(false, ("getsockopt: illegal request %d\n", optname));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+<<Overridden member functions for [[GUSIOTTcpSocket]]>>=
+virtual int setsockopt(int level, int optname, void *optval, socklen_t optlen);
+<<Member functions for class [[GUSIOTTcpSocket]]>>=
+int GUSIOTTcpSocket::setsockopt(int level, int optname, void *optval, socklen_t optlen)
+{
+	int result = GUSIOTSocket::setsockopt(level, optname, optval, optlen);
+	
+	if (!result || errno != EOPNOTSUPP 
+	 || GUSIOTMInetOptions::DoSetSockOpt(&result, fEndpoint, level, optname, optval, optlen)
+	)
+		return result;
+
+	TOptMgmt 			optReq;
+	UInt8	 			optBuffer[ kOTOptionHeaderSize + sizeof(TIPAddMulticast) ];
+	TOption*	 		opt 	= (TOption*)optBuffer;
+	int					len;
+		
+	optReq.flags = T_NEGOTIATE;
+	optReq.opt.buf = (UInt8*) optBuffer;
+		
+	opt->level 	= INET_TCP;
+	opt->name 	= optname;
+	
+	switch (level) {
+	case IPPROTO_TCP:
+		switch (optname) {
+		case TCP_MAXSEG:
+		case TCP_NODELAY:
+			len = 4;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	default:
+		goto notSupported;
+	}
+	optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
+	memcpy(opt->value, optval, len);
+
+	return GUSISetMacError(OTOptionManagement(fEndpoint, &optReq, &optReq));
+notSupported:	
+	GUSI_ASSERT_CLIENT(false, ("setsockopt: illegal request %d\n", optname));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -306,25 +581,36 @@ const char * GUSIOTUdpStrategy::ConfigPath()
 
 \subsection{Implementation of [[GUSIOTUdpSocket]]}
 
-[[getsockopt]] and [[setsockopt]] are available for setting buffer sizes.
+[[getsockopt]] and [[setsockopt]] for [[GUSIOTUdpSocket]] add the options
+for multicast.
 <<Overridden member functions for [[GUSIOTUdpSocket]]>>=
 virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
 <<Member functions for class [[GUSIOTUdpSocket]]>>=
 int GUSIOTUdpSocket::getsockopt(int level, int optname, void *optval, socklen_t * optlen)
 {
+	int result = GUSIOTSocket::getsockopt(level, optname, optval, optlen);
+	
+	if (!result || errno != EOPNOTSUPP 
+	 || GUSIOTMInetOptions::DoGetSockOpt(&result, fEndpoint, level, optname, optval, optlen)
+	)
+		return result;
+	
 	TOptMgmt 	optReq;
 	UInt8	 	optBuffer[ kOTOptionHeaderSize + sizeof(long) ];
 	TOption*	opt 	= (TOption*)optBuffer;
+	int			len;
 		
 	optReq.flags = T_CURRENT;
 	optReq.opt.buf = (UInt8*) optBuffer;
 		
-	opt->level 	= INET_IP;
 	opt->name 	= optname;
 	
-	if (level == IPPROTO_IP) {
-		int	len;
+	switch (level) {
+	case IPPROTO_IP:
+		opt->level 	= INET_IP;
 		switch (optname) {
+		case IP_HDRINCL:
+		case IP_RCVDSTADDR:
 		case IP_BROADCAST:
 		case IP_MULTICAST_IF:
 			len = 4;
@@ -336,25 +622,29 @@ int GUSIOTUdpSocket::getsockopt(int level, int optname, void *optval, socklen_t 
 		default:
 			goto notSupported;
 		}
-		optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
-		if (GUSISetMacError(OTOptionManagement(fEndpoint, &optReq, &optReq)))
-			return -1;
-		switch (optname) {
-		case IP_BROADCAST:
-			*reinterpret_cast<char *>(optval) = 
-				*reinterpret_cast<long *>(opt->value) != 0;
-			*optlen = 1;
-			break;
-		case IP_MULTICAST_TTL:
-		case IP_MULTICAST_LOOP:
-		case IP_MULTICAST_IF:
-			memcpy(optval, opt->value, len);
-			*optlen = len;
-			break;
-		}
-		
-		return 0;
+		break;
+	default:
+		goto notSupported;
 	}
+	optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
+	if (GUSISetMacError(OTOptionManagement(fEndpoint, &optReq, &optReq)))
+		return -1;
+	switch (optname) {
+	case IP_MULTICAST_TTL:
+	case IP_MULTICAST_LOOP:
+		*reinterpret_cast<int *>(optval) = *reinterpret_cast<char *>(opt->value);
+		*optlen = 4;
+		break;
+	case IP_HDRINCL:
+	case IP_RCVDSTADDR:
+	case IP_BROADCAST:
+	case IP_MULTICAST_IF:
+		memcpy(optval, opt->value, len);
+		*optlen = len;
+		break;
+	}
+	
+	return 0;
 notSupported:	
 	GUSI_ASSERT_CLIENT(false, ("getsockopt: illegal request %d\n", optname));
 	
@@ -365,8 +655,15 @@ notSupported:
 <<Overridden member functions for [[GUSIOTUdpSocket]]>>=
 virtual int setsockopt(int level, int optname, void *optval, socklen_t optlen);
 <<Member functions for class [[GUSIOTUdpSocket]]>>=
-int GUSIOTUdpSocket::setsockopt(int level, int optname, void *optval, socklen_t)
+int GUSIOTUdpSocket::setsockopt(int level, int optname, void *optval, socklen_t optlen)
 {
+	int result = GUSIOTSocket::setsockopt(level, optname, optval, optlen);
+	
+	if (!result || errno != EOPNOTSUPP 
+	 || GUSIOTMInetOptions::DoSetSockOpt(&result, fEndpoint, level, optname, optval, optlen)
+	)
+		return result;
+
 	TOptMgmt 			optReq;
 	UInt8	 			optBuffer[ kOTOptionHeaderSize + sizeof(TIPAddMulticast) ];
 	TOption*	 		opt 	= (TOption*)optBuffer;
@@ -381,15 +678,16 @@ int GUSIOTUdpSocket::setsockopt(int level, int optname, void *optval, socklen_t)
 	if (level == IPPROTO_IP) {
 		int	len;
 		switch (optname) {
+		case IP_HDRINCL:
+		case IP_RCVDSTADDR:
 		case IP_BROADCAST:
-			val = *reinterpret_cast<long *>(optval) != 0;
-			optval = &val;
-			// Fall through
 		case IP_MULTICAST_IF:
 			len = 4;
 			break;
 		case IP_MULTICAST_TTL:
 		case IP_MULTICAST_LOOP:
+			val = *reinterpret_cast<long *>(optval) != 0;
+			optval = &val;
 			len = 1;
 			break;
 		case IP_ADD_MEMBERSHIP:

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.18 1999/06/30 07:42:08 neeri Exp $
+% $Id: Makefile.nw,v 1.19 1999/07/19 06:18:51 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.19  1999/07/19 06:18:51  neeri
+% Add SIOW support
+%
 % Revision 1.18  1999/06/30 07:42:08  neeri
 % Getting ready to release 2.0b3
 %
@@ -93,7 +96,7 @@ MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  ${SFIOInc} ${STLp
 COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on 
 Opt68K		=	-model far -mc68020 -mbg on
 OptPPC		=	-traceback
-MWCOpt		=	${COpt} ${MWCInc} ${MWCWarn}
+MWCOpt		=	${COpt} ${MWCInc} ${MWCWarn} -opt full
 MPWOpt		=	${COpt} ${MPWInc} -ER -includes unix -w 2,6,35
 C68K		=	MWC68K ${MWCOpt} ${Opt68K}
 CPPC		=	MWCPPC ${MWCOpt} ${OptPPC}

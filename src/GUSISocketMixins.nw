@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.7  1999/05/29 06:26:45  neeri
+% Fixed header guards
+%
 % Revision 1.6  1999/04/29 05:33:18  neeri
 % Fix fcntl prototype
 %
@@ -36,6 +39,7 @@ This section contains some building block classes for sockets:
 \item [[GUSISMState]] implements a state variable.
 \item [[GUSISMInputBuffer]] provides a [[GUSIBuffer]] for input.
 \item [[GUSISMOutputBuffer]]Êprovides a [[GUSIBuffer]] for output.
+\item [[GUSISMAsyncError]] provides storage for asynchronous errors.
 \end{itemize}
 
 <<GUSISocketMixins.h>>=
@@ -54,18 +58,20 @@ This section contains some building block classes for sockets:
 <<Definition of class [[GUSISMState]]>>
 <<Definition of class [[GUSISMInputBuffer]]>>
 <<Definition of class [[GUSISMOutputBuffer]]>>
+<<Definition of class [[GUSISMAsyncError]]>>
 
 <<Inline member functions for class [[GUSISMBlocking]]>>
 <<Inline member functions for class [[GUSISMState]]>>
 <<Inline member functions for class [[GUSISMInputBuffer]]>>
 <<Inline member functions for class [[GUSISMOutputBuffer]]>>
+<<Inline member functions for class [[GUSISMAsyncError]]>>
 
 #endif /* GUSI_INTERNAL */
 
 #endif /* _GUSISocketMixins_ */
 @
 
-Currently, all member functions are inline, so this file is merely a placeholder.
+Almost all member functions are inline, so this file is mostly a placeholder.
 <<GUSISocketMixins.cp>>=
 #include "GUSIInternal.h"
 #include "GUSISocketMixins.h"
@@ -136,7 +142,7 @@ public:
 @ %def GUSISMInputBuffer::DoGetSockOpt GUSISMInputBuffer::SoSetSockOpt
 @ %def GUSISMInputBuffer::DoIoctl
 
-[[GUSISMInputBuffer]] defines the output buffer and some socket options that go
+[[GUSISMOutputBuffer]] defines the output buffer and some socket options that go
 with it. 
 <<Definition of class [[GUSISMOutputBuffer]]>>=
 class GUSISMOutputBuffer {
@@ -151,6 +157,22 @@ public:
 						void *optval, socklen_t optlen);	
 };
 @ %def GUSISMOutputBuffer
+
+[[GUSISMAsyncError]] stores asynchronous errors and makes them available via
+[[getsockopt]]. [[GetAsyncError]] returns the error and resets the stored value.
+<<Definition of class [[GUSISMAsyncError]]>>=
+class GUSISMAsyncError {
+public:
+	GUSISMAsyncError();
+	int			fAsyncError;
+	int			SetAsyncPosixError(int error);
+	int			SetAsyncMacError(OSErr error);
+	int			GetAsyncError();
+	bool 		DoGetSockOpt(
+						int * result, int level, int optname, 
+						void *optval, socklen_t * optlen);
+};
+@ %def GUSISMAsyncError
 
 \subsection{Implementation of [[GUSISocketMixins]]}
 
@@ -277,6 +299,63 @@ inline bool GUSISMOutputBuffer::DoSetSockOpt(
 {
 	if (level == SOL_SOCKET && optname == SO_SNDBUF) {
 		fOutputBuffer.SwitchBuffer(*(int *)optval);
+		
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+<<Inline member functions for class [[GUSISMAsyncError]]>>=
+inline GUSISMAsyncError::GUSISMAsyncError()
+ : fAsyncError(0)
+{
+}
+@
+
+The central member functions of [[GUSISMAsyncError]] are [[SetAsyncXXXError]] and
+[[GetAsyncError]].
+<<Inline member functions for class [[GUSISMAsyncError]]>>=
+inline int GUSISMAsyncError::SetAsyncPosixError(int error)
+{
+	if (error) {
+		fAsyncError = error;
+		
+		return -1;
+	}
+	return 0;
+}
+inline int GUSISMAsyncError::GetAsyncError()
+{
+	int err = fAsyncError;
+	fAsyncError = 0;
+	return err;
+}
+@
+
+For some reason, the CW Pro 4 compilers generated bad code for this in some combination, so
+we make it out of line.
+<<Inline member functions for class [[GUSISMAsyncError]]>>=
+inline int GUSISMAsyncError::SetAsyncMacError(OSErr error)
+{
+	if (error) {
+		fAsyncError = GUSIMapMacError(error);
+		
+		return -1;
+	}
+	return 0;
+}
+@
+
+[[DoGetSockOpt]] only handles [[SO_ERROR]] (hi Philippe!).
+<<Inline member functions for class [[GUSISMAsyncError]]>>=
+inline bool GUSISMAsyncError::DoGetSockOpt(
+						int * result, int level, int optname, 
+						void *optval, socklen_t * optlen)
+{
+	if (level == SOL_SOCKET && optname == SO_ERROR) {
+		*(int *)optval 	= GetAsyncError();
+		*optlen 		= sizeof(int);
 		
 		return (*result = 0), true;
 	}

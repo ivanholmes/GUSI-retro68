@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.12  1999/06/28 05:56:01  neeri
+% Get rid of STL includes in header
+%
 % Revision 1.11  1999/06/08 04:31:29  neeri
 % Getting ready for 2.0b2
 %
@@ -97,6 +100,8 @@ first by all GUSI source files.
 @
 
 <<GUSIBasics.cp>>=
+#define GUSI_MESSAGE_LEVEL 5
+
 #include "GUSIInternal.h"
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
@@ -113,6 +118,7 @@ first by all GUSI source files.
 #include <AppleEvents.h>
 #include <QuickDraw.h>
 #include <MacTCP.h>
+#include <OpenTransport.h>
 
 <<Implementation of hook handling>>
 <<Implementation of error handling>>
@@ -237,7 +243,8 @@ variable. This happens either through the [[GUSISetPosixError]] routine, which
 stores its argument untranslated, or through the [[GUSISetMacError]]Êroutine,
 which translates MacOS error codes into the correct POSIX codes. The mapping
 of [[GUSISetMacError]] is not always appropriate, so some routines will have to
-preprocess some error codes. 
+preprocess some error codes. [[GUSIMapMacError]] returns the POSIX error corresponding
+to a MacOS error.
 
 The domain name routines use an analogous variable [[h_errno]], which is 
 manipulated with [[GUSISetHostError]] and [[GUSISetMacHostError]].
@@ -248,9 +255,10 @@ typedef short OSErr;
 
 int GUSISetPosixError(int error);
 int GUSISetMacError(OSErr error);
+int GUSIMapMacError(OSErr error);
 int GUSISetHostError(int error);
 int GUSISetMacHostError(OSErr error);
-@ %def GUSISetPosixError GUSISetMacError GUSISetHostError GUSISetMacHostError
+@ %def GUSISetPosixError GUSISetMacError GUSIMapMacError GUSISetHostError GUSISetMacHostError
 
 POSIX routines should never set [[errno]] from nonzero to zero. On the other
 hand, it's sometimes useful to see whether some particular region of the
@@ -399,8 +407,12 @@ case GUSI_EventHook + kHighLevelEvent:
 <<Implementation of error handling>>=
 int GUSISetPosixError(int error)
 {
-	if (error) {
+	if (error > 0) {
 		errno = error;
+		
+		return -1;
+	} else if (error < 0) {
+		errno = EINVAL;
 		
 		return -1;
 	} else
@@ -409,49 +421,171 @@ int GUSISetPosixError(int error)
 @
 
 <<Implementation of error handling>>=
-int GUSISetMacError(OSErr error)
+inline int GUSIErrorMapping(OSErr error, int posixError)
+{
+	GUSI_MESSAGE(("Error MacOS %d -> POSIX %d\n", error, posixError));
+	return posixError;
+}
+
+int GUSIMapMacError(OSErr error)
 {
 	switch (error) {
 	case noErr:
 		return 0;
+	case opWrErr:
+	case wrPermErr:
+		return GUSIErrorMapping(error, EPERM);
 	case bdNamErr:
-		return GUSISetPosixError(ENAMETOOLONG);
+		return GUSIErrorMapping(error, ENAMETOOLONG);
 	case afpObjectTypeErr:
-		return GUSISetPosixError(ENOTDIR);
+		return GUSIErrorMapping(error, ENOTDIR);
 	case fnfErr:
 	case dirNFErr:
-		return GUSISetPosixError(ENOENT);
+		return GUSIErrorMapping(error, ENOENT);
 	case dupFNErr:
-		return GUSISetPosixError(EEXIST);
+		return GUSIErrorMapping(error, EEXIST);
 	case dirFulErr:
 	case dskFulErr:
-		return GUSISetPosixError(ENOSPC);
+		return GUSIErrorMapping(error, ENOSPC);
 	case fBsyErr:
-		return GUSISetPosixError(EBUSY);
+		return GUSIErrorMapping(error, EBUSY);
 	case tmfoErr:
-		return GUSISetPosixError(ENFILE);
+		return GUSIErrorMapping(error, ENFILE);
 	case fLckdErr:
 	case permErr:
 	case afpAccessDenied:
-		return GUSISetPosixError(EACCES);
+	case kOTAccessErr:			/* -3152 Missing access permission					*/
+		return GUSIErrorMapping(error, EACCES);
 	case wPrErr:
 	case vLckdErr:
-		return GUSISetPosixError(EROFS);
+		return GUSIErrorMapping(error, EROFS);
 	case badMovErr:
-		return GUSISetPosixError(EINVAL);
+		return GUSIErrorMapping(error, EINVAL);
 	case diffVolErr:
-		return GUSISetPosixError(EXDEV);
+		return GUSIErrorMapping(error, EXDEV);
 	case openFailed:
-		return GUSISetPosixError(ECONNREFUSED);
+		return GUSIErrorMapping(error, ECONNREFUSED);
 	case duplicateSocket:
-		return GUSISetPosixError(EADDRINUSE);
+	case kOTAddressBusyErr:		/* -3172 Address requested is already in use		*/
+		return GUSIErrorMapping(error, EADDRINUSE);
 	case connectionTerminated:
-		return GUSISetPosixError(ECONNREFUSED);
+		return GUSIErrorMapping(error, ECONNREFUSED);
 	case commandTimeout:
-		return GUSISetPosixError(ETIMEDOUT);		
+		return GUSIErrorMapping(error, ETIMEDOUT);		
+	case ipBadLapErr:
+	case ipBadCnfgErr:
+	case ipNoCnfgErr:
+	case ipLoadErr:
+		return GUSIErrorMapping(error, ENETDOWN);
+	case memFullErr:
+		return GUSIErrorMapping(error, ENOMEM);
+	case kOTNoAddressErr:		/* -3154 No address was specified					*/
+	case kOTOutStateErr:		/* -3155 Call issued in wrong state					*/
+		return GUSIErrorMapping(error, ENOTCONN);
+	case kOTFlowErr:			/* -3161 Provider is flow-controlled				*/
+		return GUSIErrorMapping(error, EWOULDBLOCK);
+	case kOTNotSupportedErr:	/* -3167 Command is not supported					*/
+		return GUSIErrorMapping(error, EOPNOTSUPP);
+	case kOTCanceledErr:		/* -3180 The command was cancelled					*/
+		return GUSIErrorMapping(error, ECANCELED);
+	case kEPERMErr:		/*  Permission denied					*/
+		return GUSIErrorMapping(error, EPERM);
+	case kENOENTErr:		/*  No such file or directory			*/
+		return GUSIErrorMapping(error, ENOENT);
+	case kEINTRErr:		/*  Interrupted system service			*/
+		return GUSIErrorMapping(error, EINTR);
+	case kEIOErr:		/*  I/O error							*/
+		return GUSIErrorMapping(error, EIO);
+	case kENXIOErr:		/*  No such device or address			*/
+		return GUSIErrorMapping(error, ENXIO);
+	case kEBADFErr:		/*  Bad file number						*/
+		return GUSIErrorMapping(error, EBADF);
+	case kEAGAINErr:		/*  Seems to be returned for refused connections	*/
+		return GUSIErrorMapping(error, ECONNREFUSED);
+	case kENOMEMErr:		/*  Not enough space					*/
+		return GUSIErrorMapping(error, ENOMEM);
+	case kEACCESErr:		/*  Permission denied					*/
+		return GUSIErrorMapping(error, EACCES);
+	case kEFAULTErr:		/*  Bad address							*/
+		return GUSIErrorMapping(error, EFAULT);
+	case kEBUSYErr:		/*  Device or resource busy				*/
+		return GUSIErrorMapping(error, EBUSY);
+	case kEEXISTErr:		/*  File exists							*/
+		return GUSIErrorMapping(error, EEXIST);
+	case kENODEVErr:		/*  No such device						*/
+		return GUSIErrorMapping(error, ENODEV);
+	case kEINVALErr:		/*  Invalid argument					*/
+		return GUSIErrorMapping(error, EINVAL);
+	case kENOTTYErr:		/*  Not a character device				*/
+		return GUSIErrorMapping(error, ENOTTY);
+	case kEPIPEErr:		/*  Broken pipe							*/
+		return GUSIErrorMapping(error, EPIPE);
+	case kERANGEErr:		/*  Message size too large for STREAM	*/
+		return GUSIErrorMapping(error, ERANGE);
+	case kEWOULDBLOCKErr: 
+		return GUSIErrorMapping(error, EWOULDBLOCK);
+	case kEALREADYErr:		/* 										*/
+		return GUSIErrorMapping(error, EALREADY);
+	case kENOTSOCKErr:		/*  Socket operation on non-socket		*/
+		return GUSIErrorMapping(error, ENOTSOCK);
+	case kEDESTADDRREQErr:		/*  Destination address required		*/
+		return GUSIErrorMapping(error, EDESTADDRREQ);
+	case kEMSGSIZEErr:		/*  Message too long					*/
+		return GUSIErrorMapping(error, EMSGSIZE);
+	case kEPROTOTYPEErr:		/*  Protocol wrong type for socket		*/
+		return GUSIErrorMapping(error, EPROTOTYPE);
+	case kENOPROTOOPTErr:		/*  Protocol not available				*/
+		return GUSIErrorMapping(error, ENOPROTOOPT);
+	case kEPROTONOSUPPORTErr:		/*  Protocol not supported				*/
+		return GUSIErrorMapping(error, EPROTONOSUPPORT);
+	case kESOCKTNOSUPPORTErr:		/*  Socket type not supported			*/
+		return GUSIErrorMapping(error, ESOCKTNOSUPPORT);
+	case kEOPNOTSUPPErr:		/*  Operation not supported on socket	*/
+		return GUSIErrorMapping(error, EOPNOTSUPP);
+	case kEADDRINUSEErr:		/*  Address already in use				*/
+		return GUSIErrorMapping(error, EADDRINUSE);
+	case kEADDRNOTAVAILErr:		/*  Can't assign requested address		*/
+		return GUSIErrorMapping(error, EADDRNOTAVAIL);
+	case kENETDOWNErr:		/*  Network is down						*/
+		return GUSIErrorMapping(error, ENETDOWN);
+	case kENETUNREACHErr:		/*  Network is unreachable				*/
+		return GUSIErrorMapping(error, ENETUNREACH);
+	case kENETRESETErr:		/*  Network dropped connection on reset	*/
+		return GUSIErrorMapping(error, ENETRESET);
+	case kECONNABORTEDErr:		/*  Software caused connection abort	*/
+		return GUSIErrorMapping(error, ECONNABORTED);
+	case kECONNRESETErr:		/*  Connection reset by peer			*/
+		return GUSIErrorMapping(error, ECONNRESET);
+	case kENOBUFSErr:		/*  No buffer space available			*/
+		return GUSIErrorMapping(error, ENOBUFS);
+	case kEISCONNErr:		/*  Socket is already connected			*/
+		return GUSIErrorMapping(error, EISCONN);
+	case kENOTCONNErr:		/*  Socket is not connected				*/
+		return GUSIErrorMapping(error, ENOTCONN);
+	case kESHUTDOWNErr:		/*  Can't send after socket shutdown	*/
+		return GUSIErrorMapping(error, ESHUTDOWN);
+	case kETOOMANYREFSErr:		/*  Too many references: can't splice	*/
+		return GUSIErrorMapping(error, ETOOMANYREFS);
+	case kETIMEDOUTErr:		/*  Connection timed out				*/
+		return GUSIErrorMapping(error, ETIMEDOUT);
+	case kECONNREFUSEDErr:		/*  Connection refused					*/
+		return GUSIErrorMapping(error, ECONNREFUSED);
+	case kEHOSTDOWNErr:		/*  Host is down						*/
+		return GUSIErrorMapping(error, EHOSTDOWN);
+	case kEHOSTUNREACHErr:		/*  No route to host					*/
+		return GUSIErrorMapping(error, EHOSTUNREACH);
+	case kEINPROGRESSErr:		/* 										*/
+		return GUSIErrorMapping(error, EINPROGRESS);
+	case kESRCHErr:		/* 										*/
+		return GUSIErrorMapping(error, ESRCH);
 	default:
-		return GUSISetPosixError(EINVAL);
+		return GUSIErrorMapping(error, EINVAL);
 	}
+}
+
+int GUSISetMacError(OSErr error)
+{
+	return GUSISetPosixError(GUSIMapMacError(error));
 }
 @
 

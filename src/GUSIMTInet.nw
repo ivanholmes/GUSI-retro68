@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.10  1999/06/30 07:42:06  neeri
+% Getting ready to release 2.0b3
+%
 % Revision 1.9  1999/05/29 06:26:43  neeri
 % Fixed header guards
 %
@@ -96,7 +99,8 @@ class GUSIMTInetSocket :
 	protected 	GUSISMBlocking,
 	protected	GUSISMState,
 	protected	GUSISMInputBuffer,
-	protected 	GUSISMOutputBuffer
+	protected 	GUSISMOutputBuffer,
+	protected	GUSISMAsyncError
 {
 public:
 	GUSIMTInetSocket();
@@ -115,9 +119,8 @@ in an [[fAsyncError]]Êfield.
 StreamPtr	fStream;
 sockaddr_in	fSockAddr;
 sockaddr_in	fPeerAddr;
-OSErr		fAsyncError;	
 @ %def GUSIMTInetSocket::fStream GUSIMTInetSocket::fSockAddr 
-@ %def GUSIMTInetSocket::fPeerAddr GUSIMTInetSocket::fAsyncError
+@ %def GUSIMTInetSocket::fPeerAddr
 
 MacTCP I/O calls communicate by means of read and write data structures,
 of which we need only the most primitive variants. 
@@ -206,7 +209,7 @@ u_long GUSIMTInetSocket::HostAddr()
 Initial values should be fairly obvious.
 <<Member functions for class [[GUSIMTInetSocket]]>>=
 GUSIMTInetSocket::GUSIMTInetSocket()
-	: fStream(nil), fAsyncError(noErr)
+	: fStream(nil)
 {
 	memset(&fSockAddr, 0, sizeof(sockaddr_in));
 	fSockAddr.sin_family	= AF_INET;
@@ -330,6 +333,43 @@ int GUSIMTInetSocket::ioctl(unsigned int request, va_list arg)
 		return result;
 	
 	GUSI_ASSERT_CLIENT(false, ("ioctl: illegal request %d\n", request));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[getsockopt]] and [[setsockopt]] are available for setting buffer sizes and 
+getting asynchronous errors.
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::getsockopt(int level, int optname, void *optval, socklen_t * optlen)
+{
+	int	result;
+	
+	if (GUSISMInputBuffer::DoGetSockOpt(&result, level, optname, optval, optlen)
+	 || GUSISMOutputBuffer::DoGetSockOpt(&result, level, optname, optval, optlen)
+	 || GUSISMAsyncError::DoGetSockOpt(&result, level, optname, optval, optlen)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("getsockopt: illegal request %d\n", optname));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int setsockopt(int level, int optname, void *optval, socklen_t optlen);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::setsockopt(int level, int optname, void *optval, socklen_t optlen)
+{
+	int	result;
+	
+	if (GUSISMInputBuffer::DoSetSockOpt(&result, level, optname, optval, optlen)
+	 || GUSISMOutputBuffer::DoSetSockOpt(&result, level, optname, optval, optlen)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("setsockopt: illegal request %d\n", optname));
 	
 	return GUSISetPosixError(EOPNOTSUPP);
 }

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.3  1999/04/14 04:20:21  neeri
+% Override console hooks
+%
 % Revision 1.2  1999/04/10 04:53:58  neeri
 % Use simpler internal MSL routines
 %
@@ -273,12 +276,14 @@ FILE * fdopen(int fildes, const char *type)
 
 \subsection{Implementation of ANSI library specific internal GUSI functions}
 
+While there is a function [[__close_all]], it turns out that calling it is
+problematic, at least under CodeWarrior Pro 4, because it may fail 
+catastrophically upon being called a second time.
 <<Prototypes for internal MSL functions>>=
 void __flush_all(void);
-void __close_all(void);
 <<Implementation of ANSI library specific internal GUSI functions>>=
-void GUSIStdioClose() { __close_all();  }
-void GUSIStdioFlush() { __flush_all(); 	}
+void GUSIStdioClose() { 				 	 	}
+void GUSIStdioFlush() { __flush_all(); 			}
 @
 
 <<Implementation of ANSI library specific internal GUSI functions>>=

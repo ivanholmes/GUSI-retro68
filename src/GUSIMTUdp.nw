@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.6  1999/07/20 04:25:53  neeri
+% Fixed race condition in sendto()
+%
 % Revision 1.5  1999/06/28 06:04:59  neeri
 % Support interrupted calls
 %
@@ -197,6 +200,7 @@ void GUSIMTUSendDone(UDPiopb * pb)
 		case insufficientResources:
 			break; /* Queue overflow, discard packet but proceed */
 		default:
+			sock->SetAsyncMacError(sock->fSendPB.ioResult);
 			for (long valid; valid = sock->fOutputBuffer.Valid(); )
 				sock->fOutputBuffer.FreeBuffer(nil, valid);
 			sock->fWriteShutdown 	= true;
@@ -290,6 +294,7 @@ void GUSIMTURecvDone(UDPiopb * pb)
 			GUSIMTURecv(sock);
 			break;
 		default:
+			sock->SetAsyncMacError(sock->fRecvPB.ioResult);
 			sock->fReadShutdown = true;
 			break;
 		}
@@ -463,8 +468,11 @@ ssize_t GUSIMTUdpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void 
 @
 
 <<Sanity checks for [[GUSIMTUdpSocket::recvfrom()]]>>=
-if (fReadShutdown&& !fInputBuffer.Valid())
-	return 0;
+if (!fInputBuffer.Valid())
+	if (GUSISetPosixError(GetAsyncError()))
+		return -1;
+	else if (fReadShutdown)
+		return 0;
 if (!GUSI_CASSERT_CLIENT(!from || *fromlen >= int(sizeof(sockaddr_in))))
 	return GUSISetPosixError(EINVAL);
 @
@@ -520,6 +528,8 @@ ssize_t GUSIMTUdpSocket::sendto(const GUSIGatherer & buffer, int flags, const vo
 @ %def GUSIMTUdpSocket::sendto
 
 <<Sanity checks for [[GUSIMTUdpSocket::sendto()]]>>=
+if (GUSISetPosixError(GetAsyncError()))
+	return -1;
 if (!GUSI_CASSERT_CLIENT(!to || addrlen >= int(sizeof(sockaddr_in))))
 	return GUSISetPosixError(EINVAL);
 if (!GUSI_CASSERT_CLIENT(buffer.Length() < 0x10000))
@@ -556,10 +566,10 @@ bool GUSIMTUdpSocket::select(bool * canRead, bool * canWrite, bool *)
 	
 	bool cond = false;
 	if (canRead)
-		if (*canRead = fReadShutdown || fInputBuffer.Valid() > 0)
+		if (*canRead = fReadShutdown || fAsyncError || fInputBuffer.Valid() > 0)
 			cond = true;
 	if (canWrite)
-		if (*canWrite = fWriteShutdown || fOutputBuffer.Free()>1600)
+		if (*canWrite = fWriteShutdown || fAsyncError || fOutputBuffer.Free()>1600)
 			cond = true;
 		
 	return cond;
