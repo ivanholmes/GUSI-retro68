@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.19  2001/01/17 08:31:10  neeri
+% Added PPC error codes, tweaked nullEvent handling, added atomic locks
+%
 % Revision 1.18  2000/10/16 04:34:22  neeri
 % Releasing 2.1.2
 %
@@ -111,7 +114,6 @@ first by all GUSI source files.
 <<Definition of error handling>>
 <<Definition of event handling>>
 <<Definition of string formatting>>
-<<Definition of locking primitives>>
 
 #endif /* GUSI_SOURCE */
 
@@ -144,7 +146,6 @@ first by all GUSI source files.
 <<Implementation of error handling>>
 <<Implementation of event handling>>
 <<Implementation of string formatting>>
-<<Implementation of locking primitives>>
 @
 
 \section{Definition of compiler features}
@@ -312,17 +313,6 @@ we use an internal version which can be overridden.
 <<Definition of string formatting>>=
 int GUSI_vsprintf(char * s, const char * format, va_list args);
 int GUSI_sprintf(char * s, const char * format, ...);
-@
-
-\section{Definition of locking primitives}
-
-On extremely rare occasions, we need an atomic lock. Since neither Open Transport
-nor DriverServicesLib are available across quite all Macs, we provide our own implementation.
-<<Definition of locking primitives>>=
-typedef unsigned	GUSIAtomicMutex;
-
-bool GUSIAtomicLock(GUSIAtomicMutex * mutex);
-void GUSIAtomicUnlock(GUSIAtomicMutex *mutex);
 @
 
 \section{Implementation of hook handling}
@@ -711,36 +701,5 @@ int GUSI_sprintf(char * s, const char * format, ...)
 	va_end(ap);
 	
 	return len;
-}
-@
-
-\section{Implementation of locking primitives}
-
-Our code relies on a primitive shamelessly borrowed from OpenTransport. Our PowerPC implementation 
-(which switches in 68K) is rather slow, but should have a good chance to remain portable.
-<<Implementation of locking primitives>>=
-#if TARGET_OS_MAC && TARGET_CPU_68K && !TARGET_RT_MAC_CFM
-
-#define GUSIAtomicLockPrimitive(oldValue, newValue, dest)	\
-	OTCompareAndSwap32((oldValue), (newValue), (UInt32 *) (dest))
-#else
-static unsigned short sGUSIAtomicLockPrimitive[] = {0x0ED0, 0x0040, 0x57C0, 0x7201, 0xC081, 0x4E75};
-#define GUSIAtomicLockPrimitive(oldValue, newValue, dest)	\
-	CallUniversalProc((UniversalProcPtr) sGUSIAtomicLockPrimitive, kRegisterBased 	\
-		 | RESULT_SIZE(sizeof(bool)) | REGISTER_RESULT_LOCATION(kRegisterD0)		\
-	     | REGISTER_ROUTINE_PARAMETER(1, kRegisterD0, SIZE_CODE(sizeof(unsigned))) 	\
-	     | REGISTER_ROUTINE_PARAMETER(2, kRegisterD1, SIZE_CODE(sizeof(unsigned))) 	\
-	     | REGISTER_ROUTINE_PARAMETER(3, kRegisterA0, SIZE_CODE(sizeof(unsigned*))),\
-		 (oldValue), (newValue), (dest))
-#endif
-
-bool GUSIAtomicLock(GUSIAtomicMutex * mutex)
-{
-	return GUSIAtomicLockPrimitive(0, 1, mutex);
-}
-
-void GUSIAtomicUnlock(GUSIAtomicMutex *mutex)
-{
-	*mutex = 0;
 }
 @
