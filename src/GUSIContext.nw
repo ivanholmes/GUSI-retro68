@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.25  2002/09/03 05:13:56  neeri
+% Reengineered signal handling to properly handle handlers that longjmp() [GUSI Bug #564063]
+%
 % Revision 1.24  2002/01/07 05:56:20  neeri
 % Compatibility fixes for CodeWarrior Pro 7
 %
@@ -718,16 +721,17 @@ GUSIContext::~GUSIContext()
 
 Furthermore, at the end of an application, we need some global cleanup. This
 is especially true for MPW tools. Furthermore, we shouldn't start throwing away
-contexts before all sockets are closed. Afterwards, we kill the [[GUSIProcess]]
-instance as well.
+contexts before all sockets are closed. The [[GUSIProcess]] instance needs
+to be killed first as well, because that can trigger closing sockets which were
+still pending.
 <<Implementation of completion handling>>=
 void GUSIContext::Queue::LiquidateAll()
 {
 	GUSIContextFactory::DeleteInstance();
 	GUSIDescriptorTable::CloseAllDescriptors();
+	GUSIProcess::DeleteInstance();
 	while (!empty())
 		front()->Liquidate();
-	GUSIProcess::DeleteInstance();
 }
 
 void GUSIContext::Liquidate()
