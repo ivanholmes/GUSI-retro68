@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.2 1996/11/18 00:53:47 neeri Exp $
+% $Id: Makefile.nw,v 1.3 1996/11/24 12:52:10 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.3  1996/11/24  12:52:10  neeri
+% Added GUSIPipeSockets
+%
 % Revision 1.2  1996/11/18  00:53:47  neeri
 % TestTimers (basic threading/timer test) works
 %
@@ -52,9 +55,10 @@ html 	:	$(HTMLS)
 
 Almost all GUSI source files are built from nowebs.
 <<Source files for GUSI>>=
-SRCWEBS		=	GUSIDiag.nw		GUSIBasics.nw	GUSISocket.nw	GUSIBuffer.nw	\
-				GUSIPipe.nw
-TESTWEBS	=	TestTimers.nw	TestPipes.nw
+SRCWEBS		=	GUSIDiag.nw			GUSIBasics.nw		GUSISocket.nw		\
+				GUSIBuffer.nw		GUSIPipe.nw			GUSIFactory.nw		\
+				GUSISocketMixins.nw	GUSIMTInet.nw		GUSIMTTcp.nw
+TESTWEBS	=	TestTimers.nw		TestPipes.nw		TestMTTcp.nw
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) $(TESTWEBS)
 WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/)
@@ -125,6 +129,7 @@ ObjectsPPC	:	Obj $(OBJPPC)
 <<Test build rules for GUSI>>=
 <<Build rules for [[TestTimers]]>>
 <<Build rules for [[TestPipes]]>>
+<<Build rules for [[TestMTTcp]]>>
 @
 
 <<Build rules for [[TestTimers]]>>=
@@ -140,6 +145,13 @@ tests	::	TestPipes
 
 TestPipes : TestPipes.cp.o.68K
 	${Link68K} -o TestPipes :Obj:{TestPipes.cp.o.68K $(OBJ68K)} $(LibFiles68K)
+@
+
+<<Build rules for [[TestMTTcp]]>>=
+tests	::	TestMTTcp
+
+TestMTTcp : TestMTTcp.cp.o.68K
+	${Link68K} -o TestMTTcp :Obj:{TestMTTcp.cp.o.68K $(OBJ68K)} $(LibFiles68K)
 @
 
 <<Libraries for GUSI tests>>=
