@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.9  1999/03/17 09:05:13  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.8  1998/11/22 23:07:01  neeri
 % Releasing 2.0a4 in a hurry
 %
@@ -226,7 +229,7 @@ console.
 <<Maintaining properties for [[GUSISocket]]>>=
 virtual int getsockopt(int level, int optname, void *optval, socklen_t * optlen);
 virtual int setsockopt(int level, int optname, void *optval, socklen_t optlen);
-virtual int	fcntl(unsigned int cmd, va_list arg);
+virtual int	fcntl(int cmd, va_list arg);
 virtual int	ioctl(unsigned int request, va_list arg);
 virtual int	isatty();
 @ %def GUSISocket::getsockopt GUSISocket::setsockopt 
@@ -346,7 +349,7 @@ int GUSISocket::getsockopt(int, int, void *, socklen_t *)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
 int GUSISocket::setsockopt(int, int, void *, socklen_t )
 	<<No default implementation, return [[EOPNOTSUPP]]>>
-int	GUSISocket::fcntl(unsigned int, va_list)
+int	GUSISocket::fcntl(int, va_list)
 	<<No default implementation, return [[EOPNOTSUPP]]>>
 int	GUSISocket::ioctl(unsigned int, va_list)
 	<<No default implementation, return [[EOPNOTSUPP]]>>

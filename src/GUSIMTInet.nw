@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.7  1999/03/17 09:05:08  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.6  1998/10/25 11:57:35  neeri
 % Ready to release 2.0a3
 %
@@ -291,9 +294,9 @@ int GUSIMTInetSocket::shutdown(int how)
 
 [[fcntl()]] handles the blocking support.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
-virtual int fcntl(unsigned int cmd, va_list arg);
+virtual int fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-int GUSIMTInetSocket::fcntl(unsigned int cmd, va_list arg)
+int GUSIMTInetSocket::fcntl(int cmd, va_list arg)
 {
 	int	result;
 	

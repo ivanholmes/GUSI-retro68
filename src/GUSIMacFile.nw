@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.8  1999/04/10 04:54:39  neeri
+% stat() was broken for directories
+%
 % Revision 1.7  1999/03/29 09:51:28  neeri
 % New configuration system with support for hardcoded configurations.
 %
@@ -413,8 +416,8 @@ int GUSIMacFileDevice::stat(GUSIFileToken & file, struct stat * buf)
 
 Any existing device should return an OK result, so give just a set of defaults.
 <<[[return]] an alibi [[stat]] buffer>>=
-buf->st_dev			=	0;
-buf->st_ino			=	0;
+buf->st_dev			=	'dev ';
+buf->st_ino			=	'????';
 buf->st_mode		=	S_IFCHR | 0666 ;
 buf->st_nlink		=	1;
 buf->st_uid			=	0;
@@ -1178,9 +1181,9 @@ int GUSIMacFileSocket::fsync()
 
 [[fcntl()]] handles the blocking support.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
-virtual int fcntl(unsigned int cmd, va_list arg);
+virtual int fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
-int GUSIMacFileSocket::fcntl(unsigned int cmd, va_list arg)
+int GUSIMacFileSocket::fcntl(int cmd, va_list arg)
 {
 	int	result;
 	

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.5  1999/03/17 09:05:13  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.4  1998/10/11 16:45:24  neeri
 % Ready to release 2.0a2
 %
@@ -77,7 +80,7 @@ class GUSISMBlocking {
 public:
 	GUSISMBlocking();
 	bool	fBlocking;
-	bool	DoFcntl(int * result, unsigned int cmd, va_list arg);
+	bool	DoFcntl(int * result, int cmd, va_list arg);
 	bool 	DoIoctl(int * result, unsigned int request, va_list arg);
 };
 @ %def GUSISMBlocking GUSISMBlocking::fBlocking GUSISMBlocking::DoFcntl
@@ -159,7 +162,7 @@ inline GUSISMBlocking::GUSISMBlocking() : fBlocking(true)	{}
 For historical reasons, there is both an [[ioctl()]] and a [[fcntl()]] interface
 to the blocking flag.
 <<Inline member functions for class [[GUSISMBlocking]]>>=
-inline bool GUSISMBlocking::DoFcntl(int * result, unsigned int cmd, va_list arg)
+inline bool GUSISMBlocking::DoFcntl(int * result, int cmd, va_list arg)
 {
 	switch(cmd) {
 	case F_GETFL : 

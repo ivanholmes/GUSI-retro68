@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.5  1999/03/29 09:51:28  neeri
+% New configuration system with support for hardcoded configurations.
+%
 % Revision 1.4  1999/03/17 09:05:08  neeri
 % Added GUSITimer, expanded docs
 %
@@ -379,9 +382,9 @@ off_t GUSIMPWSocket::lseek(off_t offset, int whence)
 
 [[fcntl]] and [[ioctl]] have to get their final arguments from [[va_lists]].
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=
-virtual int	fcntl(unsigned int cmd, va_list arg);
+virtual int	fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIMPWSocket]]>>=
-int GUSIMPWSocket::fcntl(unsigned int cmd, va_list arg)
+int GUSIMPWSocket::fcntl(int cmd, va_list arg)
 {
 	return MPW_fcntl(fFD, cmd, va_arg(arg, int));
 }

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.6  1999/03/29 09:51:29  neeri
+% New configuration system with support for hardcoded configurations.
+%
 % Revision 1.5  1999/03/17 09:05:11  neeri
 % Added GUSITimer, expanded docs
 %
@@ -166,7 +169,7 @@ ssize_t write(int s, const void *buffer, size_t buflen)
 
 All requests to [[fcntl]] except for [[F_DUPFD]] get dispatched to the socket.
 <<POSIX function wrappers>>=
-int fcntl(int s, unsigned int cmd, ...)
+int fcntl(int s, int cmd, ...)
 {
 	va_list arglist;
 	va_start(arglist, cmd);
