@@ -5,3 +5,5 @@ lib/GUSI_ForeignThreads.PPC.Lib	GUSI support for non-GUSI created threads
 lib/GUSI_MPW.PPC.Lib			GUSI MPW support 
 lib/GUSI_Sfio.PPC.Lib			GUSI support for Sfio library
 lib/GUSI_SIOUX.PPC.Lib			GUSI support for SIOUX console library
+project/GUSI2_CWP7.mcp.xml
+Examples/GUSITest_CWP7.mcp.xml
