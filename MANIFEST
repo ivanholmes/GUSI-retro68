@@ -89,6 +89,8 @@ lib/GUSI_MSL.68K.Lib			GUSI support for Metrowerks standard library
 lib/GUSI_MSL.PPC.Lib
 lib/GUSI_SIOUX.68K.Lib
 lib/GUSI_SIOUX.PPC.Lib
+lib/GUSI.r
+lib/GUSI.rsrc
 scripts/EzDepend				Tool to create makefile dependences
 scripts/update-source			Conditional file duplication & locking
 scripts/weavem					Noweb Weaving script
@@ -147,6 +149,7 @@ src/tangled/GUSIMSL.cp
 src/tangled/GUSIMTInet.cp
 src/tangled/GUSIMTNetDB.cp
 src/tangled/GUSIMTTcp.cp
+src/tangled/GUSIMTUdp.cp
 src/tangled/GUSIMacFile.cp
 src/tangled/GUSINetDB.cp
 src/tangled/GUSINull.cp
@@ -157,9 +160,11 @@ src/tangled/GUSIPPC.cp
 src/tangled/GUSIPOSIX.cp
 src/tangled/GUSIPThread.cp
 src/tangled/GUSIPipe.cp
+src/tangled/GUSISIOUX.cp
 src/tangled/GUSISocket.cp
 src/tangled/GUSISocketMixins.cp
 src/tangled/GUSISpecific.cp
+src/tangled/GUSITimer.cp
 test/Makefile.mk
 test/Makefile.nw
 test/GUSIConfig_MTINET.c
@@ -175,6 +180,7 @@ test/TestMTTcp.nw
 test/TestMutex.nw
 test/TestPipes.nw
 test/TestTimers.nw
+test/tangled/TestDaytime.cp
 test/tangled/TestDuplicate.cp
 test/tangled/TestFileSpecs.cp
 test/tangled/TestHTGet.cp
