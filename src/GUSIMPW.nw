@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.14  2001/03/09 09:21:51  neeri
+% MPW tools were unable to open files which were open as windows [Thomas Wegner, MacPerl Bug #231006]
+%
 % Revision 1.13  2001/01/17 08:48:04  neeri
 % Introduce Expired(), Reset()
 %
@@ -298,7 +301,8 @@ GUSISocket * GUSIMPWDevice::open(GUSIFileToken & file, int flags)
 	if (!ConnectToMPWLibrary())
 		return GUSISetPosixError(ENOEXEC), static_cast<GUSISocket *>(nil);
 
-	int fd 	= MPW_open(file.Path(), TranslateOpenFlags(flags));
+	<<Normalize [[path]] for MPW>>
+	int fd 	= MPW_open(path, TranslateOpenFlags(flags));
 	
 	if (fd == -1) {
 		return static_cast<GUSISocket *>(nil);
@@ -308,6 +312,15 @@ GUSISocket * GUSIMPWDevice::open(GUSIFileToken & file, int flags)
 	} else
 		return stdopen(fd, flags);
 }
+@
+
+To ensure that our fancy path handling gets applied to all complex paths, but MPW gets
+to do its magic on [[Dev:]] paths, we normalize paths if they contain more than 1 colon.
+<<Normalize [[path]] for MPW>>=
+const char * path	= file.Path();
+const char * colon	= strchr(path, ':');
+if (colon && strchr(colon, ':'))
+	path = file.RelativePath();
 @
 
 [[stdopen]] handles the GUSI side of the opening.
