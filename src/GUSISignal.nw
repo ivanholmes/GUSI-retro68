@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.10  2002/09/05 03:00:27  neeri
+% Don't execute SIG_DFL as a procedure pointer
+%
 % Revision 1.9  2002/09/03 05:13:56  neeri
 % Reengineered signal handling to properly handle handlers that longjmp() [GUSI Bug #564063]
 %
@@ -797,9 +800,9 @@ useconds_t ualarm(useconds_t delay, useconds_t interval)
 	
 	GUSIAlarm * a = sGUSIAlarm.get();
 	if (a) 
-		togo = static_cast<useconds_t>(a->Restart(static_cast<long>(interval)));
+		togo = static_cast<useconds_t>(a->Restart(-static_cast<long>(interval)));
 	else
-		sGUSIAlarm = auto_ptr<GUSIAlarm>(a = new GUSIAlarm(interval));
+		sGUSIAlarm = auto_ptr<GUSIAlarm>(a = new GUSIAlarm(-static_cast<long>(interval)));
 	if (a && delay)
 		a->MicroSleep(delay);
 	
