@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.9  2002/09/03 05:13:56  neeri
+% Reengineered signal handling to properly handle handlers that longjmp() [GUSI Bug #564063]
+%
 % Revision 1.8  2002/01/02 19:56:06  neeri
 % Disable blocking in signal handler until siglongjmp() is implemented, if ever (MacPerl bug #470321)
 %
@@ -445,7 +448,8 @@ void GUSISigProcess::Raise(int sig, GUSISigContext * context)
 	if (act.sa_handler == SIG_IGN)
 		return; // Ignore signal
 	else if (act.sa_handler == SIG_DFL)
-		DefaultAction(sig, act);
+		if (DefaultAction(sig, act))
+			return;
 	
 	<<Execute the signal handler>>
 }
@@ -497,8 +501,11 @@ bool GUSISigProcess::DefaultIsIgnore(int sig)
 
 bool GUSISigProcess::DefaultAction(int sig, const struct sigaction &)
 {
-	if (!DefaultIsIgnore(sig))
+	if (!DefaultIsIgnore(sig)) {
 		_exit(1);
+		
+		return true;
+	}
 	
 	return false;
 }
