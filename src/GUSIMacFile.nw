@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.18  1999/11/15 07:24:32  neeri
+% Return error for stat() of nonexistent files.
+%
 % Revision 1.17  1999/09/09 07:19:19  neeri
 % Fix read-ahead switch-off
 %
@@ -190,12 +193,25 @@ GUSIMacFileDevice::~GUSIMacFileDevice()
 }
 @
 
-[[GUSIMacFileDevice]] will handle all file requests thrown at it, but no
-device requests.
+[[GUSIMacFileDevice]] will handle no device requests. It will always fail
+if any parent directory of the file does not exist, and for most calls
+fails unless the file itself exists.
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 bool GUSIMacFileDevice::Want(GUSIFileToken & file)
 {
-	return file.IsFile();
+	if (!file.IsFile())
+		return false;
+	if (!file.Error() && file.Exists())
+		return true;
+	if (file.Error() == fnfErr) 
+		switch (file.WhichRequest()) {
+		case GUSIFileToken::kWillOpen:
+		case GUSIFileToken::kWillMkdir:
+		case GUSIFileToken::kWillSymlink:	// A borderline case
+			return true;
+		}
+	
+	return false;
 }
 @
 
@@ -1112,7 +1128,7 @@ for the current ones to complete.
 if (fReadPB.ioParam.ioResult == 1) {
 	AddContext();
 	while (fReadPB.ioParam.ioResult == 1)
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 }
 @
@@ -1139,7 +1155,7 @@ void GUSIMacFileSocket::SyncWrite()
 	fOutputBuffer.Release();
 	AddContext();
 	while (!fWriteShutdown && fOutputBuffer.Valid())
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 	fOutputBuffer.Lock();
 	fWriteBehind = saveWriteBehind;
@@ -1217,7 +1233,7 @@ while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 				return offset;
 		AddContext();
 		while (!fReadShutdown && !fInputBuffer.Valid())
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
 	}
 }
@@ -1324,7 +1340,7 @@ for (lseek(0, SEEK_END); fPosition < targetPos; ) {
 if (!fWriteShutdown && !fOutputBuffer.Free()) {
 	AddContext();
 	while (!fWriteShutdown && !fOutputBuffer.Free())
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 }
 if (fWriteShutdown)
@@ -1762,8 +1778,8 @@ virtual dirent    *	readdir();
 dirent *	GUSIMacDirectory::readdir()
 {
 	fDir[fPos];
-	if (fDir.Error())
-		return GUSISetMacError(fDir.Error()), static_cast<dirent *>(nil);
+	if (OSErr err = fDir.Error())
+		return GUSISetMacError(err == fnfErr ? 0 : err), static_cast<dirent *>(nil);
 		
 	++fPos;
 	const GUSICatInfo * info(fDir.CatInfo());
