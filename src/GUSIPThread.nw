@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.7  1999/08/26 05:45:07  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.6  1999/07/07 04:17:42  neeri
 % Final tweaks for 2.0b3
 %
@@ -417,7 +420,24 @@ Since we're only dealing with cooperative threads, all synchronization
 mechanisms can be implemented using means that might look naive to a student
 of computer science, but that actually work perfectly well in our case.
 
-We currently don't support mutex and condition variable attributes.
+We currently don't support mutex and condition variable attributes. To minimize
+the amount of code changes necessary inclients, we support creating and destroying
+them, at least.
+<<Pthreads function declarations>>=
+int pthread_mutexattr_init(pthread_mutexattr_t * attr);
+int pthread_mutexattr_destroy(pthread_mutexattr_t * attr);
+<<Implementation of Pthread varia>>=
+int pthread_mutexattr_init(pthread_mutexattr_t *)
+{
+	return 0;
+}
+
+int pthread_mutexattr_destroy(pthread_mutexattr_t *)
+{
+	return 0;
+}
+@ %def pthread_mutexattr_init pthread_mutexattr_destroy
+
 <<Pthreads function declarations>>=
 int pthread_mutex_init(pthread_mutex_t * mutex, const pthread_mutexattr_t *);
 int pthread_mutex_destroy(pthread_mutex_t * mutex);
@@ -487,6 +507,22 @@ int pthread_mutex_unlock(pthread_mutex_t * mutex)
 }
 @ %def pthread_mutex_unlock
 
+On to condition variable attributes, which we don't really support either.
+<<Pthreads function declarations>>=
+int pthread_condattr_init(pthread_condattr_t * attr);
+int pthread_condattr_destroy(pthread_condattr_t * attr);
+<<Implementation of Pthread varia>>=
+int pthread_condattr_init(pthread_condattr_t *)
+{
+	return 0;
+}
+
+int pthread_condattr_destroy(pthread_condattr_t *)
+{
+	return 0;
+}
+@ %def pthread_condattr_init pthread_condattr_destroy
+
 Condition variables in some respects work very similar to mutexes.
 <<Pthreads function declarations>>=
 int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t *);
@@ -501,6 +537,8 @@ int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t *)
 
 int pthread_cond_destroy(pthread_cond_t * cond)
 {
+	pthread_cond_broadcast(cond);
+	
 	delete *cond;
 	*cond = 0;
 	
@@ -524,7 +562,8 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 		*cond = new GUSIContextQueue;
 	cond[0]->push(GUSIContext::Current());
 	GUSIContext::Yield(true);
-	cond[0]->remove(GUSIContext::Current());
+	if (*cond)
+		cond[0]->remove(GUSIContext::Current());
 	return pthread_mutex_lock(mutex);
 }
 @ %def pthread_cond_wait
@@ -555,7 +594,8 @@ int pthread_cond_timedwait(
 	GUSIContext::Current()->ClearWakeups();
 	timer.MicroSleep(interval.Get(GUSITime::usecs));
 	GUSIContext::Yield(true);
-	cond[0]->remove(GUSIContext::Current());
+	if (*cond)
+		cond[0]->remove(GUSIContext::Current());
 	return pthread_mutex_lock(mutex);
 }
 @ %def pthread_cond_timedwait
