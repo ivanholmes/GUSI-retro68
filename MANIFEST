@@ -226,7 +226,7 @@ test/tangled/TestPipes.cp
 test/tangled/TestTimers.cp
 Examples/GUSIFileTest.c			Interactive C test programs
 Examples/GUSIINETTest.c
-Examples/GUSIIPPCTest.c
+Examples/GUSIPPCTest.c
 Examples/GUSISocketTest.c
 Examples/GUSITest\040(MSL).mcp.xml
 Examples/GUSITest.c
