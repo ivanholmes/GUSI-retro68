@@ -62,6 +62,7 @@
 #define	O_CREAT		0x0200		/* create if nonexistant */
 #define	O_TRUNC		0x0400		/* truncate to zero length */
 #define	O_EXCL		0x0800		/* error if already exists */
+
 #ifndef _POSIX_SOURCE
 /* Mac specific */
 #define O_ALIAS		0x2000		/* Open alias file (if the file is an alias) */

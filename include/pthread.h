@@ -5,6 +5,9 @@
 // % Language	:	C++                                                        
 // %                                                                       
 // % $Log: GUSIPThread.nw,v $                                              
+// % Revision 1.4  1999/05/30 03:06:55  neeri                              
+// % MPW compiler compatibility, recursive mutex locks                     
+// %                                                                       
 // % Revision 1.3  1999/03/17 09:05:12  neeri                              
 // % Added GUSITimer, expanded docs                                        
 // %                                                                       

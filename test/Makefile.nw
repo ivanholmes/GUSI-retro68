@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.13 1999/03/17 09:05:15 neeri Exp $
+% $Id: Makefile.nw,v 1.14 1999/05/30 03:09:34 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.14  1999/05/30 03:09:34  neeri
+% Added support for MPW compilers
+%
 % Revision 1.13  1999/03/17 09:05:15  neeri
 % Added GUSITimer, expanded docs
 %
@@ -167,7 +170,6 @@ tangled :
 	NewFolder	tangled
 @
 
-
 We do tests on various levels of abstraction.
 
 <<Test build rules for GUSI>>=
@@ -191,6 +193,7 @@ C/C++ library untouched.
 <<Build rules for [[TestDuplicate]]>>
 @
 
+[[TestTimers]] uses three threads sleeping on drift free timers to print elements in the Hamming sequence.
 <<Build rules for [[TestTimers]]>>=
 tests	::	TestTimers.68K TestTimers.PPC TestTimers.SC TestTimers.MrC
 
@@ -204,6 +207,7 @@ TestTimers.MrC : TestTimers.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestTimers.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestTimers.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestPipes]] sends a data stream through a pipe.
 <<Build rules for [[TestPipes]]>>=
 tests	::	TestPipes.68K TestPipes.PPC TestPipes.SC TestPipes.MrC
 
@@ -217,6 +221,8 @@ TestPipes.MrC : TestPipes.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestPipes.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestPipes.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestMTTcp]] tests TCP sockets by sending a data stream to an echo port and by waiting for a connection
+on port 7000.
 <<Build rules for [[TestMTTcp]]>>=
 tests	::	TestMTTcp.68K TestMTTcp.PPC TestMTTcp.SC TestMTTcp.MrC
  
@@ -230,6 +236,7 @@ TestMTTcp.MrC : TestMTTcp.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestMTTcp.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestMTTcp.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestFileSpecs]] lists the contents of the current directory.
 <<Build rules for [[TestFileSpecs]]>>=
 tests	::	TestFileSpecs.68K TestFileSpecs.PPC TestFileSpecs.SC TestFileSpecs.MrC
 
@@ -243,6 +250,7 @@ TestFileSpecs.MrC : TestFileSpecs.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestFileSpecs.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestFileSpecs.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestHTGet]] executes a HTTP GET request.
 <<Build rules for [[TestHTGet]]>>=
 tests	::	TestHTGet.68K TestHTGet.PPC TestHTGet.SC TestHTGet.MrC
 
@@ -256,6 +264,7 @@ TestHTGet.MrC : TestHTGet.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestHTGet.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestDuplicate]] duplicates a file.
 <<Build rules for [[TestDuplicate]]>>=
 tests	::	TestDuplicate.68K TestDuplicate.PPC TestDuplicate.SC TestDuplicate.MrC
 
@@ -269,6 +278,7 @@ TestDuplicate.MrC : TestDuplicate.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestDuplicate.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestMutex]] demonstrates the pthread mutual exclusion mechanisms.
 <<Build rules for [[TestMutex]]>>=
 tests	::	TestMutex.68K TestMutex.PPC TestMutex.SC TestMutex.MrC
 
@@ -290,6 +300,7 @@ The next group works on the level of POSIX I/O.
 <<Build rules for [[TestDaytime]]>>
 @
 
+[[TestMPWFD]] writes text to the file descriptors 1 and 2.
 <<Build rules for [[TestMPWFD]]>>=
 tests	::	TestMPWFD.68K TestMPWFD.PPC TestMPWFD.SC TestMPWFD.MrC
 
@@ -303,6 +314,7 @@ TestMPWFD.MrC : TestMPWFD.cp.o.MrC $(GUSIMrC)
 	${LinkMrC} -o TestMPWFD.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
+[[TestDaytime]] performs an UDP connection to a daytime port and prints the result.
 <<Build rules for [[TestDaytime]]>>=
 tests	::	TestDaytime.68K TestDaytime.PPC TestDaytime.SC TestDaytime.MrC
 
@@ -321,27 +333,44 @@ TestDaytime.MrC : TestDaytime.cp.o.MrC $(GUSIMrC)
 Finally, we test the level of the various stdio libraries.
 <<Build rules for stdio tests>>=
 <<Build rules for [[TestHttpD]]>>
+<<Build rules for [[TestHttpD_OT]]>>
 <<Build rules for [[TestMSLTee]]>>
 @
 
+[[TestMSLTee]] copies the input data stream to [[stdout]] and a number of other open data streams.
 <<Build rules for [[TestMSLTee]]>>=
-tests	::	TestMSLTee.PPC TestMSLTee.68K 
+tests	::	TestMSLTee.PPC TestMSLTee.68K TestMSLTee.SC 
 
 TestMSLTee.68K : TestMSLTee.cp.o.68K $(GUSI68K) $(GUSIMSL68K) 
 	${Link68K} -o TestMSLTee.68K  $(DCon68K) $(GUSIForward) $(GUSIMSL68K) $(LibFiles68K) $(GUSIMPW68K) $(GUSICore68K) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.68K
 TestMSLTee.PPC : TestMSLTee.cp.o.PPC $(GUSIPPC) $(GUSIMSLPPC)
 	${LinkPPC} -o TestMSLTee.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.PPC
+TestMSLTee.SC : TestMSLTee.cp.o.SC $(GUSISC) $(GUSIStdioSC)
+	${LinkSC} -o TestMSLTee.SC $(DConSC) $(GUSIMPWSC) $(GUSIStdioSC) $(GUSICoreSC) $(LibFilesSC) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.SC
 @
 
+[[TestHttpD]] implements a toy HTTP daemon using MacTCP.
 <<Build rules for [[TestHttpD]]>>=
-tests	::	 TestHttpD.PPC TestHttpD.68K TestHttpD_OT.PPC 
+tests	::	 TestHttpD.PPC TestHttpD.68K TestHttpD.SC 
 
 TestHttpD.68K : TestHttpD.cp.o.68K $(GUSI68K)
 	${Link68K} -o TestHttpD.68K $(DCon68K) $(GUSIMPW68K) $(GUSIForward)  $(GUSIMSL68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.68K
 TestHttpD.PPC : TestHttpD.cp.o.PPC $(GUSIPPC) 
 	${LinkPPC} -o TestHttpD.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.PPC
+TestHttpD.SC : TestHttpD.cp.o.SC $(GUSISC) $(GUSIStdioSC)
+	${LinkSC} -o TestHttpD.SC $(DConSC) $(GUSIMPWSC) $(GUSIStdioSC) $(GUSICoreSC) $(LibFilesSC) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.SC
+@
+
+[[TestHttpD_OT]] implements a toy HTTP daemon using Open Transport.
+<<Build rules for [[TestHttpD_OT]]>>=
+tests	::	 TestHttpD_OT.PPC TestHttpD_OT.68K TestHttpD_OT.SC   
+
+TestHttpD_OT.68K : TestHttpD.cp.o.68K $(GUSI68KOT)
+	${Link68K} -o TestHttpD_OT.68K $(DCon68K) $(GUSIMPW68K) $(GUSIForward)  $(GUSIMSL68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHttpD.cp GUSIConfig_OTINET.c}.o.68K
 TestHttpD_OT.PPC : TestHttpD.cp.o.PPC $(GUSIPPCOT) 
 	${LinkPPC} -o TestHttpD_OT.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp GUSIConfig_OTINET.c}.o.PPC
+TestHttpD_OT.SC : TestHttpD.cp.o.SC $(GUSISCOT) $(GUSIStdioSC)
+	${LinkSC} -o TestHttpD_OT.SC $(DConSC) $(GUSIMPWSC) $(GUSIStdioSC) $(GUSICoreSC) $(LibFilesSC) :Obj:{TestHttpD.cp GUSIConfig_OTINET.c}.o.SC
 @
 
 \subsection{Libraries used for examples}
@@ -357,15 +386,15 @@ GUSIMPWSC	= ::Lib:GUSI_MPW.SC.Lib
 GUSIMPWMrC	= ::Lib:GUSI_MPW.MrC.Lib
 GUSIMSL68K	= ::Lib:GUSI_MSL.68K.Lib
 GUSIMSLPPC	= ::Lib:GUSI_MSL.PPC.Lib
+GUSIStdioSC = ::Lib:GUSI_Stdio.SC.Lib
 GUSIForward	= ::Lib:GUSI_Forward.68K.Lib
 GUSI68K		= GUSIConfig_MTINET.c.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
 GUSIPPC		= GUSIConfig_MTINET.c.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
 GUSI68KOT	= GUSIConfig_OTINET.c.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
 GUSIPPCOT	= GUSIConfig_OTINET.c.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
 GUSISC		= GUSIConfig_MTINET.c.o.SC $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
-GUSIMrC		= GUSIConfig_MTINET.c.o.MrC $(GUSICoreMrC) $(GUSIMPWMrC)
+GUSIMrC		= GUSIConfig_MTINET.c.o.MrC $(GUSIMPWMrC) $(GUSIStdioMrC) $(GUSICoreMrC)
 GUSISCOT	= GUSIConfig_OTINET.c.o.SC $(GUSICoreSC) $(GUSIMPWSC) 
-GUSIMrCOT	= GUSIConfig_OTINET.c.o.MrC $(GUSICoreMrC) $(GUSIMPWMrC)
 LibFiles68K	=	\
 	"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
 	"{{MW68KLibraries}}MSL Runtime68K.Lib"			\
@@ -404,7 +433,10 @@ LibFilesSC	=	\
 	"{{Libraries}}IntEnv.o"							\
 	"{{Libraries}}MathLib.o"						\
 	"{{Libraries}}ToolLibs.o"						\
-	"{{CLibraries}}IOStreams.far.o"
+	"{{CLibraries}}IOStreams.far.o"					\
+	"{{Libraries}}OpenTransport.o"					\
+	"{{Libraries}}OpenTransportApp.o"				\
+	"{{Libraries}}OpenTptInet.o"
 DConSC = "::DCon:Libraries:DCon68K.o"
 
 LibFilesMrC	= 	\
@@ -417,7 +449,11 @@ LibFilesMrC	= 	\
 	"{{SharedLibraries}}InterfaceLib"				\
 	"{{SharedLibraries}}ThreadsLib"					\
 	"{{PPCLibraries}}MrCIOStreams.o"				\
-	"{{SharedLibraries}}StdCLib"
+	"{{SharedLibraries}}StdCLib"					\
+	"{{SharedLibraries}}OpenTransportLib"			\
+	"{{SharedLibraries}}OpenTptInternetLib"			\
+	"{{PPCLibraries}}OpenTransportAppPPC.o"			\
+	"{{PPCLibraries}}OpenTptInetPPC.o"
 DConMrC = "::DCon:Libraries:DConPPC.xcoff"
 @
 

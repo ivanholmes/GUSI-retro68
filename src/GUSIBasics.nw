@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.10  1999/05/30 03:09:28  neeri
+% Added support for MPW compilers
+%
 % Revision 1.9  1999/04/10 04:45:05  neeri
 % Handle MacTCP errors correctly
 %
@@ -169,9 +172,10 @@ SC seems to have an issue with mutable fields.
 #endif
 @
 
-SC doesn't seem to support the new for scoping rules yet.
+SC pretends to support standard scoping rules, but is in fact broken in
+some cases.
 <<Definition of compiler features>>=
-#if defined(__SC__) || defined(__MRC__)
+#if defined(__SC__)
 #define for	if (0) ; else for
 #endif
 @

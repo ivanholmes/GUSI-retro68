@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISIOUX.nw,v $
+% Revision 1.4  1999/05/29 06:26:45  neeri
+% Fixed header guards
+%
 % Revision 1.3  1999/03/17 09:05:12  neeri
 % Added GUSITimer, expanded docs
 %
@@ -43,7 +46,7 @@ SIOUX support is installed implicitly through [[GUSISetupConsoleDescriptors]]
 
 #include <fcntl.h>
 #include <sys/stat.h>
-#include <ioctl.h>
+#include <sys/ioctl.h>
 #include <errno.h>
 #include <console.h>
 

@@ -60,15 +60,19 @@ Cupertino, CA 95014					Email:	<neeri@iis.ee.ethz.ch>
 
 RELEASE NOTES
 
-Version 2.0b2  31May99
+Version 2.0b2  07Jun99
 
  - Added support for SC[pp] and MrC[pp] compilers. I compiled with SCpp 8.8.4d1c1
    and MrCpp 4.1.0a5c3, and intend to maintain the code for newer, but not older 
-	versions of these compilers.
+	versions of these compilers. Unfortunately, Stdio does not work yet when
+	using GUSI with MrCpp due to shared library conflicts. I intend to support
+	sfio for SC and MrC in the near future, though.
  - Added back STDIN_FILENO & co. Fixed various bad comments in header guards
    [Chris Jacobson].
  - select for OpenTransport datagram (UDP) sockets was broken [Philippe Lang].
  - Allow recursive locks for mutexes.
+ - Added a CodeWarrior project files to simplify rebuilds.
+ - Some more work on PPC sockets.
  
  
 Version 2.0b1	14Apr99

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.1  1999/03/17 09:05:12  neeri
+% Added GUSITimer, expanded docs
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -58,6 +61,7 @@ The [[GUSIPPCFactory]] singleton creates [[GUSIPPCSockets]].
 <<Definition of class [[GUSIPPCSocket]]>>
 <<Member functions for class [[GUSIPPCFactory]]>>
 <<Member functions for class [[GUSIPPCSocket]]>>
+<<Interrupt level routines for [[GUSIPPCSocket]]>>
 @
 
 \subsection{Definition of [[GUSIPPCFactory]]}
@@ -132,8 +136,8 @@ PPCParamBlockRec	fSendPB;
 PPCParamBlockRec	fRecvPB;
 friend void 		GUSIPPCSend(GUSIPPCSocket * sock);
 friend void 		GUSIPPCRecv(GUSIPPCSocket * sock);
-friend void 		GUSIPPCSendDone(PPCParamBlockPtr * pb);
-friend void 		GUSIPPCRecvDone(PPCParamBlockPtr * pb);
+friend void 		GUSIPPCSendDone(PPCParamBlockPtr pb);
+friend void 		GUSIPPCRecvDone(PPCParamBlockPtr pb);
 static PPCCompUPP	sSendProc;
 static PPCCompUPP	sRecvProc;
 @ %def GUSIPPCSocket::fSendPB GUSIPPCSocket::fSendPB GUSIPPCSend GUSIPPCRecv
@@ -155,14 +159,14 @@ if (!sRecvProc)
 [[GUSIPPCSendDone()]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
 If a send fails, the whole send buffer is cleared.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCSendDone(PPCParamBlockPtr * pb)
+void GUSIPPCSendDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
-		static_cast<GUSIPPCSocket *>((char *)pb-offsetof(GUSIPPCSocket, fSendPB));
+		reinterpret_cast<GUSIPPCSocket *>((char *)pb-offsetof(GUSIPPCSocket, fSendPB));
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIPPCSendDone), pb);
 	else {
-		PPCWritePBRec & writeParam	 	=	pb->ppc.writeParam;
+		PPCWritePBRec & writeParam	 	=	pb->writeParam;
 		
 		sock->fOutputBuffer.ClearDefer();
 		sock->fOutputBuffer.FreeBuffer(writeParam.bufferPtr, writeParam.actualLength);
@@ -184,7 +188,7 @@ If all data has been delivered and a shutdown is requested, send one.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
 void GUSIPPCSend(GUSIPPCSocket * sock)
 {
-	long	valid = sock->fOutputBuffer.Valid();
+	size_t	valid = sock->fOutputBuffer.Valid();
 	
 	sock->fOutputBuffer.ClearDefer();
 	if (!valid) {
@@ -193,10 +197,11 @@ void GUSIPPCSend(GUSIPPCSocket * sock)
 		else if (sock->fState == GUSIPPCSocket::Connected)
 			sock->fState = GUSIPPCSocket::Closing;
 	} else {
-		PPCWritePBRec & writeParam	 	=	sock->fSendPB.ppc.writeParam;
-		valid = min(valid, min(65535L, sock->fOutputBuffer.Size() >> 1));
+		PPCWritePBRec & writeParam	 	=	sock->fSendPB.writeParam;
+		valid = min(valid, min((size_t)65535, sock->fOutputBuffer.Size() >> 1));
 
-		writeParam.bufferPtr	= 	sock->fOutputBuffer.ConsumeBuffer(valid);
+		writeParam.bufferPtr	= 	
+			reinterpret_cast<char *>(sock->fOutputBuffer.ConsumeBuffer(valid));
 		writeParam.bufferLength	= 	(Size) valid;
 		writeParam.more			=	false;
 		writeParam.userData		=	0;
@@ -210,14 +215,14 @@ void GUSIPPCSend(GUSIPPCSocket * sock)
 
 [[GUSIPPCRecvDone()]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCRecvDone(PPCParamBlockPtr * pb)
+void GUSIPPCRecvDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
-		static_cast<GUSIPPCSocket *>((char *)pb-offsetof(GUSIPPCSocket, fRecvPB));
+		reinterpret_cast<GUSIPPCSocket *>((char *)pb-offsetof(GUSIPPCSocket, fRecvPB));
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIPPCRecvDone), pb);
 	else {
-		PPCWritePBRec & readParam	 	=	pb->ppc.readParam;
+		PPCReadPBRec & readParam	 	=	pb->readParam;
 		sock->fInputBuffer.ClearDefer();
 		switch (readParam.ioResult) {
 		case noErr:
@@ -239,17 +244,18 @@ guaranteed to be called the next time there is free space in the buffer again.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
 void GUSIPPCRecv(GUSIPPCSocket * sock)
 {
-	long	free = sock->fInputBuffer.Free();
+	size_t free = sock->fInputBuffer.Free();
 	if (!free)
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIPPCRecv), sock);
 	else {
-		PPCWritePBRec & readParam	 	=	sock->fRecvPB.ppc.readParam;
+		PPCReadPBRec & readParam	 	=	sock->fRecvPB.readParam;
 
 		sock->fInputBuffer.ClearDefer();
-		free = min(free, min(65535L, sock->fInputBuffer.Size() >> 1));
+		free = min(free, min((size_t)65535, sock->fInputBuffer.Size() >> 1));
 		
 		readParam.ioCompletion	= 	sock->sRecvProc;
-		readParam.bufferPtr		=	sock->fInputBuffer.ProduceBuffer(free);
+		readParam.bufferPtr		=	
+			reinterpret_cast<char *>(sock->fInputBuffer.ProduceBuffer(free));
 		readParam.bufferLength	=	free;
 		
 		PPCReadAsync(&readParam);		
@@ -271,7 +277,7 @@ bool		fRestartListen;
 char		fNumListeners;
 char		fCurListener;
 char		fNextListener;
-friend void GUSIPPCListenDone(PPCParamBlockPtr * pb);
+friend void GUSIPPCListenDone(PPCParamBlockPtr pb);
 friend void GUSIPPCListen(GUSIPPCSocket * sock);
 static PPCCompUPP sListenProc;
 @ %def GUSIPPCSocket::fListeners GUSIPPCSocket::fListenLock
@@ -306,13 +312,13 @@ next passive open, if possible. Blocking on [[fInputBuffer]] is somewhat
 bizarre; we're not actually using the buffer, just its lock. The only 
 times this lock is used is when the socket is shutting down.
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCListenDone(PPCParamBlockPtr * pb)
+void GUSIPPCListenDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
 		(GUSIPPCSocket *)((char *)pb-offsetof(GUSIPPCSocket, fRecvPB));
-	if (!(sock->fAsyncError = pb->ppc.listenParam.ioResult)) {
+	if (!(sock->fAsyncError = pb->informParam.ioResult)) {
 		GUSIPPCSocket::Listener & listener = sock->fListeners[sock->fCurListener];
-		listener.fSession	= pb->ppc.listenParam.sessRefNum;
+		listener.fSession	= pb->informParam.sessRefNum;
 		listener.fBusy		= true;
 		sock->fCurListener = (sock->fCurListener+1) % sock->fNumListeners;
 	} 
@@ -335,7 +341,7 @@ void GUSIPPCListen(GUSIPPCSocket * sock)
 		return;
 	if (sock->fRestartListen = sock->fListeners[sock->fCurListener].fBusy) 
 		return;
-	PPCInformPBRec &			informParam = sock->fRecvPB.ppc.informParam;
+	PPCInformPBRec &			informParam = sock->fRecvPB.informParam;
 	GUSIPPCSocket::Listener	&	listener	= sock->fListeners[sock->fCurListener];
 	informParam.autoAccept					= true;
 	informParam.portName					= &listener.fPort;
@@ -349,7 +355,7 @@ void GUSIPPCListen(GUSIPPCSocket * sock)
 Some functions simply need to wake up the socket again. These are always called
 on [[fSendPB]], because [[fRecvPB]] might be in use by a [[PPCInform]] call.
 <<Privatissima of [[GUSIPPCSocket]]>>=
-friend void GUSIPPCDone(PPCParamBlockPtr * pb);
+friend void GUSIPPCDone(PPCParamBlockPtr pb);
 static PPCCompUPP sDoneProc;
 @ %def GUSIPPCSocket::GUSIPPCDone GUSIPPCSocket::sDoneProc
 <<Member functions for class [[GUSIPPCSocket]]>>=
@@ -360,11 +366,11 @@ if (!sDoneProc)
 @
 
 <<Interrupt level routines for [[GUSIPPCSocket]]>>=
-void GUSIPPCDone(PPCParamBlockPtr * pb)
+void GUSIPPCDone(PPCParamBlockPtr pb)
 {
 	GUSIPPCSocket * sock = 
 		(GUSIPPCSocket *)((char *)pb-offsetof(GUSIPPCSocket, fSendPB));
-	sock->fAsyncError = pb->ppc.endParam.ioResult;
+	sock->fAsyncError = pb->endParam.ioResult;
 	sock->Wakeup();
 }
 @

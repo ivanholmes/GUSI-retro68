@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestHTGet.nw,v $
+% $Log: TestMSLTee.nw,v $
+% Revision 1.1  1998/08/01 21:32:16  neeri
+% About ready for 2.0a1
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -14,6 +17,7 @@
 Now we test interaction with the MSL stdio library.
 <<TestMSLTee.cp>>=
 #include <stdio.h>
+#include <MacTypes.h>
 
 <<Main program for [[TestMSLTee]]>>
 @
@@ -28,6 +32,8 @@ void main(int, char ** argv)
 	while (*++argv)
 		if (copies[copycount] = fopen(*argv, "w"))
 			++copycount;
+		else 
+			fprintf(stderr, "Couldn't open `%s'\n", *argv);
 			
 	while (fgets(line, 1000, stdin)) {
 		fputs(line, stdout);

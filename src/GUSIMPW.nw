@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.7  1999/05/29 06:26:43  neeri
+% Fixed header guards
+%
 % Revision 1.6  1999/04/29 05:33:20  neeri
 % Fix fcntl prototype
 %
@@ -55,7 +58,7 @@ MPW support is installed implicitly through [[GUSISetupConsoleDescriptors]]
 
 #include <fcntl.h>
 #include <sys/stat.h>
-#include <ioctl.h>
+#include <sys/ioctl.h>
 #include <errno.h>
 
 #include <CursorCtl.h>
@@ -119,9 +122,13 @@ to handle this with a macro.
 extern "C" {
 #if !defined(powerc) && !defined(__powerc)
 #define DECL_stdlib(name, pname, ret, args) ret name args;
+#ifdef __MWERKS__
 #pragma pointers_in_D0
+#endif
 <<Declarations for MPW functions>>
+#ifdef __MWERKS__
 #pragma pointers_in_A0
+#endif
 static bool ConnectToMPWLibrary()   { return true; }
 #else
 #define DECL_stdlib(name, pname, ret, args) ret (*name) args;

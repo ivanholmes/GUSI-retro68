@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMSL.nw,v $
+% $Log: GUSISfio.nw,v $
+% Revision 1.1  1999/04/29 04:57:03  neeri
+% Added Sfio Support
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -20,10 +23,11 @@ This section interfaces GUSI to the Sfio library.
 @
 
 <<GUSISfio.cp>>=
-#include "GUSIInternal.h"
-#include "GUSIDescriptor.h"
+#define __cstdio__	1
 
+#include "GUSIInternal.h"
 #include <sfhdr.h>
+#include "GUSIDescriptor.h"
 
 <<Implementation of internal GUSI functions for Sfio>>
 @

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.14 1999/04/29 04:57:03 neeri Exp $
+% $Id: Makefile.nw,v 1.15 1999/05/30 03:09:33 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.15  1999/05/30 03:09:33  neeri
+% Added support for MPW compilers
+%
 % Revision 1.14  1999/04/29 04:57:03  neeri
 % Added Sfio Support
 %
@@ -86,7 +89,7 @@ MPWOpt		=	${COpt} ${MPWInc} -ER -includes unix -w 2
 C68K		=	MWC68K ${MWCOpt} ${Opt68K}
 CPPC		=	MWCPPC ${MWCOpt} ${OptPPC}
 CSC			=	SCpp ${MPWOpt} ${Opt68K}
-CMRC		=	MrCpp ${MPWOpt} ${OptPPC}
+CMRC		=	MrCpp ${MPWOpt} ${OptPPC} -ansifor
 ROptions 	= 	-i :
 Lib68K		=	MWLink68K -xm library -sym on
 LibPPC		=	MWLinkPPC -xm library -sym on
@@ -132,11 +135,13 @@ MSLWEBS			= 	\
 	GUSIMSL.nw
 SFIOWEBS		= 	\
 	GUSISfio.nw
+STDIOWEBS		= 	\
+	GUSIMPWStdio.nw
 MPWWEBS			= 	\
 	GUSIMPW.nw
 SIOUXWEBS		=	\
 	GUSISIOUX.nw
-SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(MPWWEBS) $(SIOUXWEBS)
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) $(SIOUXWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 @
@@ -148,11 +153,12 @@ BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
 CORESRC		=	$(COREWEBS:s/.nw/.cp/)
 MSLSRC		=	$(MSLWEBS:s/.nw/.cp/)
 SFIOSRC		=	$(SFIOWEBS:s/.nw/.cp/)
+STDIOSRC	=	$(STDIOWEBS:s/.nw/.cp/)
 MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
 SIOUXSRC	=	$(SIOUXWEBS:s/.nw/.cp/)
 FORWARDSRC	= 	GUSIPOSIX.cp
 SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC)
-MPWSOURCES	= 	$(CORESRC) $(MPWSRC)
+MPWSOURCES	= 	$(CORESRC) $(MPWSRC) $(STDIOSRC)
 @
 
 The C++ files get compiled into object files.
@@ -169,7 +175,7 @@ GUSIL		=	Core MSL Sfio MPW SIOUX
 GUSILMPW	=	Core MPW
 GUSILIBS68K	=	GUSI_{$(GUSIL)}.68K.Lib GUSI_Forward.68K.Lib
 GUSILIBSPPC	=	GUSI_{$(GUSIL)}.PPC.Lib
-GUSILIBSSC	=	GUSI_{$(GUSILMPW)}.SC.Lib
+GUSILIBSSC	=	GUSI_{$(GUSILMPW) Stdio}.SC.Lib
 GUSILIBSMRC	=	GUSI_{$(GUSILMPW)}.MrC.Lib
 @
 
@@ -237,6 +243,8 @@ GUSI_Sfio.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(SFIOSRC)}.68K.o
 GUSI_Sfio.PPC.Lib	:	ObjectsPPC
 	$(LibPPC) -o $@ :obj:{$(SFIOSRC)}.PPC.o
+GUSI_Stdio.SC.Lib	:	ObjectsSC
+	$(LibSC) -o $@ :obj:{$(STDIOSRC)}.SC.o
 GUSI_MPW.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(MPWSRC)}.68K.o GUSIMPWGlue.68K.Lib
 GUSI_MPW.PPC.Lib	:	ObjectsPPC

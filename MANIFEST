@@ -82,17 +82,23 @@ include/unistd.h
 include/utime.h
 lib/GUSI_Core.68K.Lib			GUSI Core 
 lib/GUSI_Core.PPC.Lib			
+lib/GUSI_Core.SC.Lib			
+lib/GUSI_Core.MrC.Lib			
 lib/GUSI_Forward.68K.Lib		GUSI Forwarding library (68K only)
 lib/GUSI_MPW.68K.Lib			GUSI MPW support 
 lib/GUSI_MPW.PPC.Lib
+lib/GUSI_MPW.SC.Lib
+lib/GUSI_MPW.MrC.Lib
 lib/GUSI_MSL.68K.Lib			GUSI support for Metrowerks standard library
 lib/GUSI_MSL.PPC.Lib
-lib/GUSI_Sfio.68K.Lib
+lib/GUSI_Sfio.68K.Lib			GUSI support for Sfio library
 lib/GUSI_Sfio.PPC.Lib
-lib/GUSI_SIOUX.68K.Lib
+lib/GUSI_Stdio.SC.Lib			GUSI support for MPW Stdio library
+lib/GUSI_SIOUX.68K.Lib			GUSI support for SIOUX console library
 lib/GUSI_SIOUX.PPC.Lib
 lib/GUSI.r
 lib/GUSI.rsrc
+project/GUSI2.µ
 scripts/EzDepend				Tool to create makefile dependences
 scripts/update-source			Conditional file duplication & locking
 scripts/weavem					Noweb Weaving script
@@ -111,6 +117,8 @@ src/GUSIFSWrappers.nw
 src/GUSIInet.nw
 src/GUSIMPW.nw
 src/GUSIMPWGlue.68K.Lib
+src/GUSIMPWGlue.SC.Lib
+src/GUSIMPWStdio.nw
 src/GUSIMSL.nw
 src/GUSIMTInet.nw
 src/GUSIMTNetDB.nw
@@ -148,6 +156,7 @@ src/tangled/GUSIFileSpec.cp
 src/tangled/GUSIFSWrappers.cp
 src/tangled/GUSIInet.cp
 src/tangled/GUSIMPW.cp
+src/tangled/GUSIMPWStdio.cp
 src/tangled/GUSIMSL.cp
 src/tangled/GUSIMTInet.cp
 src/tangled/GUSIMTNetDB.cp

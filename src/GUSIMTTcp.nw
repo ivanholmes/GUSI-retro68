@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.10  1999/05/30 03:09:30  neeri
+% Added support for MPW compilers
+%
 % Revision 1.9  1999/03/17 09:05:08  neeri
 % Added GUSITimer, expanded docs
 %
@@ -303,7 +306,7 @@ void GUSIMTTRecv(GUSIMTTcpSocket * sock)
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTRecv), sock);
 	else {
 		sock->fInputBuffer.ClearDefer();
-		free = min(free, min((size_t) 65535, sock->fInputBuffer.Size() >> 1));
+		free = min(free, min((size_t)65535, sock->fInputBuffer.Size() >> 1));
 		
 		sock->fRecvPB.ioCompletion				= sock->sRecvProc;
 		sock->fRecvPB.csCode 					= TCPRcv;
