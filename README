@@ -1,0 +1,75 @@
+                 GUSI 2 -- A multitreaded POSIX library
+INTRODUCTION
+
+GUSI is an extension and partial replacement of the standard C runtime library
+supplied with your compiler. The main objective of GUSI is to faciliate the 
+porting of software written for UNIX systems by implementing a substantial subset
+of the Single Unix Specification library routines:
+
+ - BSD style sockets.
+ - Pthreads.
+ - Many other POSIX facilities such as diropen().
+
+REQUIREMENTS
+
+To use GUSI with Metrowerks CodeWarrior, you need CW Pro 3 or later.
+
+COPYING
+
+Copyright © 1992-1998 Matthias Neeracher
+
+Permission is granted to anyone to use this software for any purpose on any
+computer system, and to redistribute it freely, subject to the following
+restrictions:
+
+- The author is not responsible for the consequences of use of this software,
+  no matter how awful, even if they arise from defects in it.
+- The origin of this software must not be misrepresented, either by explicit
+  claim or by omission.
+- Altered versions must be plainly marked as such, and must not be misrepresented
+  as being the original software.
+
+BUGS, QUESTIONS, SUGGESTIONS
+
+Please report any problems you experience with the code or the documentation to
+me. I'd also be interested in hearing about your success stories, if you have
+any.
+
+GUSI ON WWW
+
+An online version of the GUSI manual and a GUSI FAQ are available at 
+http://err.ethz.ch/members/neeri/macintosh.html
+
+MAILING LIST
+
+There is a mailing list for announcing new releases and discussions about 
+how to make GUSI change your life. To subscribe, send a mail:
+
+----------------------------------
+To: gusi-request@iis.ee.ethz.ch
+Subject: (is ignored)
+
+subscribe
+----------------------------------
+
+Mail is now processed by a daemon, so please follow the above format.
+
+Matthias Neeracher
+Hohenklingenstrasse 19			
+8049 Zuerich							Home: 	+41 1 341 85 06
+SWITZERLAND								Email:	<neeri@iis.ee.ethz.ch>
+
+RELEASE NOTES
+
+Version 2.0a2		11Oct98
+
+ - Much more feature complete version: Added most file routines and domain name
+   support.
+ - Incorporated as much as I could of Michel Rabozee's excellent feedback.
+
+Version 2.0a1     02Aug98
+
+ - A sneak peek to give an impression of the flavor of the new facilities 
+   in GUSI2. This version is far from feature complete, lacking most file 
+	routines, UDP support, support for AppleTalk, OpenTransport support,
+	and support of the domain name resolver.

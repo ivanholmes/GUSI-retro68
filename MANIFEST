@@ -1,0 +1,189 @@
+README						Basic information
+MANIFEST					This file
+Makefile.mk					Top level make file
+MacDistr					Distribution tool
+include/GUSIBasics.h		GUSI include files, automatically generated...
+include/GUSIBuffer.h		   ... from noweb (.nw) sources.
+include/GUSIConfig.h
+include/GUSIContext.h
+include/GUSIContextQueue.h
+include/GUSIDescriptor.h
+include/GUSIDevice.h
+include/GUSIDiag.h
+include/GUSIFactory.h
+include/GUSIFileSpec.h
+include/GUSIFSWrappers.h
+include/GUSIInet.h
+include/GUSIInternal.h
+include/GUSIMPW.h
+include/GUSIMSL.h
+include/GUSIMTInet.h
+include/GUSIMTNetDB.h
+include/GUSIMTTcp.h
+include/GUSIMacFile.h
+include/GUSINetDB.h
+include/GUSINull.h
+include/GUSIPOSIX.h
+include/GUSIPThread.h
+include/GUSIPipe.h
+include/GUSISocket.h
+include/GUSISocketMixins.h
+include/GUSISpecific.h
+include/arpa/inet.h
+include/compat.h			Compatibility macros
+include/dirent.h			Directory operations
+include/errno.h				Error handling
+include/fcntl.h				File descriptor routines
+include/inttypes.h			Integer types
+include/machine/ansi.h
+include/machine/endian.h
+include/machine/signal.h
+include/netdb.h
+include/netinet/in.h
+include/netinet/tcp.h
+include/pthread.h
+include/signal.h
+include/sys/cdefs.h
+include/sys/dirent.h
+include/sys/errno.h
+include/sys/fcntl.h
+include/sys/filio.h
+include/sys/ioccom.h
+include/sys/ioctl.h
+include/sys/signal.h
+include/sys/socket.h
+include/sys/sockio.h
+include/sys/stat.h
+include/sys/time.h
+include/sys/ttycom.h
+include/sys/types.h
+include/sys/uio.h
+include/sys/un.h
+include/sys/unistd.h
+include/unistd.h
+include/utime.h
+lib/GUSI_Core.68K.Lib			GUSI Core 
+lib/GUSI_Core.PPC.Lib			
+lib/GUSI_Forward.68K.Lib		GUSI Forwarding library (68K only)
+lib/GUSI_MPW.68K.Lib			GUSI MPW support 
+lib/GUSI_MPW.PPC.Lib
+lib/GUSI_MSL.68K.Lib			GUSI support for Metrowerks standard library
+lib/GUSI_MSL.PPC.Lib
+scripts/EzDepend				Tool to create makefile dependences
+scripts/update-source			Conditional file duplication & locking
+scripts/weavem					Noweb Weaving script
+src/GUSIBasics.nw				
+src/GUSIBuffer.nw
+src/GUSIConfig.nw
+src/GUSIContext.nw
+src/GUSIContextQueue.nw
+src/GUSIDescriptor.nw
+src/GUSIDevice.nw
+src/GUSIDiag.nw
+src/GUSIFactory.nw
+src/GUSIFileSpec.nw
+src/GUSIFSWrappers.nw
+src/GUSIInet.nw
+src/GUSIMPW.nw
+src/GUSIMPWGlue.68K.Lib
+src/GUSIMSL.nw
+src/GUSIMTInet.nw
+src/GUSIMTNetDB.nw
+src/GUSIMTTcp.nw
+src/GUSIMacFile.nw
+src/GUSINetDB.nw
+src/GUSINull.nw
+src/GUSIPOSIX.nw
+src/GUSIPThread.nw
+src/GUSIPipe.nw
+src/GUSISocket.nw
+src/GUSISocketMixins.nw
+src/GUSISpecific.nw
+src/Makefile.mk
+src/Makefile.nw
+src/tangled/GUSIBasics.cp			C++ source files, automatically generated...
+src/tangled/GUSIBuffer.cp			   ... from noweb (.nw) sources.
+src/tangled/GUSIConfig.cp
+src/tangled/GUSIContext.cp
+src/tangled/GUSIContextQueue.cp
+src/tangled/GUSIDescriptor.cp
+src/tangled/GUSIDevice.cp
+src/tangled/GUSIDiag.cp
+src/tangled/GUSIFactory.cp
+src/tangled/GUSIFileSpec.cp
+src/tangled/GUSIFSWrappers.cp
+src/tangled/GUSIInet.cp
+src/tangled/GUSIMPW.cp
+src/tangled/GUSIMSL.cp
+src/tangled/GUSIMTInet.cp
+src/tangled/GUSIMTNetDB.cp
+src/tangled/GUSIMTTcp.cp
+src/tangled/GUSIMacFile.cp
+src/tangled/GUSINetDB.cp
+src/tangled/GUSINull.cp
+src/tangled/GUSIPOSIX.cp
+src/tangled/GUSIPThread.cp
+src/tangled/GUSIPipe.cp
+src/tangled/GUSISocket.cp
+src/tangled/GUSISocketMixins.cp
+src/tangled/GUSISpecific.cp
+test/Makefile.mk
+test/Makefile.nw
+test/TestDuplicate.nw
+test/TestFileSpecs.nw
+test/TestHTGet.nw
+test/TestHttpD.nw
+test/TestMPWFD.nw
+test/TestMSLTee.nw
+test/TestMTTcp.nw
+test/TestMutex.nw
+test/TestPipes.nw
+test/TestTimers.nw
+test/tangled/TestDuplicate.cp
+test/tangled/TestFileSpecs.cp
+test/tangled/TestHTGet.cp
+test/tangled/TestHttpD.cp
+test/tangled/TestMPWFD.cp
+test/tangled/TestMSLTee.cp
+test/tangled/TestMTTcp.cp
+test/tangled/TestMutex.cp
+test/tangled/TestPipes.cp
+test/tangled/TestTimers.cp
+web/GUSIBasics.html					HTML version of source code, automatically...
+web/GUSIBuffer.html					   ... generated from noweb (.nw) sources.
+web/GUSIConfig.html
+web/GUSIContext.html
+web/GUSIContextQueue.html
+web/GUSIDescriptor.html
+web/GUSIDevice.html
+web/GUSIDiag.html
+web/GUSIFactory.html
+web/GUSIFileSpec.html
+web/GUSIFSWrappers.html
+web/GUSIInet.html
+web/GUSIMPW.html
+web/GUSIMSL.html
+web/GUSIMTInet.html
+web/GUSIMTNetDB.html
+web/GUSIMTTcp.html
+web/GUSIMacFile.html
+web/GUSINetDB.html
+web/GUSINull.html
+web/GUSIPOSIX.html
+web/GUSIPThread.html
+web/GUSIPipe.html
+web/GUSISocket.html
+web/GUSISocketMixins.html
+web/GUSISpecific.html
+web/Makefile
+web/TestDuplicate.html
+web/TestFileSpecs.html
+web/TestHTGet.html
+web/TestHttpD.html
+web/TestMPWFD.html
+web/TestMSLTee.html
+web/TestMTTcp.html
+web/TestMutex.html
+web/TestPipes.html
+web/TestTimers.html
+web/index.html
