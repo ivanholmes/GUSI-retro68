@@ -117,6 +117,6 @@ struct	sigaction {
  * defined by <sys/signal.h>.
  */
 __BEGIN_DECLS
-void	(*signal __P((int, void (*) __P((int))))) __P((int));
+__sig_handler signal __P((int, __sig_handler));
 __END_DECLS
 #endif	/* !_SYS_SIGNAL_H_ */
