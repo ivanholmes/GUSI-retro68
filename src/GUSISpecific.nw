@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIBasics.nw,v $
+% $Log: GUSISpecific.nw,v $
+% Revision 1.1  1998/01/25 21:02:52  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -44,6 +47,7 @@ typedef struct GUSISpecific	GUSISpecific;
 #include "GUSIContext.h"
 #include "GUSIDiag.h"
 
+#include <utility.h>
 #include <TextUtils.h>
 
 <<Member functions for class [[GUSISpecificTable]]>>
@@ -239,7 +243,7 @@ void GUSISpecificTable::Register(GUSISpecific * key)
 void GUSISpecificTable::Destruct(GUSISpecific * key)
 {
 	for (
-		GUSIContext::iterator i = GUSIContext::begin(); 
+		GUSIContextQueue::iterator i = GUSIContext::begin(); 
 		i != GUSIContext::end(); 
 		++i
 	)

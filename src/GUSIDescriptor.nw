@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIFactory.nw,v $
+% $Log: GUSIDescriptor.nw,v $
+% Revision 1.1  1998/01/25 21:02:44  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.1  1996/12/16 02:12:40  neeri
 % TCP Sockets sort of work
 %
@@ -27,6 +30,8 @@ descriptors and their [[GUSISockets]].
 
 <<Definition of class [[GUSIDescriptorTable]]>>
 
+<<Hooks for ANSI library interfaces>>
+
 <<Inline member functions for class [[GUSIDescriptorTable]]>>
 
 #endif /* GUSI_SOURCE */
@@ -39,8 +44,11 @@ descriptors and their [[GUSISockets]].
 #include "GUSIDescriptor.h"
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
+#include "GUSINull.h"
 
 #include <sys/errno.h>
+#include <fcntl.h>
+#include <utility.h>
 
 <<Member functions for class [[GUSIDescriptorTable]]>>
 @
@@ -82,31 +90,88 @@ keep it in a static [[auto_ptr]]. Am I eleet or what?
 <<Privatissima of [[GUSIDescriptorTable]]>>=
 static auto_ptr<GUSIDescriptorTable>	sInstance;
 friend class auto_ptr<GUSIDescriptorTable>;
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+auto_ptr<GUSIDescriptorTable>	GUSIDescriptorTable::sInstance;
+@
+
+On creation, a [[GUSIDescriptorTable]] clears all descriptors.
+<<Privatissima of [[GUSIDescriptorTable]]>>=
+GUSISocket *	fSocket[SIZE];
+int				fInvalidDescriptor;
+GUSIDescriptorTable();
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+GUSIDescriptorTable::GUSIDescriptorTable()
+	: fInvalidDescriptor(0)
+{
+}
+@
+
+If no instance exists yet, [[GUSIDescriptorTable::Instance]] creates one and
+calls [[GUSISetupConsole]] if the [[setupConsole]] parameter is true. 
+[[GUSISetupConsole]] calls [[GUSIDefaultSetupConsole]], which first calls
+[[GUSISetupConsoleDescriptors]] to set up file descriptors 0, 1, and 2, and
+then calls [[GUSISetupConsoleStdio]] to deal with the necessary initializations
+on the stdio level.
+<<Hooks for ANSI library interfaces>>=
+extern "C" {
+void GUSISetupConsole();
+void GUSIDefaultSetupConsole();
+void GUSISetupConsoleDescriptors();
+void GUSISetupConsoleStdio();
+}
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+<<Default implementation of [[GUSISetupConsole]]>>
 <<Inline member functions for class [[GUSIDescriptorTable]]>>=
 inline GUSIDescriptorTable * GUSIDescriptorTable::Instance()
 {
-	if (!sInstance.get())
-		sInstance = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable(true));
+	if (!sInstance.get()) {
+		sInstance = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable());
+		GUSISetupConsole();
+	}
 	return sInstance.get();
 }
 @
 
-On creation, a [[GUSIDescriptorTable]] clears all descriptors and calls 
-[[GUSISetupConsole]] if the [[setupConsole]] parameter is true.
-<<Privatissima of [[GUSIDescriptorTable]]>>=
-GUSISocket *	fSocket[SIZE];
-int				fInvalidDescriptor;
-GUSIDescriptorTable(bool setupConsole);
-<<Member functions for class [[GUSIDescriptorTable]]>>=
-extern "C" void GUSISetupConsole();
-
-GUSIDescriptorTable::GUSIDescriptorTable(bool setupConsole)
-	: fInvalidDescriptor(0)
+Application programmers may elect to override [[GUSISetupConsole]] to do their
+own initializations (notably to add further socket factories and devices), but 
+if they chose to do so, they generally should include a call to
+[[GUSIDefaultSetupConsole]] in their version.
+<<Default implementation of [[GUSISetupConsole]]>>=
+void GUSISetupConsole()
 {
-	if (setupConsole)
-		GUSISetupConsole();
+	GUSIDefaultSetupConsole();
 }
-@
+@ %def GUSISetupConsole
+
+The file descriptor part and the stdio part of the initialization functionality
+are usually handled in different GUSI sublibraries, therefore we separate them
+into different hooks. There never should be a reason to override 
+[[GUSIDefaultSetupConsole]] itself.
+<<Default implementation of [[GUSISetupConsole]]>>=
+void GUSIDefaultSetupConsole()
+{
+	GUSISetupConsoleDescriptors();
+	GUSISetupConsoleStdio();
+}
+@ %def GUSIDefaultSetupConsole
+
+It may be necessary to override this function (notably for MPW support), but this
+version covers the basic case. To avoid any dependence on Null devices being
+installed in the device table, we call the instance directly.
+<<Default implementation of [[GUSISetupConsole]]>>=
+void GUSISetupConsoleDescriptors()
+{
+	GUSIDescriptorTable * table = GUSIDescriptorTable::Instance();
+	GUSINullDevice *      null  = GUSINullDevice::Instance();
+	
+	if (open("dev:console", O_RDONLY) < 0)
+		table->InstallSocket(null->open());
+	if (open("dev:console", O_WRONLY) < 0)
+		table->InstallSocket(null->open());
+	if (open("dev:console", O_WRONLY) < 0)
+		table->InstallSocket(null->open());
+}
+@ %def GUSISetupConsoleDescriptors
 
 Destructing a [[GUSIDescriptorTable]] may be a bit problematic, as this
 may have effects reaching up into the stdio layer. We therefore factor 
@@ -114,14 +179,20 @@ out the stdio aspects into the procedures [[StdioClose]] and [[StdioFlush]]
 which we then can redefine in other, stdio library specific, libraries.
 <<Privatissima of [[GUSIDescriptorTable]]>>=
 ~GUSIDescriptorTable();
+<<Hooks for ANSI library interfaces>>=
+extern "C" {
+void GUSIStdioClose();	
+void GUSIStdioFlush();
+}
 <<Member functions for class [[GUSIDescriptorTable]]>>=
-extern "C" void StdioClose();	void StdioClose() { }
-extern "C" void StdioFlush();	void StdioFlush() { }
+void GUSIStdioClose() { }
+void GUSIStdioFlush() { }
+void GUSISetupConsoleStdio() { }
 
 GUSIDescriptorTable::~GUSIDescriptorTable()
 {
-	StdioFlush();
-	StdioClose();	
+	GUSIStdioFlush();
+	GUSIStdioClose();	
 	
 	for (iterator i = begin(); i != end(); ++i) 
 		RemoveSocket(*i);
@@ -139,6 +210,8 @@ int GUSIDescriptorTable::InstallSocket(GUSISocket * sock, int start)
 	while (start<fInvalidDescriptor)
 		if (!fSocket[start])
 			goto found;
+		else
+			++start;
 	if (start < SIZE)
 		++fInvalidDescriptor;
 	else

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.7 1998/01/25 20:54:00 neeri Exp $
+% $Id: Makefile.nw,v 1.8 1998/02/11 12:57:15 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.8  1998/02/11 12:57:15  neeri
+% PowerPC Build
+%
 % Revision 1.7  1998/01/25 20:54:00  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -35,7 +38,7 @@
 
 <<Makefile.mk>>=
 <<Compiler options for GUSI>>
-<<Source files for GUSI>>
+<<Files for GUSI>>
 <<Directory locations for GUSI>>
 <<Pattern rules for GUSI>>
 <<Top level rules for GUSI>>
@@ -47,7 +50,7 @@
 
 Our build target for development is the Metrowerks C/C++ compiler.
 <<Compiler options for GUSI>>=
-COpt		=	-d OLDROUTINENAMES=0 -bool on -sym on -i- -i ::include -w nopossible
+COpt		=	-nodefaults -d OLDROUTINENAMES=0 -bool on -sym on -i- -i ::include -i "{{MPW}}Interfaces:CWANSIIncludes:" -i "{{MPW}}Interfaces:CIncludes:" -w nopossible
 C68K		=	MWC68K ${COpt} -model far -mbg on
 CPPC		=	MWCPPC ${COpt} -traceback
 ROptions 	= 	-i :
@@ -61,28 +64,61 @@ LinkPPC		=	MWLinkPPC ${LOpt}
 <<Top level rules for GUSI>>=
 all		:	lib
 .PHONY 	:	source lib
-source 	:	tangled $(SOURCES)
+source 	:	tangled $(TANGLED)
+	If "{{EzDepend}}" != "" 
+		::scripts:EzDepend -f Makefile.mk :tangled:Å.cp -i ::include
+	End
 	Echo > source
-lib		:	source GUSI_Core.68K.Lib GUSI_Core.PPC.Lib
+lib		:	source $(GUSILIBS)
 @
 
-Almost all GUSI source files are built from nowebs.
-<<Source files for GUSI>>=
-SRCWEBS		=	\
+The GUSI distribution consists of a variety of file types.
+<<Files for GUSI>>=
+<<Noweb files for GUSI>>
+<<Tangled files for GUSI>>
+<<Object files for GUSI>>
+<<Library files for GUSI>>
+@
+
+The original source code resides in noweb [[.nw]] files.
+<<Noweb files for GUSI>>=
+COREWEBS		=	\
 	GUSIDiag.nw			GUSIBasics.nw		GUSIContext.nw		GUSISpecific.nw		\
 	GUSISocket.nw		GUSIBuffer.nw		GUSIPipe.nw			GUSIFactory.nw		\
 	GUSIMTInet.nw		GUSISocketMixins.nw	GUSIMTTcp.nw		GUSIFileSpec.nw		\
 	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw	\
-	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw
+	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw	GUSINull.nw			\
+	GUSIInet.nw
+MSLWEBS			= 	\
+	GUSIMSL.nw
+MPWWEBS			= 	\
+	GUSIMPW.nw
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(MPWWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
-WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/) pthread.h GUSIInternal.h
-WEBSOURCES	=	$(SRCWEBS:s/.nw/.cp/)
-SOURCES		=	$(WEBHEADERS) $(WEBSOURCES) 
+@
+
+These are tangled (or untangled) into C++ and DMake files.
+<<Tangled files for GUSI>>=
+TANGLED		=	$(SRCWEBS:s/.nw/.nws/) pthread.h GUSIInternal.h
 BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
-OBJ68K		=	{$(WEBSOURCES)}.68K.o
-OBJPPC		=	{$(WEBSOURCES)}.PPC.o
-HTMLS		=	$(WEBS:s/.nw/.html/)
+CORESRC		=	$(COREWEBS:s/.nw/.cp/)
+MSLSRC		=	$(MSLWEBS:s/.nw/.cp/)
+MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
+FORWARDSRC	= 	GUSIPOSIX.cp
+SOURCES		= 	$(CORESRC) $(MSLSRC) $(MPWSRC)
+@
+
+The C++ files get compiled into object files.
+<<Object files for GUSI>>=
+OBJ68K		=	{$(SOURCES)}.68K.o
+OBJPPC		=	{$(SOURCES)}.PPC.o
+@
+
+And finally, the object files get linked into libraries.
+<<Library files for GUSI>>=
+GUSIL		=	Core MSL MPW
+GUSILIBS	=	GUSI_{$(GUSIL)}.{68K PPC}.Lib GUSI_Forward.68K.Lib
 @
 
 All files in the {\tt web} subdirectory are original. All files in {\tt tangled} and
@@ -93,19 +129,20 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 .SOURCE.h	:	"::include"
 .SOURCE.c	:	":tangled"
 .SOURCE.cp	:	":tangled"
+.SOURCE.nws	:	":tangled"
 .SOURCE.o	:	":obj"
 .SOURCE.68K	:	":obj"
+.SOURCE.PPC	:	":obj"
 .SOURCE.Lib	:	"::lib"
 @
 
 Most targets can be defined by a pattern rules, combined with a directory rule.
 <<Pattern rules for GUSI>>=
-%.h		: %.nw
-	notangle '-c++' -L -t -R$*.h 		$<	> $@
-%.cp	: %.nw
-	notangle '-c++' -L -t -R$*.cp 		$<	> $@
-%.mk	: %.nw
-	nountangle -make -t -R$*.mk 		$<	> $@
+%.nws 	: %.nw
+	notangle '-c++' -L -t -R$*.h  $< > tmp; ::scripts:update-source tmp $(@:s/nws/h/:s/:tangled/::include/)
+	notangle '-c++' -L -t -R$*.cp $< > tmp; ::scripts:update-source tmp $(@:s/nws/cp/)
+	Set EzDepend 1
+	echo > $@
 %.68K.o		:	%
 	Set Echo 0
 	Set Src68K "{{Src68K}} $<"
@@ -131,9 +168,19 @@ tangled :
 
 <<Library build rules for GUSI>>=
 GUSI_Core.68K.Lib	:	Objects68K
-	$(Lib68K) -o $@ :obj:{$(OBJ68K)}
+	$(Lib68K) -o $@ :obj:{$(CORESRC)}.68K.o
 GUSI_Core.PPC.Lib	:	ObjectsPPC
-	$(LibPPC) -o $@ :obj:{$(OBJPPC)}
+	$(LibPPC) -o $@ :obj:{$(CORESRC)}.PPC.o
+GUSI_MSL.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(MSLSRC)}.68K.o
+GUSI_MSL.PPC.Lib	:	ObjectsPPC
+	$(LibPPC) -o $@ :obj:{$(MSLSRC)}.PPC.o
+GUSI_MPW.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(MPWSRC)}.68K.o GUSIMPWGlue.68K.Lib
+GUSI_MPW.PPC.Lib	:	ObjectsPPC
+	$(LibPPC) -o $@ :obj:{$(MPWSRC)}.PPC.o
+GUSI_Forward.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(FORWARDSRC)}.68K.o
 @
 
 The [[pthread.h]] header file is a standard C library header, but generated from

@@ -1,0 +1,173 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSINull.nw			-	Null device
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIMacFile.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article} 
+\begin{document}
+\section{Null device}
+
+A [[GUSINullSocket]]Êimplements the null socket class for MacTCP. All instances
+of [[GUSINullSocket]] are created by the [[GUSINullFactory]] singleton, so
+there is no point in exporting the class itself.
+<<GUSINull.h>>=
+#ifndef _GUSINull_
+#define _GUSINull_
+
+#ifdef GUSI_INTERNAL
+
+#include "GUSIDevice.h"
+
+<<Definition of class [[GUSINullDevice]]>>
+
+<<Inline member functions for class [[GUSINullDevice]]>>
+
+#endif /* GUSI_INTERNAL */
+
+#endif // _GUSINull_
+@
+
+<<GUSINull.cp>>=
+#include "GUSIInternal.h"
+#include "GUSINull.h"
+#include "GUSIBasics.h"
+#include "GUSIDiag.h"
+
+#include <sys/fcntl.h>
+#include <stddef.h>
+
+#include <Devices.h>
+
+<<Definition of class [[GUSINullSocket]]>>
+<<Member functions for class [[GUSINullDevice]]>>
+<<Member functions for class [[GUSINullSocket]]>>
+@
+
+\subsection{Definition of [[GUSINullDevice]]}
+
+[[GUSINullDevice]] is a singleton subclass of [[GUSIDevice]].
+<<Definition of class [[GUSINullDevice]]>>=
+class GUSINullDevice : public GUSIDevice {
+public:
+	static GUSINullDevice *	Instance();
+	virtual bool	Want(GUSIFileToken & file);
+	virtual GUSISocket * open(GUSIFileToken & file, int flags);
+	GUSISocket * open();
+protected:
+	GUSINullDevice()				{}
+	static GUSINullDevice *	sInstance;
+};
+@ %def GUSINullDevice GUSINullDevice::Want GUSINullDevice::open GUSINullDevice::sInstance
+
+\subsection{Definition of [[GUSINullSocket]]}
+
+<<Definition of class [[GUSINullSocket]]>>=
+class GUSINullSocket : 
+	public GUSISocket
+{
+public:
+	GUSINullSocket();
+	~GUSINullSocket();
+	<<Overridden member functions for [[GUSINullSocket]]>>
+};
+@ %def GUSINullSocket
+
+\subsection{Implementation of [[GUSINullDevice]]}
+
+<<Member functions for class [[GUSINullDevice]]>>=
+GUSINullDevice * GUSINullDevice::sInstance = nil;
+<<Inline member functions for class [[GUSINullDevice]]>>=
+inline GUSINullDevice * GUSINullDevice::Instance()
+{
+	if (!sInstance)
+		sInstance = new GUSINullDevice;
+	return sInstance;
+}
+@
+
+[[GUSINullDevice]] will handle all file requests thrown at it, but no
+device requests.
+<<Member functions for class [[GUSINullDevice]]>>=
+bool GUSINullDevice::Want(GUSIFileToken & file)
+{
+	const char * path = file.Path();
+	
+	return file.WhichRequest() == GUSIFileToken::kWillOpen &&
+		(path[4] | 0x20) == 'n'
+	 && (path[5] | 0x20) == 'u'
+	 && (path[6] | 0x20) == 'l'
+	 && (path[7] | 0x20) == 'l'
+	 && !path[8];
+;
+}
+@
+
+Open will never fail except for lack of memory.
+<<Member functions for class [[GUSINullDevice]]>>=
+GUSISocket * GUSINullDevice::open(GUSIFileToken &, int)
+{
+	GUSISocket * sock = new GUSINullSocket;
+	if (!sock)
+		GUSISetPosixError(ENOMEM);
+	return sock;
+}
+
+GUSISocket * GUSINullDevice::open()
+{
+	GUSISocket * sock = new GUSINullSocket;
+	if (!sock)
+		GUSISetPosixError(ENOMEM);
+	return sock;
+}
+@
+
+\subsection{Implementation of [[GUSINullSocket]]}
+
+The implementation of [[GUSINullSocket]] is trivial.
+
+<<Member functions for class [[GUSINullSocket]]>>=
+GUSINullSocket::GUSINullSocket()
+{
+}
+
+GUSINullSocket::~GUSINullSocket()
+{
+}
+@
+
+Read always returns [[0]].
+
+<<Overridden member functions for [[GUSINullSocket]]>>=
+virtual ssize_t	read(GUSIScatterer buffer);
+<<Member functions for class [[GUSINullSocket]]>>=
+ssize_t GUSINullSocket::read(GUSIScatterer)
+{
+	return 0;
+}
+@
+
+Writes always succeed.
+<<Overridden member functions for [[GUSINullSocket]]>>=
+virtual ssize_t write(GUSIGatherer buffer);
+<<Member functions for class [[GUSINullSocket]]>>=
+ssize_t GUSINullSocket::write(GUSIGatherer buffer)
+{	
+	return buffer.Length();
+}
+@
+
+Null sockets implement simple calls.
+<<Overridden member functions for [[GUSINullSocket]]>>=
+virtual bool Supports(ConfigOption config);
+<<Member functions for class [[GUSINullSocket]]>>=
+bool GUSINullSocket::Supports(ConfigOption config)
+{
+	return config == kSimpleCalls;
+}
+@
+
+\end{document}

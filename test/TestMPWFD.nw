@@ -1,0 +1,29 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestMPWFD.nw		-	Test file descriptors with MPW.
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: TestHTGet.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Testing standard MPW descriptors}
+
+Now we test the standard MPW file descriptors.
+<<TestMPWFD.cp>>=
+#include <unistd.h>
+
+<<Main program for [[TestMPWFD]]>>
+@
+
+<<Main program for [[TestMPWFD]]>>=
+void main(int, char ** argv)
+{
+	write(1, "Hello, world!\n", 14);
+	write(2, "Errare humanum est.\n", 21);
+}
+@
+
+\end{document}

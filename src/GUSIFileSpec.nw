@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIFactory.nw,v $
+% $Log: GUSIFileSpec.nw,v $
+% Revision 1.1  1998/01/25 21:02:46  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -306,27 +309,27 @@ inline bool GUSICatInfo::IsAlias() const
 
 inline bool GUSICatInfo::DirIsExported() const
 {
-	return (hFileInfo.ioFlAttrib & 0x20);
+	return (hFileInfo.ioFlAttrib & 0x20) != 0;
 }
 
 inline bool GUSICatInfo::DirIsMounted() const
 {
-	return (hFileInfo.ioFlAttrib & 0x08);
+	return (hFileInfo.ioFlAttrib & 0x08) != 0;
 }
 
 inline bool GUSICatInfo::DirIsShared() const
 {
-	return (hFileInfo.ioFlAttrib & 0x04);
+	return (hFileInfo.ioFlAttrib & 0x04) != 0;
 }
 
 inline bool GUSICatInfo::HasRdPerm() const
 {
-	return !(dirInfo.ioACUser & 0x02);
+	return !(dirInfo.ioACUser & 0x02) != 0;
 }
 
 inline bool GUSICatInfo::HasWrPerm() const
 {
-	return !(dirInfo.ioACUser & 0x04);
+	return !(dirInfo.ioACUser & 0x04) != 0;
 }
 @
 
@@ -576,7 +579,7 @@ if (*path == 0x11 && path[13] == ':')			// Magic DC1 character
 @
 
 <<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>=
-int 		pathLen = strlen(path);
+int 		pathLen = (int)strlen(path);
 StringPtr	ppath  	= PScratch();
 if (pathLen < 256 && ppath) {
 	memcpy(ppath+1, path, ppath[0] = pathLen);

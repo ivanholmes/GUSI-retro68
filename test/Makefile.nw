@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.7 1998/01/25 20:54:00 neeri Exp $
+% $Id: Makefile.nw,v 1.8 1998/02/11 12:57:15 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.8  1998/02/11 12:57:15  neeri
+% PowerPC Build
+%
 % Revision 1.7  1998/01/25 20:54:00  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -44,9 +47,11 @@
 <<Object build rules for GUSI>>
 @
 
+\subsection{General build structure}
+
 Our build target for development is the Metrowerks C/C++ compiler.
 <<Compiler options for GUSI>>=
-COpt		=	-d OLDROUTINENAMES=0 -bool on -sym on -i- -i ::include -w nopossible
+COpt		=	-nodefaults -d OLDROUTINENAMES=0 -bool on -sym on -i- -i ::include -i "{{MPW}}Interfaces:CWANSIIncludes:" -i "{{MPW}}Interfaces:CIncludes:" -w nopossible
 C68K		=	MWC68K ${COpt} -model far -mbg on
 CPPC		=	MWCPPC ${COpt} -traceback
 ROptions 	= 	-i :
@@ -61,6 +66,9 @@ LinkPPC		=	MWLinkPPC ${LOpt}
 all		:	tests 
 .PHONY 	:	source tests
 source 	:	tangled $(SOURCES)
+	If "{{EzDepend}}" != "" 
+		::scripts:EzDepend -f Makefile.mk :tangled:Å.cp -i ::include
+	End
 	Echo > source
 tests 	::	source Obj
 @
@@ -69,10 +77,10 @@ Almost all GUSI source files are built from nowebs.
 <<Source files for GUSI>>=
 TESTWEBS	=	\
 	TestTimers.nw		TestPipes.nw		TestMTTcp.nw		TestFileSpecs.nw	\
-	TestHTGet.nw		TestDuplicate.nw	TestMutex.nw
+	TestHTGet.nw		TestDuplicate.nw	TestMutex.nw		TestMPWFD.nw		\
+	TestMSLTee.nw		TestHttpD.nw
 WEBS		=	$(TESTWEBS)
-TESTSOURCES = 	$(TESTWEBS:s/.nw/.cp/)
-SOURCES		=	$(TESTSOURCES)
+SOURCES		= 	$(TESTWEBS:s/.nw/.nws/)
 @
 
 All files in the {\tt web} subdirectory are original. All files in {\tt src} and
@@ -83,21 +91,19 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 .SOURCE.h	:	"::include"
 .SOURCE.c	:	":tangled"
 .SOURCE.cp	:	":tangled"
+.SOURCE.nws	:	":tangled"
 .SOURCE.o	:	":obj"
 .SOURCE.68K	:	":obj"
+.SOURCE.PPC	:	":obj"
 .SOURCE.Lib	:	"::lib"
 @
 
 Most targets can be defined by a pattern rules, combined with a directory rule.
 <<Pattern rules for GUSI>>=
-%.h		: %.nw
-	notangle '-c++' -L -t -R$*.h 		$<	> $@
-%.cp	: %.nw
-	notangle '-c++' -L -t -R$*.cp 		$<	> $@
-%.mk	: %.nw
-	nountangle -make -t -R$*.mk 		$<	> $@
-%.html	: %.nw
-	noweave -filter l2h -x -html -t4 	$<	> $@
+%.nws 	: %.nw
+	notangle '-c++' -L -t -R$*.cp $< > tmp; ::scripts:update-source tmp $(@:s/nws/cp/)
+	Set EzDepend 1
+	echo > $@
 %.68K.o		:	%
 	Set Echo 0
 	Set Src68K "{{Src68K}} $<"
@@ -118,7 +124,21 @@ tangled :
 	NewFolder	tangled
 @
 
+
+We do tests on various levels of abstraction.
+
 <<Test build rules for GUSI>>=
+<<Build rules for C++ API tests>>
+<<Build rules for file descriptor tests>>
+<<Build rules for stdio tests>>
+@
+
+\subsection{C++ API examples}
+
+The first group of tests accesses GUSI through the C++ API, leaving the standard
+C/C++ library untouched.
+
+<<Build rules for C++ API tests>>=
 <<Build rules for [[TestMutex]]>>
 <<Build rules for [[TestTimers]]>>
 <<Build rules for [[TestPipes]]>>
@@ -131,69 +151,118 @@ tangled :
 <<Build rules for [[TestTimers]]>>=
 tests	::	TestTimers.68K TestTimers.PPC
 
-TestTimers.68K : TestTimers.cp.o.68K
+TestTimers.68K : TestTimers.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestTimers.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestTimers.cp.o.68K}
-TestTimers.PPC : TestTimers.cp.o.PPC
+TestTimers.PPC : TestTimers.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestTimers.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestTimers.cp.o.PPC}
 @
 
 <<Build rules for [[TestPipes]]>>=
 tests	::	TestPipes.68K TestPipes.PPC
 
-TestPipes.68K : TestPipes.cp.o.68K
+TestPipes.68K : TestPipes.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestPipes.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestPipes.cp.o.68K}
-TestPipes.PPC : TestPipes.cp.o.PPC
+TestPipes.PPC : TestPipes.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestPipes.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestPipes.cp.o.PPC}
 @
 
 <<Build rules for [[TestMTTcp]]>>=
 tests	::	TestMTTcp.68K TestMTTcp.PPC
 
-TestMTTcp.68K : TestMTTcp.cp.o.68K
+TestMTTcp.68K : TestMTTcp.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestMTTcp.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestMTTcp.cp.o.68K}
-TestMTTcp.PPC : TestMTTcp.cp.o.PPC
+TestMTTcp.PPC : TestMTTcp.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestMTTcp.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMTTcp.cp.o.PPC}
 @
 
 <<Build rules for [[TestFileSpecs]]>>=
 tests	::	TestFileSpecs.68K TestFileSpecs.PPC
 
-TestFileSpecs.68K : TestFileSpecs.cp.o.68K
+TestFileSpecs.68K : TestFileSpecs.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestFileSpecs.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestFileSpecs.cp.o.68K}
-TestFileSpecs.PPC : TestFileSpecs.cp.o.PPC
+TestFileSpecs.PPC : TestFileSpecs.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestFileSpecs.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestFileSpecs.cp.o.PPC}
 @
 
 <<Build rules for [[TestHTGet]]>>=
 tests	::	TestHTGet.68K TestHTGet.PPC
 
-TestHTGet.68K : TestHTGet.cp.o.68K
+TestHTGet.68K : TestHTGet.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestHTGet.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestHTGet.cp.o.68K}
-TestHTGet.PPC : TestHTGet.cp.o.PPC
+TestHTGet.PPC : TestHTGet.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestHTGet.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestHTGet.cp.o.PPC}
 @
 
 <<Build rules for [[TestDuplicate]]>>=
 tests	::	TestDuplicate.68K TestDuplicate.PPC
 
-TestDuplicate.68K : TestDuplicate.cp.o.68K
+TestDuplicate.68K : TestDuplicate.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestDuplicate.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestDuplicate.cp.o.68K}
-TestDuplicate.PPC : TestDuplicate.cp.o.PPC
+TestDuplicate.PPC : TestDuplicate.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestDuplicate.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestDuplicate.cp.o.PPC}
 @
 
 <<Build rules for [[TestMutex]]>>=
 tests	::	TestMutex.68K TestMutex.PPC
 
-TestMutex.68K : TestMutex.cp.o.68K
+TestMutex.68K : TestMutex.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestMutex.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestMutex.cp.o.68K}
-TestMutex.PPC: TestMutex.cp.o.PPC
+TestMutex.PPC: TestMutex.cp.o.PPC $(GUSICorePPC)
 	${LinkPPC} -o TestMutex.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMutex.cp.o.PPC}
 @
+
+\subsection{Low level (file descriptor) examples}
+
+The next group works on the level of POSIX I/O.
+<<Build rules for file descriptor tests>>=
+<<Build rules for [[TestMPWFD]]>>
+@
+
+<<Build rules for [[TestMPWFD]]>>=
+tests	::	TestMPWFD.68K TestMPWFD.PPC
+
+TestMPWFD.68K : TestMPWFD.cp.o.68K $(GUSIForward) $(GUSICore68K) $(GUSIMPW68K)
+	${Link68K} -o TestMPWFD.68K $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMPWFD.cp.o.68K}
+TestMPWFD.PPC : TestMPWFD.cp.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
+	${LinkPPC} -o TestMPWFD.PPC $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMPWFD.cp.o.PPC}
+@
+
+\subsection{High level (stdio) examples}
+
+Finally, we test the level of the various stdio libraries.
+<<Build rules for stdio tests>>=
+<<Build rules for [[TestMSLTee]]>>
+<<Build rules for [[TestHttpD]]>>
+@
+
+<<Build rules for [[TestMSLTee]]>>=
+tests	::	TestMSLTee.68K TestMSLTee.PPC
+
+TestMSLTee.68K : TestMSLTee.cp.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIMSL68K) $(GUSIForward)
+	${Link68K} -o TestMSLTee.68K  $(GUSIForward) $(LibFiles68K) $(GUSIMPW68K) $(GUSIMSL68K) $(GUSICore68K) :Obj:{TestMSLTee.cp.o.68K}
+TestMSLTee.PPC : TestMSLTee.cp.o.PPC $(GUSICorePPC) $(GUSIMPWPPC) $(GUSIMSLPPC)
+	${LinkPPC} -o TestMSLTee.PPC $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMSLTee.cp.o.PPC}
+@
+
+<<Build rules for [[TestHttpD]]>>=
+tests	::	TestHttpD.68K TestHttpD.PPC
+
+TestHttpD.68K : TestHttpD.cp.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
+	${Link68K} -o TestHttpD.68K $(GUSIMPW68K) $(GUSIForward)  $(GUSIMSL68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHttpD.cp.o.68K}
+TestHttpD.PPC : TestHttpD.cp.o.PPC $(GUSICorePPC) $(GUSIMPWPPC) 
+	${LinkPPC} -o TestHttpD.PPC $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp.o.PPC}
+@
+
+\subsection{Libraries used for examples}
 
 <<Libraries for GUSI tests>>=
 GUSICore68K	= ::Lib:GUSI_Core.68K.Lib
 GUSICorePPC	= ::Lib:GUSI_Core.PPC.Lib
+GUSIMPW68K	= ::Lib:GUSI_MPW.68K.Lib
+GUSIMPWPPC	= ::Lib:GUSI_MPW.PPC.Lib
+GUSIMSL68K	= ::Lib:GUSI_MSL.68K.Lib
+GUSIMSLPPC	= ::Lib:GUSI_MSL.PPC.Lib
+GUSIForward	= ::Lib:GUSI_Forward.68K.Lib
 LibFiles68K	=	\
 			"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
 			"{{MW68KLibraries}}MSL Runtime68K.Lib"			\

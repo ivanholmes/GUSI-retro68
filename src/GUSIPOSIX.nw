@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIFactory.nw,v $
+% $Log: GUSIPOSIX.nw,v $
+% Revision 1.1  1998/01/25 21:02:49  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -21,12 +24,14 @@ or [[sys/socket.h]] already.
 
 #include <unistd.h>
 #include <sys/socket.h>
+#include <sys/fcntl.h>
 
 #endif // _GUSIPOSIX_
 @
 
-We try to distinguish between functions mentioned in the POSIX.1 standard and
-those who are just considered traditionally part of the BSD socket interfaces.
+We try to distinguish between functions mentioned in the POSIX.1 standard,
+those who are just considered traditionally part of the BSD socket interfaces,
+and a few MPW specific functions.
 <<GUSIPOSIX.cp>>=
 #include "GUSIInternal.h"
 #include "GUSISocket.h"
@@ -46,11 +51,13 @@ those who are just considered traditionally part of the BSD socket interfaces.
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
+#include <utime.h>
 
 #include <LowMem.h>
 
 <<POSIX function wrappers>>
 <<Socket function wrappers>>
+<<MPW function wrappers>>
 @
 
 \subsection{Implementation of POSIX wrappers}
@@ -134,7 +141,7 @@ static ssize_t HandleWriteErrors(ssize_t retval)
 	return retval;
 }
 
-ssize_t write(int s, void *buffer, size_t buflen)
+ssize_t write(int s, const void *buffer, size_t buflen)
 {
 	GUSIConfiguration::Instance()->AutoSpin();
 	
@@ -234,6 +241,169 @@ u_int sleep(u_int seconds)
 	return ticks<0 ? 0 : ticks/60;
 }
 @ %def sleep
+
+The next calls also need the services of [[GUSIDeviceRegistry]]. [[open]] used
+both the [[GUSIDeviceRegistry]] and the [[GUSIDescriptorTable]].
+<<POSIX function wrappers>>=
+int	open(const char * path, int mode, ...)
+{
+	GUSIErrorSaver			saveError;
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+	GUSISocket * 			sock;
+	int						fd;
+	
+	if (sock = factory->open(path, mode)) {
+		if ((fd = table->InstallSocket(sock)) > -1)
+			return fd;
+		delete sock;
+	}
+	if (!errno)
+		return GUSISetPosixError(ENOMEM);
+	else
+		return -1;
+}
+@ %def open
+
+[[creat]] is just a special case for [[open]].
+<<POSIX function wrappers>>=
+int	creat(const char * path, ...)
+{
+	return open(path, O_WRONLY | O_TRUNC | O_CREAT);
+}
+@ %def creat
+
+[[remove]] remove a file.
+<<POSIX function wrappers>>=
+int	remove(const char * path)
+{
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+	return factory->remove(path);
+}
+@ %def remove
+
+[[unlink]] is the same as [[remove]].
+<<POSIX function wrappers>>=
+int	unlink(const char * path)
+{
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+	return factory->remove(path);
+}
+@ %def unlink
+
+[[rename]] renames a file.
+<<POSIX function wrappers>>=
+int rename(const char * oldname, const char * newname)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->rename(oldname, newname);
+}
+@ %def rename
+
+[[stat]] and [[lstat]], which ultimately resolve to the same function,
+return information about the status of a file.
+<<POSIX function wrappers>>=
+int stat(const char * path, struct stat * buf)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->stat(path, buf, false);
+}
+
+int lstat(const char * path, struct stat * buf)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->stat(path, buf, true);
+}
+@ %def stat lstat
+
+[[chmod]] changes file protection flags as well as this is possible under MacOS.
+<<POSIX function wrappers>>=
+int chmod(const char * path, mode_t mode)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->chmod(path, mode);
+}
+@ %def chmod
+
+[[utime]] modifies a file's modification time.
+<<POSIX function wrappers>>=
+int utime(const char * path, const utimbuf * times)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->utime(path, times);
+}
+@ %def utime
+
+[[access]] checks the access permissions for a file.
+<<POSIX function wrappers>>=
+int access(const char * path, int mode)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->access(path, mode);
+}
+@ %def access
+
+[[opendir]] returns an instance of a derived class of [[GUSIDirectory]].
+<<POSIX function wrappers>>=
+typedef GUSIDirectory * GUSIDirPtr;
+
+DIR * opendir(const char * path)
+{
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+	GUSIDirectory * dir = factory->opendir(path);
+	
+	return dir ? new GUSIDirPtr(dir) : 0;
+}
+@ %def opendir
+
+The other directory functions then dispatch on the [[GUSIDirectory]]
+without needing the [[GUSIDeviceRegistry]]. [[readdir]] reads the next
+directory entry.
+<<POSIX function wrappers>>=
+dirent * readdir(DIR * dir)
+{
+	return GUSIDirPtr(*dir)->readdir();
+}
+@ %def readdir
+
+[[telldir]] saves the current directory position, [[seekdir]] sets it, rewinddir
+sets it to the beginning.
+<<POSIX function wrappers>>=
+long telldir(DIR * dir)
+{
+	return GUSIDirPtr(*dir)->telldir();
+}
+
+void seekdir(DIR * dir, long pos)
+{
+	GUSIDirPtr(*dir)->seekdir(pos);
+}
+
+void rewinddir(DIR * dir)
+{
+	GUSIDirPtr(*dir)->seekdir(1);
+}
+@ %def telldir seekdir rewinddir
+
+[[closedir]] closes the directory stream.
+<<POSIX function wrappers>>=
+int closedir(DIR * dir)
+{
+	delete GUSIDirPtr(*dir);
+	delete dir;
+	
+	return 0;
+}
+@ %def closedir
 
 \subsection{Implementation of Socket wrappers}
 
@@ -628,6 +798,22 @@ int ftruncate(int s, off_t offset)
 }
 @ %def ftruncate
 
+[[truncate]] is implemented in terms of [[ftruncate]].
+<<Socket function wrappers>>=
+int truncate(const char * path, off_t offset)
+{
+	int fd = open(path, O_RDONLY);
+	if (fd < 0)
+		return fd;
+		
+	int res = ftruncate(fd, offset);
+	
+	close(fd);
+	
+	return res;
+}
+@ %def truncate
+
 While [[sleep]] is a POSIX function, [[usleep]] is not.
 <<Socket function wrappers>>=
 void usleep(u_int useconds)
@@ -645,5 +831,54 @@ void usleep(u_int useconds)
 	return;
 }
 @ %def usleep
+
+[[symlink]] creates a symbolic link to a file.
+<<Socket function wrappers>>=
+int symlink(const char * path, const char * linkto)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->symlink(path, linkto);
+}
+@ %def symlink
+
+[[readlink]] reads the contents of a symbolic link.
+<<Socket function wrappers>>=
+int readlink(const char * path, char * buf, int bufsize)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->readlink(path, buf, bufsize);
+}
+@ %def readlink
+
+\subsection{Implementation of MPW wrappers}
+
+[[fgetfileinfo]] and [[fsetfileinfo]] manipulate the MacOS type/creator codes.
+<<MPW function wrappers>>=
+int fgetfileinfo(const char * path, OSType * creator, OSType * type)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->fgetfileinfo(path, creator, type);
+}
+
+int fsetfileinfo(const char * path, OSType creator, OSType type)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->fsetfileinfo(path, creator, type);
+}
+@ %def fgetfileinfo fsetfileinfo
+
+[[faccess]] manipulates MPW properties of files.
+<<MPW function wrappers>>=
+int faccess(const char * path, unsigned * cmd, void * arg)
+{
+//	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+//	return factory->faccess(path, cmd, arg);
+}
+@ %def faccess
 
 \end{document}

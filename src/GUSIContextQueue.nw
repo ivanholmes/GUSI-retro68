@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIBasics.nw,v $
+% $Log: GUSIContextQueue.nw,v $
+% Revision 1.1  1998/01/25 21:02:43  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -39,6 +42,7 @@ typedef struct GUSIContextQueue GUSIContextQueue;
 <<GUSIContextQueue.cp>>=
 #include "GUSIInternal.h"
 #include "GUSIContextQueue.h"
+#include "GUSIContext.h"
 
 #include <string.h>
 
@@ -72,6 +76,8 @@ public:
 	void			pop_front();
 	void			pop() 								{ pop_front(); }
 	void			remove(GUSIContext * context);
+	
+	void			Wakeup();
 
 	<<Define [[iterator]] for [[GUSIContextQueue]]>>
 private:
@@ -279,6 +285,15 @@ void GUSIContextQueue::push_back(GUSIContext * context)
 	else 
 		fFirst = e;
 	fLast = e;
+}
+@
+
+[[Wakeup()]] is the only context specific operation.
+<<Implementation of context queues>>=
+void GUSIContextQueue::Wakeup()
+{
+	for (element * cur = fFirst; cur; cur = cur->fNext) 
+		cur->fContext->Wakeup();
 }
 @
 

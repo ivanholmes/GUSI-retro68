@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.5  1998/01/25 20:53:52  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.4  1997/11/13 21:12:10  neeri
 % Fall 1997
 %
@@ -45,11 +48,13 @@ singleton class.
 #include "GUSIInternal.h"
 #include "GUSIConfig.h"
 #include "GUSIDiag.h"
+#include "GUSIContext.h"
 
 #include <PLStringFuncs.h>
+#include <Resources.h>
 
 <<Definition of struct [[GUSIConfigRsrc]]>>
-<<Member functions for class [[GUSIConfig]]>>
+<<Member functions for class [[GUSIConfiguration]]>>
 @
 
 \subsection{Definition of configuration settings}
@@ -145,7 +150,7 @@ The sole instance of [[GUSIConfiguration]] is created on demand.
 <<Privatissima of [[GUSIConfiguration]]>>=
 static GUSIConfiguration * sInstance;
 @
-<<Member functions for class [[GUSIConfig]]>>=
+<<Member functions for class [[GUSIConfiguration]]>>=
 GUSIConfiguration * GUSIConfiguration::sInstance = nil;
 @
 <<Inline member functions for class [[GUSIConfiguration]]>>=
@@ -167,7 +172,7 @@ inline GUSIConfiguration * GUSIConfiguration::CreateInstance(short resourceID)
 @
 
 [[SetDefaultFType()]] assigns the preferred file type to a file.
-<<Member functions for class [[GUSIConfig]]>>=
+<<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
 {
 	FInfo	info;	
@@ -217,7 +222,7 @@ inline void GUSIConfiguration::AutoSpin() const
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::DoAutoSpin() const
 {
-	SAFESPIN(0, SP_AUTO_SPIN, fAutoSpin);
+	GUSIContext::Yield(false);
 }
 @
 
@@ -246,7 +251,8 @@ GUSIConfiguration::GUSIConfiguration(short resourceID)
 	if (resourceID == kNoResource)
 		return;
 	
-	GUSIConfigRsrc ** 	rsrc = Get1Resource('GU·I', resourceID);
+	GUSIConfigRsrc ** 	rsrc = 
+		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU·I', resourceID));
 	long				size = GetHandleSize(Handle(rsrc));
 	
 	if (!rsrc || !size)
@@ -263,23 +269,23 @@ fSuffices   	= 	nil;
 fDefaultType	=	'TEXT';
 fDefaultCreator	=	'MPS ';
 <<Read configuration resource into [[GUSIConfiguration]]>>=
-if (size >= 4 && rsrc[0]->defaultType)
-	fDefaultType = rsrc[0]->defaultType;
-if (size >= 8 && rsrc[0]->defaultCreator)
-	fDefaultType = rsrc[0]->defaultCreator;
+if (size >= 4 && rsrc[0]->fDefaultType)
+	fDefaultType = rsrc[0]->fDefaultType;
+if (size >= 8 && rsrc[0]->fDefaultCreator)
+	fDefaultType = rsrc[0]->fDefaultCreator;
 
 OSType version = '0102';
 if (size >= 14)
-	version = rsrc[0]->version;
+	version = rsrc[0]->fVersion;
 
-if (version >= '0120' && confSize >= 16)
-	fNumSuffices = (*config)->fNumSuffices;
+if (version >= '0120' && size >= 16)
+	fNumSuffices = rsrc[0]->fNumSuffices;
 if (fNumSuffices && (fSuffices = new FileSuffix[fNumSuffices])) {
 	memcpy(fSuffices, rsrc[0]->fSuffices, fNumSuffices*sizeof(FileSuffix));
 	for (int i=0; i<fNumSuffices; i++)
 		for (int j=0; j<4; j++)
-			if (((char *) (suffices+i))[j] == ' ')
-				((char *) (suffices+i))[j] = 0;
+			if (((char *) (fSuffices+i))[j] == ' ')
+				((char *) (fSuffices+i))[j] = 0;
 }
 @
 

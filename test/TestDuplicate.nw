@@ -4,12 +4,15 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestMTTcp.nw,v $
+% $Log: TestDuplicate.nw,v $
+% Revision 1.1  1998/01/25 21:02:53  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
 \begin{document}
-\section{A HTTP retriever}
+\section{A File Duplicator}
 
 To test file system socket correctness and performance, we try to 
 duplicate a file.
@@ -38,7 +41,7 @@ void main(int, char ** argv)
 	GUSI_diag_log = fopen("TestDuplicate.log", "w");
 	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
 
-	long bigbuf = 1<<18;
+	long bigbuf = argv[3]?atol(argv[3]):0;
 	
 	GUSISocket * src = 
 		GUSIDeviceRegistry::Instance()->open(argv[1], O_RDONLY);
@@ -47,7 +50,7 @@ void main(int, char ** argv)
 			
 		exit(1);
 	}
-	if (src->setsockopt(SOL_SOCKET, SO_RCVBUF, &bigbuf, sizeof(long)) < 0)
+	if (bigbuf && src->setsockopt(SOL_SOCKET, SO_RCVBUF, &bigbuf, sizeof(long)) < 0)
 		cerr << "setsockopt(src) returned error: " << errno << endl;
 	GUSISocket * dst = 
 		GUSIDeviceRegistry::Instance()->open(argv[2], O_WRONLY|O_CREAT|O_TRUNC);
@@ -56,7 +59,7 @@ void main(int, char ** argv)
 			
 		goto killS;
 	}
-	if (dst->setsockopt(SOL_SOCKET, SO_SNDBUF, &bigbuf, sizeof(long)) < 0)
+	if (bigbuf && dst->setsockopt(SOL_SOCKET, SO_SNDBUF, &bigbuf, sizeof(long)) < 0)
 		cerr << "setsockopt(dst) returned error: " << errno << endl;
 
 	long	total = 0;

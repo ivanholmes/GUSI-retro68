@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.4  1998/01/25 20:53:56  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.3  1997/11/13 21:12:11  neeri
 % Fall 1997
 %
@@ -26,6 +29,11 @@ there is no point in exporting the class itself.
 <<GUSIMTTcp.h>>=
 #ifndef _GUSIMTTcp_
 #define _GUSIMTTcp_
+#include <sys/cdefs.h>
+
+__BEGIN_DECLS
+<<Definition of [[GUSIwithMTTcpSockets]]>>
+__END_DECLS
 
 #ifdef GUSI_INTERNAL
 
@@ -44,6 +52,7 @@ there is no point in exporting the class itself.
 #include "GUSIInternal.h"
 #include "GUSIMTTcp.h"
 #include "GUSIMTInet.h"
+#include "GUSIInet.h"
 #include "GUSIDiag.h"
 
 #include <sys/errno.h>
@@ -59,6 +68,8 @@ there is no point in exporting the class itself.
 \subsection{Definition of [[GUSIMTTcpFactory]]}
 
 [[GUSIMTTcpFactory]] is a singleton subclass of [[GUSISocketFactory]].
+<<Definition of [[GUSIwithMTTcpSockets]]>>=
+void GUSIwithMTTcpSockets();
 <<Definition of class [[GUSIMTTcpFactory]]>>=
 class GUSIMTTcpFactory : public GUSISocketFactory {
 public:
@@ -87,6 +98,13 @@ inline GUSISocketFactory * GUSIMTTcpFactory::Instance()
 GUSISocket * GUSIMTTcpFactory::socket(int, int, int)
 {
 	return new GUSIMTTcpSocket();
+}
+@
+
+<<Member functions for class [[GUSIMTTcpFactory]]>>=
+void GUSIwithMTTcpSockets()
+{
+	gGUSIInetFactories.AddFactory(SOCK_STREAM, 0, GUSIMTTcpFactory::Instance());
 }
 @
 
@@ -805,6 +823,29 @@ if (fWriteShutdown && !fOutputBuffer.Free())
 		break;
 	else
 		return GUSISetPosixError(ESHUTDOWN);
+@
+
+[[select()]] checks for various conditions on the socket.
+<<Overridden member functions for [[GUSIMTTcpSocket]]>>=
+virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
+<<Member functions for class [[GUSIMTTcpSocket]]>>=
+bool GUSIMTTcpSocket::select(bool * canRead, bool * canWrite, bool *)
+{
+	bool cond = false;
+	if (canRead)
+		if (*canRead = fReadShutdown ||
+			(fState == Listening 
+				? fListeners[fNextListener].fBusy 
+				: fInputBuffer.Valid() > 0
+			)
+		)
+			cond = true;
+	if (canWrite)
+		if (*canWrite = fWriteShutdown || fOutputBuffer.Free())
+			cond = true;
+		
+	return cond;
+}
 @
 
 [[shutdown()]] for writing sends a closing notice. [[fOutputUser]] is locked and
