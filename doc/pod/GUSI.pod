@@ -1,0 +1,120 @@
+=head1 Introduction
+
+C<GUSI> is a POSIX library for MacOS. Its name, which is an
+acronym for I<Grand Unified Socket Interface>, hints at its original objective to 
+provide access to all the various communications facilities in MacOS through a
+common, file descriptor based, interface.
+
+The current incarnation, C<GUSI> 2 (also known as C<GUSI> C<][>) represents a 
+much-needed rewrite of GUSI and introduces support for POSIX threads.
+
+The most recent version of C<GUSI> may be obtained by anonymous ftp from 
+C<sunsite.cnlab-switch.ch> in the directory C<software/platforms/macos/src/mw_c>.
+
+There is also a mailing list devoted to discussions about C<GUSI>. You can join the
+list by sending a mail to <F<gusi-request@iis.ee.ethz.ch>> whose body consists of 
+the word C<subscribe>.
+
+=head2 User's Manual
+
+For ease of access, the manual has been split up into a number of sections:
+
+   GUSI_Install   Installing and using the GUSI headers and libraries
+   GUSI_Common    Routines common to all file descriptors.
+   GUSI_Files     Routines specific to disk based file descriptors.
+   GUSI_Sockets   Routines specific to network descriptors.
+   GUSI_Threads   Routines to manage multiple threads of execution in a program.
+   GUSI_Misc      Miscellaneous routines
+   GUSI_Advanced  Advanced techniques  
+
+=head2 Copying
+
+Copyright (C) 1992-1999 Matthias Neeracher
+
+Permission is granted to anyone to use this software for any
+purpose on any computer system, and to redistribute it freely,
+subject to the following restrictions:
+
+=over 4
+
+=item *
+
+The author is not responsible for the consequences of use of
+this software, no matter how awful, even if they arise
+from defects in it.
+
+=item *
+
+The origin of this software must not be misrepresented, either
+by explicit claim or by omission.
+
+=item *
+
+Altered versions must be plainly marked as such, and must not
+be misrepresented as being the original software.
+
+=back
+
+=head2 Design Objectives
+
+The primary objective of C<GUSI> is to emulate as much as practical of the 
+UNIX 98 API for the use in MacOS programs. This is in marked contrast to other
+approaches which at first glance might seem similar:
+
+=over 4
+
+=item *
+
+C<GUSI> is I<not> designed for optimal performance of network communication
+(although C<GUSI> C<][> should be faster than C<GUSI> 1 for many purposes). The
+design goal is to make the code as fast as possible without changing the POSIX
+API (e.g., by exposing interrupt level code to the library user).
+
+=item *
+
+C<GUSI> is I<not> designed for maximal compliance with the POSIX API either. The
+goal is to provide as much functionality and as faithful implementation as possible
+while maintaining a strict library approach without writing a separate operating
+system. 
+
+=back
+
+While the original GUSI design had to appeal to nebulous "standards" eclectically
+drawn from POSIX and BSD APIs, the underlying APIs have now evolved into real 
+standards, so C<GUSI> 2 now tries to conform to the I<X/Open Single Unix Specification,
+Version 2> (also known as C<UNIX> 98) as much as possible.
+
+=head2 Incompatibilities between C<GUSI> 1 and C<GUSI> C<][>
+
+I'm sure there must be more incompatibilities. If you find any, let me know.
+
+=over 4
+
+=item *
+
+The C<choose()> function has been dropped. I don't think it every provided a
+benefit that outweighed the namespace intrusion.
+
+=item *
+
+C<inet_addr()> now returns a scalar instead of a C<string in_addr>, correcting
+a bizzare misinterpetation of the documentation on my part.
+
+=item *
+
+The BSD only C<scandir()> function has been dropped.
+
+=back
+
+=head2 Acknowledgements
+
+C<GUSI> has over its existence profited from numerous suggestions and code
+contributions. Where possible, I have tried to give credit to contributors
+in the README file.
+
+Although probably no trace of it remains in today's code, GUSI grew from a 
+socket library written by Charlie Reiman.
+
+Many of the header files in the C<:include:> subdirectory are adapted from BSD 
+4.4-lite, therefore: This product includes software developed by the University of 
+California, Berkeley and its contributors.

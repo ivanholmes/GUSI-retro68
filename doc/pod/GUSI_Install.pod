@@ -1,0 +1,250 @@
+=head1 Installing and using GUSI
+
+This section discusses how you can install C<GUSI> on your disk and use it for
+your programs. Experience has shown that B<understanding these instructions> is
+an absolutely B<critical step> in using C<GUSI> and that most of the problems in
+using it (apart from those due to inadequacies of C<GUSI> itself) are caused by
+installation and configuration problems.
+
+=head2 Installing GUSI
+
+To install C<GUSI>, simply unpack the distribution archive and put the C<GUSI> 
+folder somewhere on your disk. 
+
+To use C<GUSI> in a B<Metrowerks CodeWarrior Project>
+
+=over 4
+
+=item *
+
+Open your project in the C<CodeWarrior> IDE.
+
+=item *
+
+Open the C<XXX Settings...> dialog in the C<Edit> menu and select the 
+C<Access Paths> panel.
+
+=item *
+
+Add the F<include> folder in the F<GUSI> folder at the B<top> of the 
+C<System Paths> section of the panel (Click in C<System Paths> and click
+the C<Add...> button). It is very important that this folder appears 
+B<above> the C<Metrowerks Standard Library>.
+
+=item * 
+
+Turn off recursive searching in this folder by clicking on the column to the left
+of the name to make the folders icon disappear. B<This step is crucial>.
+
+=item *
+
+Turn on the C<Interpret DOS and UNIX Paths> checkbox in the top right of the panel.
+
+=item *
+
+Add appropriate C<GUSI> libraries to your project, paying careful attention to
+the B<link order>.
+
+=back
+
+To use C<GUSI> with the Metrowerks compilers for B<MPW>
+
+=over 4
+
+=item Add the F<include> folder to the commandline with 
+
+	MWCxxx ... -i- -i Xxx:Yyy:GUSI:include:
+	
+The C<-i-> option should occur B<after> other includes but B<before> other 
+standard include directories listed on the command line.
+
+=item Add the appropriate C<GUSI> libraries to the link.
+
+=back
+
+=head2 GUSI Header Files
+
+To use C<GUSI>, include one or more of the following header files in your
+program:
+
+=over 4
+
+=item F<arpa/inet.h>
+
+Converting between internet addresses and their numeric string representations.
+
+=item F<dirent.h>
+
+Routines to access all entries in a directory.
+
+=item F<fcntl.h>
+
+Operations on files and flag constants for them.
+
+=item F<inttypes.h>
+
+Integer types with guaranteed sizes.
+
+=item F<netdb.h>
+
+Looking up TCP/IP host names.
+
+=item F<netinet/in.h>
+
+The address format for TCP/IP sockets.
+
+=item F<pthread.h>
+
+Operations on threads.
+
+=item F<sys/errno.h>
+
+The errors codes returned by GUSI routines.
+
+=item F<sys/ioctl.h>
+
+Codes to pass to C<ioctl()>.
+
+=item F<sys/socket.h>
+
+Data types for socket calls.
+
+=item F<sys/stat.h>
+
+Getting information about files.
+
+=item F<sys/time.h>
+
+Operations with time and timers.
+
+=item F<sys/types.h>
+
+More data types.
+
+=item F<sys/uio.h>
+
+Data types for scatter/gather calls.
+
+=item F<sys/un.h>
+
+The address format for Unix domain sockets.
+
+=item F<unistd.h>
+
+Prototypes for most routines defined in GUSI.
+
+=item F<utime.h>
+
+Getting the modification time of a file.
+
+=back
+
+=head2 GUSI Libraries
+
+At link time, you will have to link with the appropriate C<GUSI> libraries. 
+Typically, you should link to three different libraries, in this order:
+
+=over 4
+
+=item *
+
+A library specifying the output console, such as:
+
+=over 4
+
+=item F<GUSIMPW.68K>
+
+=item F<GUSIMPW.PPC>
+
+For MPW tools.
+
+=item F<GUSISIOUX.68K>
+
+=item F<GUSISIOUX.PPC>
+
+For programs writing to the SIOUX console.
+
+=back
+
+=item *
+
+A library specifying the high level stdio library, such as:
+
+=over 4
+
+=item F<GUSI_MSL.68K>
+
+=item F<GUSI_MSL.PPC>
+
+For programs using the Metrowerks Standard Library stdio.
+
+=item F<GUSI_Sfio.68K>
+
+=item F<GUSI_Sfio.PPC>
+
+For programs using the C<sfio> library. C<sfio> is a new I/O library developed by 
+AT&T with a source compatibility option with C<stdio>. As it covers only the 
+C<stdio> part of the ANSI library, you will also have to link with the Metrowerks
+Standard Library.
+
+=back
+
+=item * 
+
+The C<GUSI> library itself, i.e. F<GUSI_Core.68K>, F<GUSI_Core.PPC>.
+
+=back
+
+These libraries should appear B<in this order, before any other libraries>. This
+may sometimes not be practicable, especially for 68K MPW tools. For this case, it
+is possible to substitute F<GUSI_Forward.68K> in the place of F<GUSI_Core.68K> and
+use F<GUSI_Core.68K> later in the link order (usually in the last place).
+
+=head2 Configuration
+
+You will need to specify what facilities of C<GUSI> you want to use in your 
+application. This is done with three functions calling configuration hooks.
+
+=over4
+
+=item C<void GUSISetupFactories()>
+
+Sets up communications facilities accessible via sockets.
+
+=item C<void GUSISetupDevices()>
+
+Sets up facilities accessible via special file names.
+
+=item C<void GUSISetupConfig()>
+
+Sets up various configuration flags. Use this if you don't want to use a
+configuration resource (See L<GUSI_Advanced/Resources>).
+
+=back
+
+=head2 Initializing the Macintosh Toolbox
+
+GUSI expects the Macintosh Toolbox to be initialized. You should initialize the
+Toolbox in the following way:
+
+      InitGraf((Ptr) &qd.thePort);
+      InitFonts();
+      InitWindows();
+      InitMenus();
+      TEInit();
+      InitDialogs(nil);
+      InitCursor();
+
+However, C<GUSI> will initialize QuickDraw automatically, which obviates
+the need to initialize the Toolbox if all you want to do is a basic MPW tool.
+
+=head2 Resources
+
+You should also rez your program with C<GUSI.r>. The section L<GUSI_Advanced/Resources>
+discusses when and how to add your own configuration resource to customize C<GUSI>
+defaults. Don't forget that your C<PowerPC> programs also need a C<cfrg> resource.
+
+=head2 Warning messages
+
+You will get lots of warning messages about duplicate definitions, but that's ok 
+(Which means I can't do anything about it).
