@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.12  2000/05/23 06:58:03  neeri
+% Improve formatting
+%
 % Revision 1.11  2000/03/15 07:22:06  neeri
 % Enforce alignment choices
 %
@@ -218,8 +221,8 @@ It is convenient to define iterators to iterate across all devices.
 <<Iterator on [[GUSIDeviceRegistry]]>>=
 class iterator;
 
-iterator &		begin();
-iterator &		end();
+iterator begin();
+iterator end();
 @ %def GUSIDeviceRegistry::iterator
 
 \section{Operations on Devices}
@@ -788,12 +791,12 @@ private:
 	GUSIDevice *				fDevice;
 };
 
-inline GUSIDeviceRegistry::iterator & GUSIDeviceRegistry::begin()		
+inline GUSIDeviceRegistry::iterator GUSIDeviceRegistry::begin()		
 { 
 	return GUSIDeviceRegistry::iterator(fFirstDevice);	
 }
 
-inline GUSIDeviceRegistry::iterator & GUSIDeviceRegistry::end()		
+inline GUSIDeviceRegistry::iterator GUSIDeviceRegistry::end()		
 { 
 	return GUSIDeviceRegistry::iterator();				
 }
