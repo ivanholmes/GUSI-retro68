@@ -120,10 +120,12 @@ int	creat __P((const char *, ...));
 int	fcntl __P((int, int, ...));
 
 /* This properly belongs into stdio.h, but that header is outside of
-   GUSI's control
+   GUSI's control.
+   
+   Metrowerks switched to a POSIX compliant declaration in CW Pro 7
 */
 #ifndef _SFSTDIO_H
-#if defined(__MWERKS__)
+#if defined(__MWERKS__) && __MSL__ < 0x7000
 FILE * fdopen(int fildes, char *type);
 #else
 FILE * fdopen(int fildes, const char *type);
