@@ -104,6 +104,11 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.2.3b2	04Sep02
+
+ - Since _exit() in MacPerl takes delayed effect, we need to make sure not to execute SIG_DFL as
+ 	a procedure pointer [Chris Nandor, GUSI Bug #564063].
+
 Version 2.2.3b1	02Sep02
 
  - Reengineered signal handling to properly handle handlers that longjmp() [GUSI Bug #564063].
