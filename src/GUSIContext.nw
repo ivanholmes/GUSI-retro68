@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.12  1999/11/15 07:25:32  neeri
+% Safe context setup. Check interrupts only in foreground.
+%
 % Revision 1.11  1999/09/09 07:18:06  neeri
 % Added support for foreign threads
 %
@@ -70,7 +73,7 @@ it is not safe to assume that the call will have completed upon return.
 #include <Threads.h>
 
 __BEGIN_DECLS
-<<Definition of thread manager hooks>>
+<<Definition of thread manager hooks>> 
 __END_DECLS
 
 #ifndef GUSI_SOURCE
@@ -738,7 +741,7 @@ GUSIContext * GUSIContextFactory::CreateContext(ThreadID threadMade)
 
 The thread switcher dispatches to the appropriate member function.
 <<Implementation of completion handling>>=
-OSErr GUSISetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, bool inOrOut)
+OSErr GUSISetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut)
 {
 	GUSIContext * context;
 	if (!(context = GUSIContext::Lookup(thread)))
