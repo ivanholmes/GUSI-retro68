@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.11  2000/10/29 18:36:32  neeri
+% Fix time_t signedness issues
+%
 % Revision 1.10  2000/06/12 04:24:50  neeri
 % Fix time, localtime, gmtime
 %
@@ -50,6 +53,8 @@ This section defines mechanisms to measure time. The basic mechanism is
 typedef struct GUSITimer GUSITimer;
 
 #else
+#include "GUSISpecific.h"
+
 #include <errno.h>
 #include <sys/cdefs.h>
 #include <sys/types.h>
@@ -61,8 +66,6 @@ typedef struct GUSITimer GUSITimer;
 #include <Math64.h>
 
 #include <ConditionalMacros.h>
-
-#include "GUSIContext.h"
 
 #if PRAGMA_STRUCT_ALIGN
 #pragma options align=native
@@ -84,6 +87,7 @@ typedef struct GUSITimer GUSITimer;
 #include "GUSIInternal.h"
 #include "GUSITimer.h"
 #include "GUSIDiag.h"
+#include "GUSIContext.h"
 
 #include <errno.h>
 
@@ -168,8 +172,10 @@ public:
 	GUSIContext *	Context()			{ return fQueue->fContext;				}
 	GUSITimer *		Next()				{ return fNext;							}
 	bool			Primed()			{ return (qType&kTMTaskActive) != 0; 	}
+	bool			Expired()			{ return !(qType&kTMTaskActive); 		}
 	virtual void	Wakeup();
 	void			Kill();
+	void			Reset();
 	
 	struct Queue {
 		GUSITimer 	*	fTimer;
@@ -482,7 +488,7 @@ GUSITimer::TimerQueue	GUSITimer::sTimerQueue;
 GUSITimer::GUSITimer(bool wakeup, GUSIContext * context)
 {
 	if (!context)
-		context 		= GUSIContext::CreateCurrent();
+		context 	= GUSIContext::CreateCurrent();
 	if (wakeup) {
 		if (!sTimerProc)
 			sTimerProc 	= NewTimerProc(GUSITimerProcEntry);
@@ -507,6 +513,15 @@ void GUSITimer::Sleep(long ms, bool driftFree)
 	if (!driftFree)
 		tmWakeUp = 0;
 	PrimeTime(Elem(), ms);
+}
+@
+
+To reset the timer, we remove it and insert it again.
+<<Member functions for class [[GUSITimer]]>>=
+void GUSITimer::Reset()
+{
+	RmvTime(Elem());
+	InsXTime(Elem());
 }
 @
 

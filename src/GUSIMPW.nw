@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.12  2000/05/23 07:01:53  neeri
+% Improve formatting
+%
 % Revision 1.11  1999/08/26 05:45:03  neeri
 % Fixes for literate edition of source code
 %
@@ -339,7 +342,7 @@ void GUSIMPWSpin(bool wait)
 
 	GUSIConfiguration::Instance()->AutoInitGraf();
 	
-	if (!sSpinDue.Primed()) {
+	if (sSpinDue.Expired()) {
 		RotateCursor(32);
 		sSpinDue.Sleep(125, true);
 	} else if (wait)
