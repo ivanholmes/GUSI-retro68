@@ -54,10 +54,10 @@ __BEGIN_DECLS
 typedef void (*__sig_handler)(int);
 __END_DECLS
 
-#define	SIGHUP	1	/* hangup */
+/* 1 is SIGABRT for MPW and CW */
 #define	SIGINT	2	/* interrupt */
 #define	SIGQUIT	3	/* quit */
-#define	SIGILL	4	/* illegal instruction (not reset when caught) */
+/* 4 is SIGINT for CW */
 #define	SIGABRT	6	/* abort() */
 #define	SIGFPE	8	/* floating point exception */
 #define	SIGKILL	9	/* kill (cannot be caught or ignored) */
@@ -74,6 +74,8 @@ __END_DECLS
 #define	SIGCHLD	20	/* to parent on child stop or exit */
 #define	SIGTTIN	21	/* to readers pgrp upon background tty read */
 #define	SIGTTOU	22	/* like TTIN for output if (tp->t_local&LTOSTOP) */
+#define	SIGHUP	24	/* hangup */
+#define	SIGILL	25	/* illegal instruction (not reset when caught) */
 #ifndef _POSIX_SOURCE
 #define	SIGIO	23	/* input/output possible signal */
 #define	SIGPROF	27	/* profiling time alarm */
