@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.11  1999/12/13 02:44:19  neeri
+% Fix SO_LINGER, read results for disconnected sockets
+%
 % Revision 1.10  1999/10/15 02:48:50  neeri
 % Make disconnects orderly
 %
@@ -352,6 +355,7 @@ pascal void GUSIOTNotify(
 	switch (code & 0x7f000000L) {
 	case 0:
 		sock->fNewEvent |= code;
+		result = 0;
 		break;
 	case kCOMPLETEEVENT:
 		if (!(code & 0x00FFFFE0))
@@ -359,6 +363,9 @@ pascal void GUSIOTNotify(
 		if (code == T_OPENCOMPLETE)
 			sock->fEndpoint = static_cast<EndpointRef>(cookie);
 		break;
+	default:
+		if (code != kOTProviderWillClose)
+			result = 0;
 	}
 	switch (result) {
 	case kOTLookErr:
@@ -839,12 +846,14 @@ void GUSIOTStreamSocket::close()
 	AddContext();
 	MopupEvents();
 	while (OTGetEndpointState(fEndpoint) > T_IDLE)
-		if (fLinger.l_onoff && !lingerer.Primed())	// Linger timer ran out
+		if (fLinger.l_onoff && !lingerer.Primed()) { // Linger timer ran out
 			break;
-		else if (GUSIContext::Yield(true))
+		} else if (GUSIContext::Yield(true)) {
 			break;
-		else
+		} else {
+			<<Read and discard data sent to [[GUSIOTStreamSocket]]>>
 			MopupEvents();
+		}
 	RemoveContext();
 	
 	GUSIOTSocket::close();
@@ -854,6 +863,14 @@ GUSIOTStreamSocket::~GUSIOTStreamSocket()
 {
 	delete fPeerName;
 }
+@
+
+If there is still pending data, we'll have to read it before the disconnect
+succeeds.
+<<Read and discard data sent to [[GUSIOTStreamSocket]]>>=
+char 	discard[256];
+OTFlags	otflags;
+(void)OTRcv(fEndpoint, discard, 256, &otflags);
 @
 
 Stream sockets include a mopup action for connect and disconnect.
