@@ -5,6 +5,9 @@
 // % Language	:	C++                                                        
 // %                                                                       
 // % $Log: GUSIPThread.nw,v $                                              
+// % Revision 1.3  1999/03/17 09:05:12  neeri                              
+// % Added GUSITimer, expanded docs                                        
+// %                                                                       
 // % Revision 1.2  1998/08/01 21:32:10  neeri                              
 // % About ready for 2.0a1                                                 
 // %                                                                       

@@ -5,14 +5,14 @@ acronym for I<Grand Unified Socket Interface>, hints at its original objective t
 provide access to all the various communications facilities in MacOS through a
 common, file descriptor based, interface.
 
-The current incarnation, C<GUSI> 2 (also known as C<GUSI> C<][>) represents a 
+The current incarnation, C<GUSI> 2, represents a 
 much-needed rewrite of GUSI and introduces support for POSIX threads.
 
 The most recent version of C<GUSI> may be obtained by anonymous ftp from 
 C<sunsite.cnlab-switch.ch> in the directory C<software/platforms/macos/src/mw_c>.
 
 There is also a mailing list devoted to discussions about C<GUSI>. You can join the
-list by sending a mail to <F<gusi-request@iis.ee.ethz.ch>> whose body consists of 
+list by sending a mail to <F<gusi-request@iis.ee.ethz.ch> >whose body consists of 
 the word C<subscribe>.
 
 =head2 User's Manual
@@ -83,7 +83,7 @@ drawn from POSIX and BSD APIs, the underlying APIs have now evolved into real
 standards, so C<GUSI> 2 now tries to conform to the I<X/Open Single Unix Specification,
 Version 2> (also known as C<UNIX> 98) as much as possible.
 
-=head2 Incompatibilities between C<GUSI> 1 and C<GUSI> C<][>
+=head2 Incompatibilities between C<GUSI> 1 and C<GUSI> 2
 
 I'm sure there must be more incompatibilities. If you find any, let me know.
 

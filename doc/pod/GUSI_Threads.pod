@@ -165,7 +165,7 @@ condition variables. Furthermore, the I<once> mechanism is available for initial
 
 =over 4
 
-=item C<int pthread_mutex_init(pthread_mutex_t * mutex, const pthread_mutexattr_t *)>
+=item C<int pthread_mutex_init(pthread_mutex_t * mutex, const pthread_mutexattr_t * attr)>
 
 Initialize a mutex variable dynamically. Alternatively, you can initialize it statically
 with the declaration:
@@ -192,7 +192,7 @@ If the mutex is unlocked, lock it. If it is locked, return C<EBUSY>.
 Unlock the mutex and if any other threads were blocking for it, lock it for the first of 
 them.
 
-=item C<int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t *)>
+=item C<int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t * attr)>
 
 Initialize a condition variable. Static initialization is available as
 

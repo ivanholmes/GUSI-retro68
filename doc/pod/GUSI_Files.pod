@@ -333,9 +333,7 @@ A number of calls facilitate scanning directories. Directory entries are represe
 following structure:
 
     struct dirent {
-      u_long   d_fileno;      /* file number of entry */
-      u_short  d_reclen;      /* length of this record */
-      u_short  d_namlen;      /* length of string in d_name */
+      ino_t    d_ino;      			/* file number of entry */
     #define MAXNAMLEN   255
       char  d_name[MAXNAMLEN + 1];  /* name must be no longer than this */
     };

@@ -51,14 +51,18 @@ To use C<GUSI> with the Metrowerks compilers for B<MPW>
 
 =over 4
 
-=item Add the F<include> folder to the commandline with 
+=item *
+
+Add the F<include> folder to the commandline with 
 
 	MWCxxx ... -i- -i Xxx:Yyy:GUSI:include:
 	
 The C<-i-> option should occur B<after> other includes but B<before> other 
 standard include directories listed on the command line.
 
-=item Add the appropriate C<GUSI> libraries to the link.
+=item *
+
+Add the appropriate C<GUSI> libraries to the link.
 
 =back
 
@@ -146,7 +150,7 @@ Getting the modification time of a file.
 =head2 GUSI Libraries
 
 At link time, you will have to link with the appropriate C<GUSI> libraries. 
-Typically, you should link to three different libraries, in this order:
+Typically, you should link with three component libraries, in this order:
 
 =over 4
 
@@ -187,7 +191,7 @@ For programs using the Metrowerks Standard Library stdio.
 =item F<GUSI_Sfio.PPC>
 
 For programs using the C<sfio> library. C<sfio> is a new I/O library developed by 
-AT&T with a source compatibility option with C<stdio>. As it covers only the 
+C<AT&T> with a source compatibility option with C<stdio>. As it covers only the 
 C<stdio> part of the ANSI library, you will also have to link with the Metrowerks
 Standard Library.
 
@@ -202,11 +206,11 @@ The C<GUSI> library itself, i.e. F<GUSI_Core.68K>, F<GUSI_Core.PPC>.
 These libraries should appear B<in this order, before any other libraries>. This
 may sometimes not be practicable, especially for 68K MPW tools. For this case, it
 is possible to substitute F<GUSI_Forward.68K> in the place of F<GUSI_Core.68K> and
-use F<GUSI_Core.68K> later in the link order (usually in the last place).
+use F<GUSI_Core.68K> later in the link order (usually last).
 
 =head2 Configuration
 
-You will need to specify what facilities of C<GUSI> you want to use in your 
+You will need to specify what C<GUSI> facilities you want to use in your 
 application. This is done with three functions calling configuration hooks.
 
 =over4
@@ -225,6 +229,9 @@ Sets up various configuration flags. Use this if you don't want to use a
 configuration resource (See L<GUSI_Advanced/Resources>).
 
 =back
+
+These hooks can conveniently be created and edited via the F<GUSIConfig> 
+application.
 
 =head2 Initializing the Macintosh Toolbox
 

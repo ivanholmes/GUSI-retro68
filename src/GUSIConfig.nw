@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.8  1999/03/17 09:05:05  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.7  1998/10/11 16:45:10  neeri
 % Ready to release 2.0a2
 %
@@ -56,7 +59,11 @@ hook.
 #include "GUSIConfig.h"
 #include "GUSIDiag.h"
 #include "GUSIContext.h"
+#include "GUSIBasics.h"
 #include "GUSIFSWrappers.h"
+
+#include <signal.h>
+#include <sys/signal.h>
 
 #include <PLStringFuncs.h>
 #include <Resources.h>
@@ -93,39 +100,44 @@ private:
 To determine the file type and creator of a newly created file, we first try 
 to match one of the [[FileSuffix]] suffices.
 <<Type and creator rules for newly created files>>=
-	struct FileSuffix {
-		char 	suffix[4];
-		OSType	suffType;
-		OSType	suffCreator;
-	};
-	short			fNumSuffices;
-	FileSuffix *	fSuffices;
-@ %def GUSIConfiguration::FileSuffix
+struct FileSuffix {
+	char 	suffix[4];
+	OSType	suffType;
+	OSType	suffCreator;
+};
+short			fNumSuffices;
+FileSuffix *	fSuffices;
+
+void ConfigureSuffices(short numSuffices, FileSuffix * suffices);
+@ %def GUSIConfiguration::FileSuffix GUSIConfiguration::ConfigureSuffices
 
 If none of the suffices matches, we apply the default type and creator. These
 rules are applied with [[SetDefaultFType()]].
 <<Type and creator rules for newly created files>>=
-	OSType		fDefaultType;
-	OSType		fDefaultCreator;
+OSType		fDefaultType;
+OSType		fDefaultCreator;
 
-	void SetDefaultFType(const GUSIFileSpec & name) const;
+void ConfigureDefaultTypeCreator(OSType defaultType, OSType defaultCreator);
+void SetDefaultFType(const GUSIFileSpec & name) const;
 @ %def GUSIConfiguration::SetDefaultFType
 
 To simplify Macintosh friendly ports of simple, I/O bound programs it is 
 possible to specify automatic yielding on read() and write() calls. 
 [[AutoSpin()]] will spin a cursor and/or yield the CPU if desired.
 <<Automatic cursor spin>>=
-char		fAutoSpin;
+bool fAutoSpin;
 
+void ConfigureAutoSpin(bool autoSpin);
 void AutoSpin() const;
 @ %def 	GUSIConfiguration::AutoSpin
 
 GUSI applications can crash hard if QuickDraw is not initialized. Therefore, we
 offer to initialize it automatically with the [[fAutoInitGraf]] feature.
 <<Automatic initialization of QuickDraw>>=
-bool		fAutoInitGraf;
+bool fAutoInitGraf;
 
-void		AutoInitGraf();
+void ConfigureAutoInitGraf(bool autoInitGraf);
+void AutoInitGraf();
 @ %def GUSIConfiguration::AutoInitGraf
 
 Due to the organization of a UNIX filesystem, it is fairly easy to find
@@ -137,24 +149,33 @@ directories a much more expensive operation. If [[fAccurateStat]] is not set,
 stat() gives the total number of entries in the directory[[+2]] as a conservative 
 estimate.
 <<Various flags>>=
-bool 		fAccurateStat;
+bool fAccurateStat;
+
+void ConfigureAccurateStat(bool accurateState);
 @
 
 The [[fSigPipe]] feature causes a signal [[SIGPIPE]] to be raised if an attempt
 is made to write to a broken pipe.
 <<Various flags>>=
 bool		fSigPipe;
+
+void ConfigureSigPipe(bool sigPipe);
+void BrokenPipe();
 @
 
 If [[fSharedOpen]] is set, open() opens files with shared read/write permission.
 <<Various flags>>=
 bool		fSharedOpen;
+
+void ConfigureSharedOpen(bool sharedOpen);
 @
 
 If [[fHandleAppleEvents]] is set, GUSI automatically handles AppleEvents in its 
 event handling routine.
 <<Various flags>>=
 bool		fHandleAppleEvents;
+
+void ConfigureHandleAppleEvents(bool handleAppleEvents);
 @
 
 To create the sole instance of [[GUSIConfiguration]], we call [[GUSISetupConfig]]
@@ -201,6 +222,105 @@ void GUSISetupConfig()
 }
 @
 
+The configuration resource format of GUSI is quite old by now and has grown 
+over the years. We have to be careful to keep it compatible across versions.
+<<Definition of struct [[GUSIConfigRsrc]]>>=
+struct GUSIConfigRsrc {
+	OSType			fDefaultType;
+	OSType			fDefaultCreator;
+	
+	bool			fAutoSpin;
+	unsigned char	fFlags;
+	
+	OSType			fVersion;
+	
+	short							fNumSuffices;
+	GUSIConfiguration::FileSuffix 	fSuffices[1];
+};
+@ %def GUSIConfigRsrc
+
+The [[GUSIConfiguration]] constructor initializes all fields to reasonable defaults
+and then looks for a configuration resources, if one is specified.
+<<Member functions for class [[GUSIConfiguration]]>>=
+GUSIConfiguration::GUSIConfiguration(short resourceID)
+{
+	<<Set defaults for [[GUSIConfiguration]] members>>
+	
+	if (resourceID == kNoResource)
+		return;
+	
+	GUSIConfigRsrc ** 	rsrc = 
+		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU·I', resourceID));
+	long				size = GetHandleSize(Handle(rsrc));
+	
+	if (!rsrc || !size)
+		return;
+		
+	OSType version = '0102';
+	if (size >= 14)
+		version = rsrc[0]->fVersion;
+		
+	<<Read configuration resource into [[GUSIConfiguration]]>>
+}
+@
+
+We show all fields with their three initialization methods tracks: 
+
+\begin{itemize}
+\item How they are initialized.
+\item How they are read from the configuration resource.
+\item How they are set via a member function.
+\end{itemize}
+
+After that, we show how they are used.
+
+[[ConfigureDefaultTypeCreator()]] sets the default type and creator.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fDefaultType	=	'TEXT';
+fDefaultCreator	=	'MPS ';
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+if (size >= 4 && rsrc[0]->fDefaultType)
+	fDefaultType = rsrc[0]->fDefaultType;
+if (size >= 8 && rsrc[0]->fDefaultCreator)
+	fDefaultType = rsrc[0]->fDefaultCreator;
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::ConfigureDefaultTypeCreator(OSType defaultType, OSType defaultCreator)
+{
+	fDefaultType	= defaultType;
+	fDefaultCreator	= defaultCreator;
+}
+@
+
+[[ConfigureSuffices()]] sets up the suffix table.
+<<Privatissima of [[GUSIConfiguration]]>>=
+bool fWeOwnSuffices;
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fNumSuffices 	= 	0;
+fSuffices   	= 	nil;
+fWeOwnSuffices	=	false;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+if (version >= '0120' && size >= 16)
+	fNumSuffices = rsrc[0]->fNumSuffices;
+if (fNumSuffices && (fSuffices = new FileSuffix[fNumSuffices])) {
+	fWeOwnSuffices = true;
+	memcpy(fSuffices, rsrc[0]->fSuffices, fNumSuffices*sizeof(FileSuffix));
+	for (int i=0; i<fNumSuffices; i++)
+		for (int j=0; j<4; j++)
+			if (fSuffices[i].suffix[j] == ' ')
+				fSuffices[i].suffix[j] = 0;
+}
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSIConfiguration::ConfigureSuffices(short numSuffices, FileSuffix * suffices)
+{
+	if (fWeOwnSuffices) {
+		delete fSuffices;
+		fWeOwnSuffices = false;
+	}
+	fNumSuffices = numSuffices;
+	fSuffices = suffices;
+}
+@
+
 [[SetDefaultFType()]] assigns the preferred file type to a file.
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
@@ -213,12 +333,9 @@ void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
 	info.fdCreator	=	fDefaultCreator;
 
 	<<Try matching file suffix rules>>
-
 determined:	
 	GUSIFSSetFInfo(&name, &info);
 }
-@
-
 <<Try matching file suffix rules>>=
 Ptr dot = PLstrrchr(name->name, '.');
 if (dot && (name->name[0] - (dot-Ptr(name->name))) <= 4) {
@@ -235,20 +352,29 @@ if (dot && (name->name[0] - (dot-Ptr(name->name))) <= 4) {
 }
 @
 
+[[ConfigureAutoSpin()]] sets the autospin flag, which is enabled by default.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fAutoSpin = true;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+if (size >= 9)
+	fAutoSpin = (rsrc[0]->fAutoSpin != 0);
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::ConfigureAutoSpin(bool autoSpin)
+{
+	fAutoSpin = autoSpin;
+}
+@
+
 [[AutoSpin()]] tests the flag inline, but performs the actual spinning out of
 line.
 <<Privatissima of [[GUSIConfiguration]]>>=
 void DoAutoSpin() const;
-@
-
 <<Inline member functions for class [[GUSIConfiguration]]>>=
 inline void GUSIConfiguration::AutoSpin() const
 {
 	if (fAutoSpin)
 		DoAutoSpin();
 }
-@
-
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::DoAutoSpin() const
 {
@@ -256,11 +382,21 @@ void GUSIConfiguration::DoAutoSpin() const
 }
 @
 
+[[ConfigureAutoInitGraf()]] controls automatic initialization of QuickDraw.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fAutoInitGraf		= true;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+fAutoInitGraf		= version <  '0174' || (rsrc[0]->fFlags & 0x04) == 0;
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::ConfigureAutoInitGraf(bool autoInitGraf)
+{
+	fAutoInitGraf 	= autoInitGraf;
+}
+@
+
 [[AutoInitGraf()]] works rather similarly to [[AutoSpin]].
 <<Privatissima of [[GUSIConfiguration]]>>=
 void DoAutoInitGraf();
-@
-
 <<Inline member functions for class [[GUSIConfiguration]]>>=
 inline void GUSIConfiguration::AutoInitGraf()
 {
@@ -278,87 +414,58 @@ void GUSIConfiguration::DoAutoInitGraf()
 }
 @
 
-The configuration resource format of GUSI is quite old by now and has grown 
-over the years. We have to be careful to keep it compatible across versions.
-<<Definition of struct [[GUSIConfigRsrc]]>>=
-struct GUSIConfigRsrc {
-	OSType			fDefaultType;
-	OSType			fDefaultCreator;
-	
-	char			fAutoSpin;
-	unsigned char	fFlags;
-	
-	OSType			fVersion;
-	
-	short							fNumSuffices;
-	GUSIConfiguration::FileSuffix 	fSuffices[1];
-};
-@ %def GUSIConfigRsrc
 
-<<Member functions for class [[GUSIConfiguration]]>>=
-GUSIConfiguration::GUSIConfiguration(short resourceID)
+[[ConfigureAutoSigPipe]] controls whether [[SIGPIPE]] signals are generated.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fSigPipe		= false;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+fSigPipe		= version >= '0174' && (rsrc[0]->fFlags & 0x01) != 0;
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::ConfigureSigPipe(bool sigPipe)
 {
-	<<Set defaults for [[GUSIConfiguration]] members>>
-	
-	if (resourceID == kNoResource)
-		return;
-	
-	GUSIConfigRsrc ** 	rsrc = 
-		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU·I', resourceID));
-	long				size = GetHandleSize(Handle(rsrc));
-	
-	if (!rsrc || !size)
-		return;
-		
-	<<Read configuration resource into [[GUSIConfiguration]]>>
+	fSigPipe 	= sigPipe;
 }
 @
 
-By default, all newly created files become MPW text files.
-<<Set defaults for [[GUSIConfiguration]] members>>=
-fNumSuffices 	= 	0;
-fSuffices   	= 	nil;
-fDefaultType	=	'TEXT';
-fDefaultCreator	=	'MPS ';
-<<Read configuration resource into [[GUSIConfiguration]]>>=
-if (size >= 4 && rsrc[0]->fDefaultType)
-	fDefaultType = rsrc[0]->fDefaultType;
-if (size >= 8 && rsrc[0]->fDefaultCreator)
-	fDefaultType = rsrc[0]->fDefaultCreator;
-
-OSType version = '0102';
-if (size >= 14)
-	version = rsrc[0]->fVersion;
-
-if (version >= '0120' && size >= 16)
-	fNumSuffices = rsrc[0]->fNumSuffices;
-if (fNumSuffices && (fSuffices = new FileSuffix[fNumSuffices])) {
-	memcpy(fSuffices, rsrc[0]->fSuffices, fNumSuffices*sizeof(FileSuffix));
-	for (int i=0; i<fNumSuffices; i++)
-		for (int j=0; j<4; j++)
-			if (((char *) (fSuffices+i))[j] == ' ')
-				((char *) (fSuffices+i))[j] = 0;
+[[BrokenPipe()]] raises a [[SIGPIPE]] signal if desired.
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSIConfiguration::BrokenPipe()
+{
+	if (fSigPipe)
+		raise(SIGPIPE);
 }
 @
 
-We disable automatic spin on read/write by default.
-<<Set defaults for [[GUSIConfiguration]] members>>=
-fAutoSpin = 0;
-<<Read configuration resource into [[GUSIConfiguration]]>>=
-if (size >= 9)
-	fAutoSpin = rsrc[0]->fAutoSpin;
-@
-
+[[fAccurateStat]] and [[fSharedOpen]] are tested from client code.
 <<Set defaults for [[GUSIConfiguration]] members>>=
 fAccurateStat		= false;
-fAutoInitGraf		= true;
 fSharedOpen			= false;
-fSigPipe			= false;
-fHandleAppleEvents 	= true;
 <<Read configuration resource into [[GUSIConfiguration]]>>=
 fAccurateStat		= (rsrc[0]->fFlags & 0x80) != 0;
-fHandleAppleEvents	= version <  '0181' || (rsrc[0]->fFlags & 0x08) == 0;
-fAutoInitGraf		= version <  '0174' || (rsrc[0]->fFlags & 0x04) == 0;
 fSharedOpen			= version >= '0174' && (rsrc[0]->fFlags & 0x02) != 0;
-fSigPipe			= version >= '0174' && (rsrc[0]->fFlags & 0x01) != 0;
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::ConfigureAccurateStat(bool accurateStat)
+{
+	fAccurateStat 	= accurateStat;
+}
+inline void GUSIConfiguration::ConfigureSharedOpen(bool sharedOpen)
+{
+	fSharedOpen 	= sharedOpen;
+}
+@
+
+[[ConfigureHandleAppleEvents]] is somewhat unusual in that it calls out into
+client code instead of the other way around.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fHandleAppleEvents 	= true;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+ConfigureHandleAppleEvents(version < '0181' || (rsrc[0]->fFlags & 0x08) == 0);
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSIConfiguration::ConfigureHandleAppleEvents(bool handleAppleEvents)
+{
+	if (fHandleAppleEvents != handleAppleEvents) {
+		fHandleAppleEvents = handleAppleEvents;
+		GUSISetHook(GUSI_EventHook+kHighLevelEvent, (GUSIHook) (fHandleAppleEvents ? 0 : -1));
+	}
+}
 @

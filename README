@@ -60,8 +60,11 @@ Cupertino, CA 95014					Email:	<neeri@iis.ee.ethz.ch>
 
 RELEASE NOTES
 
-Version 2.0b1		
+Version 2.0a5
 
+ - A release distributed to very few people on a need-to-know basis only.
+ 
+ - Rewrote GUSIConfig in C++.
  - Brought documentation up to date.
  - Event handling for AppleEvents was broken [Chris Jacobson].
  - Changed auto-spin default to off, as this feature has less importance in

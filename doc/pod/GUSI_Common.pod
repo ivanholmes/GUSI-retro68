@@ -474,8 +474,8 @@ combines the possibilities of C<writev()> and C<sendto()>.
 
 =over 4
 
-=item int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, 
-struct timeval *timeout) 
+=item C<int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, 
+struct timeval *timeout)>
 
 examines the I/O descriptors specified by the bit masks C<readfs>, C<writefs>, and 
 C<exceptfs> to see if they are ready for reading, writing, or have an exception 
@@ -593,9 +593,9 @@ socket family.
 
 =back
 
-=item C<int getsockopt(int s, int level, int optname, void *optval, int * optlen)> 
+=item C<int getsockopt(int s, int level, int optname, void *optval, int * optlen)>
 
-=item C<int setsockopt(int s, int level, int optname, void *optval, int optlen)> 
+=item C<int setsockopt(int s, int level, int optname, void *optval, int optlen)>
 
 are used to get and set options associated with a socket. The only options 
 implemented across pretty much all sockets are for level C<SOL_SOCKET>:

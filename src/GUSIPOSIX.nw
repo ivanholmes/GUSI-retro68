@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.5  1999/03/17 09:05:11  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.4  1998/10/25 11:35:19  neeri
 % chdir, getcwd, setxxxent
 %
@@ -129,8 +132,6 @@ if (!sock)
 <<POSIX function wrappers>>=
 ssize_t read(int s, void *buffer, size_t buflen)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 	
 	return sock->read(buffer, buflen);
@@ -148,8 +149,7 @@ static ssize_t HandleWriteErrors(ssize_t retval)
 		case EALREADY:
 			break;
 		default:
-			if (GUSIConfiguration::Instance()->fSigPipe)
-				raise(SIGPIPE);
+			GUSIConfiguration::Instance()->BrokenPipe();
 			break;
 		}
 	
@@ -158,8 +158,6 @@ static ssize_t HandleWriteErrors(ssize_t retval)
 
 ssize_t write(int s, const void *buffer, size_t buflen)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return HandleWriteErrors(sock->write(buffer, buflen));
@@ -626,8 +624,6 @@ int accept(int s, struct sockaddr *addr, socklen_t *addrlen)
 <<Socket function wrappers>>=
 ssize_t readv(int s, const struct iovec *iov, int count)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return sock->read(GUSIScatterer(iov, count));
@@ -637,8 +633,6 @@ ssize_t readv(int s, const struct iovec *iov, int count)
 <<Socket function wrappers>>=
 ssize_t recv(int s, void *buffer, size_t buflen, int flags)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	socklen_t 	fromlen 	=	0;
@@ -650,8 +644,6 @@ ssize_t recv(int s, void *buffer, size_t buflen, int flags)
 <<Socket function wrappers>>=
 ssize_t recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, socklen_t *fromlen)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return sock->recvfrom(buffer, buflen, flags, from, fromlen);
@@ -661,8 +653,6 @@ ssize_t recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr 
 <<Socket function wrappers>>=
 ssize_t recvmsg(int s, struct msghdr *msg, int flags)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return sock->recvmsg(msg, flags);
@@ -672,8 +662,6 @@ ssize_t recvmsg(int s, struct msghdr *msg, int flags)
 <<Socket function wrappers>>=
 ssize_t writev(int s, const struct iovec *iov, int count)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return HandleWriteErrors(sock->write(GUSIGatherer(iov, count)));
@@ -683,8 +671,6 @@ ssize_t writev(int s, const struct iovec *iov, int count)
 <<Socket function wrappers>>=
 ssize_t send(int s, const void *buffer, size_t buflen, int flags)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return HandleWriteErrors(sock->sendto(buffer, buflen, flags, nil, 0));
@@ -694,8 +680,6 @@ ssize_t send(int s, const void *buffer, size_t buflen, int flags)
 <<Socket function wrappers>>=
 ssize_t sendto(int s, const void *buffer, size_t buflen, int flags, const struct sockaddr *to, socklen_t tolen)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return HandleWriteErrors(sock->sendto(buffer, buflen, flags, to, tolen));
@@ -705,8 +689,6 @@ ssize_t sendto(int s, const void *buffer, size_t buflen, int flags, const struct
 <<Socket function wrappers>>=
 ssize_t sendmsg(int s, const struct msghdr *msg, int flags)
 {
-	GUSIConfiguration::Instance()->AutoSpin();
-	
 	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
 
 	return HandleWriteErrors(sock->sendmsg(msg, flags));

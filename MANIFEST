@@ -2,8 +2,7 @@ README						Basic information
 MANIFEST					This file
 Makefile.mk					Top level make file
 MacDistr					Distribution tool
-GUSI_Configurator			Configuration tool, droplet
-GUSI_Configurator.MPW		Configuration tool, MPW
+GUSIConfig/GUSIConfig		Configuration tool
 include/GUSIBasics.h		GUSI include files, automatically generated...
 include/GUSIBuffer.h		   ... from noweb (.nw) sources.
 include/GUSIConfig.h
@@ -167,52 +166,6 @@ test/tangled/TestMTTcp.cp
 test/tangled/TestMutex.cp
 test/tangled/TestPipes.cp
 test/tangled/TestTimers.cp
-web/GUSIBasics.html					HTML version of source code, automatically...
-web/GUSIBuffer.html					   ... generated from noweb (.nw) sources.
-web/GUSIConfig.html
-web/GUSIContext.html
-web/GUSIContextQueue.html
-web/GUSIDCon.html
-web/GUSIDescriptor.html
-web/GUSIDevice.html
-web/GUSIDiag.html
-web/GUSIFactory.html
-web/GUSIFileSpec.html
-web/GUSIFSWrappers.html
-web/GUSIInet.html
-web/GUSIMPW.html
-web/GUSIMSL.html
-web/GUSIMTInet.html
-web/GUSIMTNetDB.html
-web/GUSIMTTcp.html
-web/GUSIMTUdp.html
-web/GUSIMacFile.html
-web/GUSINetDB.html
-web/GUSINull.html
-web/GUSIOpenTransport.html 
-web/GUSIOTInet.html 
-web/GUSIOTNetDB.html
-web/GUSIPPC.html
-web/GUSIPOSIX.html
-web/GUSIPThread.html
-web/GUSIPipe.html
-web/GUSISIOUX.html
-web/GUSISocket.html
-web/GUSISocketMixins.html
-web/GUSISpecific.html
-web/Makefile
-web/TestDaytime.html
-web/TestDuplicate.html
-web/TestFileSpecs.html
-web/TestHTGet.html
-web/TestHttpD.html
-web/TestMPWFD.html
-web/TestMSLTee.html
-web/TestMTTcp.html
-web/TestMutex.html
-web/TestPipes.html
-web/TestTimers.html
-web/index.html
 Examples/GUSIFileTest.c			Interactive C test programs
 Examples/GUSIINETTest.c
 Examples/GUSISocketTest.c

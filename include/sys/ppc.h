@@ -5,6 +5,9 @@
 // % Language	:	C++                                                        
 // %                                                                       
 // % $Log: GUSIPPC.nw,v $                                                  
+// % Revision 1.1  1999/03/17 09:05:12  neeri                              
+// % Added GUSITimer, expanded docs                                        
+// %                                                                       
 // %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
 //                                                                         
 // \documentstyle[noweb]{article}                                          
