@@ -79,24 +79,18 @@ __END_DECLS
 #include <machine/ansi.h>
 #include <machine/types.h>
 
-#ifdef	_BSD_CLOCK_T_
-typedef	_BSD_CLOCK_T_	clock_t;
-#undef	_BSD_CLOCK_T_
-#endif
+/* To avoid ugly namespace issues, we borrow all ANSI C defined types
+   from ANSI headers 
+*/
 
-#ifdef	_BSD_SIZE_T_
-typedef	_BSD_SIZE_T_	size_t;
-#undef	_BSD_SIZE_T_
-#endif
+/* size_t */
+#include <stddef.h>
+/* time_t and clock_t */
+#include <time.h>
 
 #ifdef	_BSD_SSIZE_T_
 typedef	_BSD_SSIZE_T_	ssize_t;
 #undef	_BSD_SSIZE_T_
-#endif
-
-#ifdef	_BSD_TIME_T_
-typedef	_BSD_TIME_T_	time_t;
-#undef	_BSD_TIME_T_
 #endif
 
 #ifndef _POSIX_SOURCE
