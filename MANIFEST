@@ -111,7 +111,7 @@ lib/GUSI_SIOUX.68K.Lib			GUSI support for SIOUX console library
 lib/GUSI_SIOUX.PPC.Lib
 lib/GUSI_SIOW.SC.Lib			GUSI support for SIOW console library
 lib/GUSI_SIOW.MrC.Lib
-project/GUSI2.mcp
+project/GUSI2.mcp.xml
 scripts/EzDepend				Tool to create makefile dependences
 scripts/update-source			Conditional file duplication & locking
 scripts/weavem					Noweb Weaving script
@@ -228,7 +228,7 @@ Examples/GUSIFileTest.c			Interactive C test programs
 Examples/GUSIINETTest.c
 Examples/GUSIIPPCTest.c
 Examples/GUSISocketTest.c
-Examples/GUSITest\040(MSL).mcp
+Examples/GUSITest\040(MSL).mcp.xml
 Examples/GUSITest.c
 Examples/GUSITest.h
 Examples/GUSITest.r

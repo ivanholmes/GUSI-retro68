@@ -113,6 +113,8 @@ Version 2.1.3		29Oct00
    sort of acceptance testing [David Willis].
  - Deal with CW's non-standard signature for fdopen.
  - Include two new tests (GUSIThreadTest, GUSIPPCTest) in interactive test suite.
+ - Switched to distributing XML versions of the CW projects for space savings and
+ 	portability.
  
 Version 2.1.2 		16Oct00
 
