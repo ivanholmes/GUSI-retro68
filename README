@@ -103,7 +103,15 @@ KNOWN BUGS
  - hstrerror() is not yet implemented [Darrell Walisser].
  
 RELEASE NOTES
-	
+
+Version 2.2.3b1	02Sep02
+
+ - Reengineered signal handling to properly handle handlers that longjmp() [GUSI Bug #564063].
+   Please also read the manual changes clarifying whatkind of signal handlers GUSI supports.
+ - Fix bug that caused GUSI to skip the first entry in getservby... [GUSI Bug #548891]
+ - Fix infinite recursion in rename of locked file [MacPerl Bug #561694].
+ - MPW codepath falsely permitted files with noexistent parent directories [GUSI Bug #553817]. 
+ 
 Version 2.2.2		06Mar02
 
  - OpenTransport based sockets would often return spurious errors when closed by peer

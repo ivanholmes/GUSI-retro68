@@ -49,6 +49,12 @@ In a significant departure from UNIX 98 behavior, signals are not delivered asyn
 but are checked only when a thread is about to yield control by calling a blocking system
 call or C<sched_yield()>.
 
+=item * 
+
+GUSI signals are quite a bit more fragile than real UNIX signals. One known problem is that
+signal handlers specified with the SA_RESTART flag set may crash if they call longjmp() or
+some other nonlocal exit mechanism instead of returning from the handler.
+
 =back
 
 All signal functionality is defined in the F<signal.h> header. The central data structures
