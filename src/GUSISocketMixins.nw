@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.10  2000/05/23 07:24:58  neeri
+% Improve formatting
+%
 % Revision 1.9  1999/08/26 05:45:09  neeri
 % Fixes for literate edition of source code
 %
@@ -44,6 +47,7 @@ This section contains some building block classes for sockets:
 \item [[GUSISMInputBuffer]] provides a [[GUSIBuffer]] for input.
 \item [[GUSISMOutputBuffer]]Êprovides a [[GUSIBuffer]] for output.
 \item [[GUSISMAsyncError]] provides storage for asynchronous errors.
+\item [[GUSISMProcess]] maintains a link to the process instance.
 \end{itemize}
 
 <<GUSISocketMixins.h>>=
@@ -63,12 +67,14 @@ This section contains some building block classes for sockets:
 <<Definition of class [[GUSISMInputBuffer]]>>
 <<Definition of class [[GUSISMOutputBuffer]]>>
 <<Definition of class [[GUSISMAsyncError]]>>
+<<Definition of class [[GUSISMProcess]]>>
 
 <<Inline member functions for class [[GUSISMBlocking]]>>
 <<Inline member functions for class [[GUSISMState]]>>
 <<Inline member functions for class [[GUSISMInputBuffer]]>>
 <<Inline member functions for class [[GUSISMOutputBuffer]]>>
 <<Inline member functions for class [[GUSISMAsyncError]]>>
+<<Inline member functions for class [[GUSISMProcess]]>>
 
 #endif /* GUSI_INTERNAL */
 
@@ -177,6 +183,18 @@ public:
 						void *optval, socklen_t * optlen);
 };
 @ %def GUSISMAsyncError
+
+[[GUSISMProcess]] stores a link to the global [[GUSIProcess]] instance, which is useful for completion routines.
+<<Definition of class [[GUSISMProcess]]>>=
+class GUSISMProcess {
+public:
+	GUSISMProcess();
+	
+	GUSIProcess * Process(); 
+private:
+	GUSIProcess *	fProcess;
+};
+@ %def GUSISMProcess
 
 \section{Implementation of [[GUSISocketMixins]]}
 
@@ -324,6 +342,7 @@ inline int GUSISMAsyncError::SetAsyncPosixError(int error)
 {
 	if (error) {
 		fAsyncError = error;
+		GUSI_MESSAGE(("GUSISMAsyncError::SetAsyncPosixError %d\n", fAsyncError));
 		
 		return -1;
 	}
@@ -344,6 +363,7 @@ inline int GUSISMAsyncError::SetAsyncMacError(OSErr error)
 {
 	if (error) {
 		fAsyncError = GUSIMapMacError(error);
+		GUSI_MESSAGE(("GUSISMAsyncError::SetAsyncMacError %d -> %d\n", error, fAsyncError));
 		
 		return -1;
 	}
@@ -367,3 +387,14 @@ inline bool GUSISMAsyncError::DoGetSockOpt(
 }
 @
 
+<<Inline member functions for class [[GUSISMProcess]]>>=
+inline GUSISMProcess::GUSISMProcess()
+ : fProcess(GUSIProcess::Instance())
+{
+}
+
+inline GUSIProcess * GUSISMProcess::Process()
+{
+	return fProcess;
+}
+@
