@@ -94,6 +94,12 @@ Mail is now processed by a daemon, so please follow the above format.
 
 RELEASE NOTES
 
+Version 2.0.3		13Dec99
+
+ - Closing a OpenTransport TCP socket with data pending would hang 
+   [Oebele Dijkstra, Darrell Walisser].
+ - Calling gethostbyname() before any sockets were opened would malfunction.
+
 Version 2.0.2		12Dec99
 
  - Attempting to set SO_LINGER would crash [Keith Rollin].
