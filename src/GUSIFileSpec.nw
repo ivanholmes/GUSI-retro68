@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.5  1999/05/30 02:16:53  neeri
+% Cleaner definition of GUSICatInfo
+%
 % Revision 1.4  1999/03/17 09:05:07  neeri
 % Added GUSITimer, expanded docs
 %
@@ -340,9 +343,14 @@ class GUSITempFileSpec : public GUSIFileSpec {
 public:
 	GUSITempFileSpec(short vRefNum = kOnSystemDisk);
 	GUSITempFileSpec(short vRefNum, long parID);
+	GUSITempFileSpec(ConstStr31Param basename);
+	GUSITempFileSpec(short vRefNum, ConstStr31Param basename);
+	GUSITempFileSpec(short vRefNum, long parID, ConstStr31Param basename);
 private:
 	void TempName();
-	static long	sID;
+	void TempName(ConstStr31Param basename);
+	
+	static int	sID;
 };
 @ %def GUSITempFileSpec
 
@@ -1202,7 +1210,7 @@ inline GUSIFileSpec::pointer GUSIFileSpec::operator&()
 }
 @
 
-The two constructors for [[GUSITempFileSpec]] differ in the base 
+The constructors for [[GUSITempFileSpec]] differ in the base 
 constructors they call.
 <<Member functions for class [[GUSIFileSpec]]>>=
 GUSITempFileSpec::GUSITempFileSpec(short vRefNum)
@@ -1219,14 +1227,37 @@ GUSITempFileSpec::GUSITempFileSpec(short vRefNum, long parID)
 }
 @
 
+Optionally, a base name can be specified for a temporary name.
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSITempFileSpec::GUSITempFileSpec(ConstStr63Param basename)
+ : GUSIFileSpec(kTemporaryFolderType, kOnSystemDisk)
+{
+	TempName(basename);
+}
+GUSITempFileSpec::GUSITempFileSpec(short vRefNum, ConstStr31Param basename)
+ : GUSIFileSpec(kTemporaryFolderType, vRefNum)
+{
+	TempName(basename);
+}
+GUSITempFileSpec::GUSITempFileSpec(short vRefNum, long parID, ConstStr31Param basename)
+{
+	SetVRef(vRefNum);
+	SetParID(parID);
+	
+	TempName(basename);
+}
+@
+
 The names are searched by [[TempName]]. To avoid excessive searching, each 
 search starts at a new location.
 <<Member functions for class [[GUSIFileSpec]]>>=
-long GUSITempFileSpec::sID = 0;
+int GUSITempFileSpec::sID = 0;
+
 void GUSITempFileSpec::TempName()
 {
 	for (;;) {
 		Str31	name;
+
 		sprintf((char *)name, (char *)"\ptmp%04d", sID++);
 		SetName(name);
 		
@@ -1238,5 +1269,57 @@ void GUSITempFileSpec::TempName()
 			return;
 		}
 	}
+}
+@
+
+The search with an existing base name is a slight variation on the above.
+<<Member functions for class [[GUSIFileSpec]]>>=
+void GUSITempFileSpec::TempName(ConstStr31Param basename)
+{
+	for (int id = 0;;++id) {
+		Str32	name;
+		int 	len = 2;
+
+		if (id < 10)
+			;
+		else if (id < 100)
+			len = 3;
+		else if (id < 1000)
+			len = 4;
+		else if (id < 10000)
+			len = 5;
+		else {
+			fError = fnfErr;
+			return;
+		}
+		
+		<<Insert [[id]] at the appropriate place into [[basename]]>>
+		SetName(name);
+		
+		fValidInfo   = false;
+		if (!Exists()) {
+			if (fError == fnfErr)
+				fError = noErr;
+			return;
+		}
+	}
+}
+@
+
+I think it looks a bit prettier if the number is stuck before the first dot, instead of at the end.
+<<Insert [[id]] at the appropriate place into [[basename]]>>=
+if (!id) {
+	memcpy(name, basename, *basename+1);
+} else if (*basename + len > 31) {
+	name[0] = 30;
+	memcpy(name+1, basename+1, 31-len);
+	sprintf(reinterpret_cast<char *>(name+32-len), "%d", id);
+} else {
+	name[0] = *basename + len;
+	unsigned char * period = reinterpret_cast<unsigned char *>(memchr(basename+1, '.', *basename));
+	int prelen = period ? (period-basename)-1 : *basename;
+	memcpy(name+1, basename+1, prelen);
+	sprintf(reinterpret_cast<char *>(name+1+prelen), ".%d", id);
+	memcpy(name+1+prelen+len, period, *basename-prelen);
 }
 @
