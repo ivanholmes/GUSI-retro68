@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMPWFD.nw,v $
+% Revision 1.2  1999/05/30 03:09:35  neeri
+% Added support for MPW compilers
+%
 % Revision 1.1  1998/08/01 21:32:15  neeri
 % About ready for 2.0a1
 %
@@ -17,6 +20,7 @@
 Now we test the standard MPW file descriptors.
 <<TestMPWFD.cp>>=
 #include <unistd.h>
+#include <fcntl.h>
 #include <MacTypes.h>
 
 <<Main program for [[TestMPWFD]]>>
@@ -26,7 +30,10 @@ Now we test the standard MPW file descriptors.
 void main(int, char ** argv)
 {
 	write(1, "Hello, world!\n", 14);
-	write(2, "Errare humanum est.\n", 21);
+	write(2, "Errare humanum est.\n", 20);
+	
+	int fd = open("TestMPWFD.out", O_WRONLY|O_CREAT);
+	write(fd, "See me roar.\n", 13);	
 }
 @
 

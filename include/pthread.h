@@ -5,6 +5,9 @@
 // % Language	:	C++                                                        
 // %                                                                       
 // % $Log: GUSIPThread.nw,v $                                              
+// % Revision 1.6  1999/07/07 04:17:42  neeri                              
+// % Final tweaks for 2.0b3                                                
+// %                                                                       
 // % Revision 1.5  1999/06/30 07:42:07  neeri                              
 // % Getting ready to release 2.0b3                                        
 // %                                                                       

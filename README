@@ -75,6 +75,15 @@ Cupertino, CA 95014
 
 RELEASE NOTES
 
+Version 2.0b4	18Jul99
+
+ - Added support for SIOW based programs.
+ - Added mkdir/rmdir.
+ - Fixed Open Transport nonblocking connects [Philippe Lang].
+ - Fixed long standing inability to give new files the right type and
+   creator [Chris Jacobson].
+ - Add MPW makefile and examples to :Examples [Rick Waits].
+
 Version 2.0b3  30Jun99
 
  - Added support for Standard C and UNIX 98 style signal handling.

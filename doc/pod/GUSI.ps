@@ -1,7 +1,7 @@
 %!PS-Adobe_3.0
 %%Title: (GUSI 2 Reference Manual)
 %%Creator: (pod2ps v1.0.1 D:19960807104830-07'00')
-%%CreationDate: (D:19990630003949+0000)
+%%CreationDate: (D:19990718225048+0000)
 %%BoundingBox: 0 0 612 792
 %%Pages: (atend)
 %%EndComments
@@ -161,7 +161,7 @@ systemdict /setpagedevice known {
 
 % CATALOG INFO
 [ /Title (GUSI 2 Reference Manual)
-/CreationDate (D:19990630003949+0000)
+/CreationDate (D:19990718225048+0000)
 /Creator (pod2ps v1.0.1 D:19960807104830-07'00')
 /Author (Matthias Neeracher)
 /DOCINFO
@@ -176,8 +176,8 @@ gsave 2 setlinewidth
 26 21F
 306 559.4 (GUSI 2 Reference Manual) tC
 14 21F
-306 529.2 (Version 2.0b3) tC
-306 512.4 (30-Jun-1999) tC
+306 529.2 (Version 2.0b4) tC
+306 512.4 (18-Jul-1999) tC
 72 237.6 M 540 237.6 lineto stroke
 14 21F
 306 220.8 (Author: Matthias Neeracher) tC
@@ -435,8 +435,8 @@ BUL
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (3) tR
 grestore showpage
 
@@ -608,8 +608,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (4) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 
@@ -987,8 +987,8 @@ BUL
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (5) tR
 grestore showpage
 
@@ -1259,8 +1259,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (6) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 007
@@ -1361,29 +1361,54 @@ BUL
 1.1286 (, for) tL
 150.0 504.0 M
 10 10F
-0.0000 (MrC/MrCpp) tL
+1.9092 (MrC/MrCpp) tL
 10 00F
-0.0000 (, you have to use ) tL
+1.9092 (, you have to use the ) tL
 10 10F
-0.0000 (sfio) tL
+1.9092 (sfio) tL
 10 00F
-0.0000 ( for ) tL
+1.9092 ( library for ) tL
 10 10F
-0.0000 (stdio) tL
+1.9092 (stdio) tL
 10 00F
-0.0000 ( support. ) tL
+1.9092 ( support. Alternatively, you can) tL
+150.0 492.0 M
+0.5645 (choose to exclusively use the POSIX layer functions ) tL
+10 10F
+0.5645 (\(read/write/close\)) tL
+10 00F
+0.5645 ( for sockets and) tL
+150.0 480.0 M
+0.0423 (the stdio functions ) tL
+10 10F
+0.0423 (\(fscanf/fwrite/fclose\)) tL
+10 00F
+0.0423 ( for files. In this case, be careful ) tL
+10 01F
+0.0423 (never) tL
+10 00F
+0.0423 ( to use) tL
+150.0 468.0 M
+10 10F
+0.0000 (fileno) tL
+10 00F
+0.0000 ( or ) tL
+10 10F
+0.0000 (fdopen) tL
+10 00F
+0.0000 (. ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.GUSI_Sfio.XXX.Lib /Page 7 /View [ /FitBH 504 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.GUSI_Sfio.XXX.Lib /Page 7 /View [ /FitBH 468 ] /DEST pdfmark
 
-126.0 486.0 M
+126.0 450.0 M
 10 23F
 0.0000 (GUSI_Sfio.XXX.Lib) tL
 10 20F
 0.0000 ( ) tL
 10 00F
-150.0 471.6 M
+150.0 435.6 M
 1.3881 (For programs using the ) tL
 10 10F
 1.3881 (sfio) tL
@@ -1400,7 +1425,7 @@ BUL
 10 10F
 10 00F
 1.3881 ( with a) tL
-150.0 459.6 M
+150.0 423.6 M
 0.3907 (source compatibility option with ) tL
 10 10F
 0.3907 (stdio) tL
@@ -1410,19 +1435,19 @@ BUL
 0.3907 (stdio) tL
 10 00F
 0.3907 ( part of the ANSI library,) tL
-150.0 447.6 M
+150.0 411.6 M
 0.9163 (you will also have to link with standard library for your compiler. Make sure to specify ) tL
 10 10F
 0.9163 (sfio) tL
 10 00F
-150.0 435.6 M
+150.0 399.6 M
 0.0000 (first in your link order, though. ) tL
 10 20F
-102.0 417.6 M
+102.0 381.6 M
 BUL
 0.0000 (  ) tL
 10 00F
-126.0 417.6 M
+126.0 381.6 M
 0.0000 (The ) tL
 10 10F
 0.0000 (GUSI) tL
@@ -1431,27 +1456,27 @@ BUL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.GUSI_Core.XXX.Lib /Page 7 /View [ /FitBH 417.6 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.GUSI_Core.XXX.Lib /Page 7 /View [ /FitBH 381.6 ] /DEST pdfmark
 
-102.0 399.6 M
+102.0 363.6 M
 10 23F
 0.0000 (GUSI_Core.XXX.Lib) tL
 10 20F
 0.0000 ( ) tL
 10 00F
-102.0 379.2 M
+102.0 343.2 M
 2.4067 (These libraries should appear ) tL
 10 01F
 2.4067 (in this order, before any other libraries) tL
 10 00F
 2.4067 (. This may sometimes not be) tL
-102.0 367.2 M
+102.0 331.2 M
 0.5520 (practicable, especially for 68K MPW tools. For this case, it is possible to substitute ) tL
 10 03F
 0.5520 (GUSI_Forward.68K) tL
 10 00F
 0.5520 ( in) tL
-102.0 355.2 M
+102.0 319.2 M
 0.0000 (the place of ) tL
 10 03F
 0.0000 (GUSI_Core.68K) tL
@@ -1462,71 +1487,65 @@ BUL
 10 00F
 0.0000 ( later in the link order \(usually last\). ) tL
 10 00F
-102.0 337.2 M
+102.0 301.2 M
 1.6588 (In addition, you will need to link with a considerable list of standard compiler libraries. Since ) tL
 10 10F
 1.6588 (GUSI) tL
 10 00F
 1.6588 ( is) tL
-102.0 325.2 M
+102.0 289.2 M
 0.0417 (written in C++, you will also need C++ support libraries. As an example, the Open Transport MPW test tools) tL
-102.0 313.2 M
+102.0 277.2 M
 0.0000 (are linked with the following libraries: ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.Metrowerks_68K /Page 7 /View [ /FitBH 313.2 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.Metrowerks_68K /Page 7 /View [ /FitBH 277.2 ] /DEST pdfmark
 
-102.0 295.2 M
+102.0 259.2 M
 0.0000 (Metrowerks 68K ) tL
 10 10F
-174.0 280.8 M
-0.0000 ("\{MW68KLibraries\}MSL MPWRuntime.68K.Lib" ) tL
-174.0 268.8 M
-0.0000 ("\{MW68KLibraries\}MSL Runtime68K.Lib" ) tL
-174.0 256.8 M
-0.0000 ("\{MW68KLibraries\}MacOS.Lib" ) tL
 174.0 244.8 M
-0.0000 ("\{MW68KLibraries\}MSL C.68K MPW\(NL_4i_8d\).Lib" ) tL
+0.0000 ("\{MW68KLibraries\}MSL MPWRuntime.68K.Lib" ) tL
 174.0 232.8 M
-0.0000 ("\{MW68KLibraries\}MSL C++.68K \(4i_8d\).Lib" ) tL
+0.0000 ("\{MW68KLibraries\}MSL Runtime68K.Lib" ) tL
 174.0 220.8 M
-0.0000 ("\{MW68KLibraries\}MathLib68K \(4i_8d\).Lib" ) tL
+0.0000 ("\{MW68KLibraries\}MacOS.Lib" ) tL
 174.0 208.8 M
-0.0000 ("\{MW68KLibraries\}ToolLibs.o" ) tL
+0.0000 ("\{MW68KLibraries\}MSL C.68K MPW\(NL_4i_8d\).Lib" ) tL
 174.0 196.8 M
-0.0000 ("\{MW68KLibraries\}PLStringFuncs.glue.lib" ) tL
+0.0000 ("\{MW68KLibraries\}MSL C++.68K \(4i_8d\).Lib" ) tL
 174.0 184.8 M
-0.0000 ("\{MW68KLibraries\}OpenTransportApp.o" ) tL
+0.0000 ("\{MW68KLibraries\}MathLib68K \(4i_8d\).Lib" ) tL
 174.0 172.8 M
-0.0000 ("\{MW68KLibraries\}OpenTransport.o") tL
-414.0 172.8 M
-0.0000 ( ) tL
+0.0000 ("\{MW68KLibraries\}ToolLibs.o" ) tL
 174.0 160.8 M
+0.0000 ("\{MW68KLibraries\}PLStringFuncs.glue.lib" ) tL
+174.0 148.8 M
+0.0000 ("\{MW68KLibraries\}OpenTransportApp.o" ) tL
+174.0 136.8 M
+0.0000 ("\{MW68KLibraries\}OpenTransport.o") tL
+414.0 136.8 M
+0.0000 ( ) tL
+174.0 124.8 M
 0.0000 ("\{MW68KLibraries\}OpenTptInet.o" ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.Metrowerks_PPC /Page 7 /View [ /FitBH 160.8 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.Metrowerks_PPC /Page 7 /View [ /FitBH 124.8 ] /DEST pdfmark
 
-102.0 142.8 M
+102.0 106.8 M
 0.0000 (Metrowerks PPC ) tL
 10 10F
-174.0 128.4 M
-0.0000 ("\{MWPPCLibraries\}MSL MPWCRuntime.Lib" ) tL
-174.0 116.4 M
-0.0000 ("\{MWPPCLibraries\}MSL RuntimePPC.Lib" ) tL
-174.0 104.4 M
-0.0000 ("\{SharedLibraries\}InterfaceLib" ) tL
 174.0 92.4 M
-0.0000 ("\{MWPPCLibraries\}MSL C.PPC MPW\(NL\).Lib" ) tL
+0.0000 ("\{MWPPCLibraries\}MSL MPWCRuntime.Lib" ) tL
 174.0 80.4 M
-0.0000 ("\{MWPPCLibraries\}MSL C++.PPC \(NL\).Lib" ) tL
+0.0000 ("\{MWPPCLibraries\}MSL RuntimePPC.Lib" ) tL
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (7) tR
 grestore showpage
 
@@ -1542,107 +1561,113 @@ grestore
 [ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
 
 174.0 720.0 M
-0.0000 ("\{SharedLibraries\}MathLib" ) tL
+0.0000 ("\{SharedLibraries\}InterfaceLib" ) tL
 174.0 708.0 M
-0.0000 ("\{SharedLibraries\}ThreadsLib" ) tL
+0.0000 ("\{MWPPCLibraries\}MSL C.PPC MPW\(NL\).Lib" ) tL
 174.0 696.0 M
-0.0000 ("\{MWPPCLibraries\}PPCToolLibs.o" ) tL
+0.0000 ("\{MWPPCLibraries\}MSL C++.PPC \(NL\).Lib" ) tL
 174.0 684.0 M
-0.0000 ("\{MWPPCLibraries\}PLStringFuncsPPC.lib" ) tL
+0.0000 ("\{SharedLibraries\}MathLib" ) tL
 174.0 672.0 M
-0.0000 ("\{SharedLibraries\}OpenTransportLib" ) tL
+0.0000 ("\{SharedLibraries\}ThreadsLib" ) tL
 174.0 660.0 M
-0.0000 ("\{SharedLibraries\}OpenTptInternetLib" ) tL
+0.0000 ("\{MWPPCLibraries\}PPCToolLibs.o" ) tL
 174.0 648.0 M
-0.0000 ("\{MWPPCLibraries\}OpenTransportAppPPC.o" ) tL
+0.0000 ("\{MWPPCLibraries\}PLStringFuncsPPC.lib" ) tL
 174.0 636.0 M
+0.0000 ("\{SharedLibraries\}OpenTransportLib" ) tL
+174.0 624.0 M
+0.0000 ("\{SharedLibraries\}OpenTptInternetLib" ) tL
+174.0 612.0 M
+0.0000 ("\{MWPPCLibraries\}OpenTransportAppPPC.o" ) tL
+174.0 600.0 M
 0.0000 ("\{MWPPCLibraries\}OpenTptInetPPC.o" ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.SC /Page 8 /View [ /FitBH 636 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.SC /Page 8 /View [ /FitBH 600 ] /DEST pdfmark
 
-102.0 618.0 M
+102.0 582.0 M
 0.0000 (SC ) tL
 10 10F
-174.0 603.6 M
-0.0000 ("\{CLibraries\}CPlusLib.o" ) tL
-174.0 591.6 M
-0.0000 ("\{CLibraries\}StdCLib.o" ) tL
-174.0 579.6 M
-0.0000 ("\{Libraries\}MacRuntime.o" ) tL
 174.0 567.6 M
-0.0000 ("\{Libraries\}Interface.o" ) tL
+0.0000 ("\{CLibraries\}CPlusLib.o" ) tL
 174.0 555.6 M
-0.0000 ("\{Libraries\}IntEnv.o" ) tL
+0.0000 ("\{CLibraries\}StdCLib.o" ) tL
 174.0 543.6 M
-0.0000 ("\{Libraries\}MathLib.o" ) tL
+0.0000 ("\{Libraries\}MacRuntime.o" ) tL
 174.0 531.6 M
-0.0000 ("\{Libraries\}ToolLibs.o" ) tL
+0.0000 ("\{Libraries\}Interface.o" ) tL
 174.0 519.6 M
-0.0000 ("\{CLibraries\}IOStreams.far.o" ) tL
+0.0000 ("\{Libraries\}IntEnv.o" ) tL
 174.0 507.6 M
-0.0000 ("\{Libraries\}OpenTransport.o" ) tL
+0.0000 ("\{Libraries\}MathLib.o" ) tL
 174.0 495.6 M
-0.0000 ("\{Libraries\}OpenTransportApp.o" ) tL
+0.0000 ("\{Libraries\}ToolLibs.o" ) tL
 174.0 483.6 M
+0.0000 ("\{CLibraries\}IOStreams.far.o" ) tL
+174.0 471.6 M
+0.0000 ("\{Libraries\}OpenTransport.o" ) tL
+174.0 459.6 M
+0.0000 ("\{Libraries\}OpenTransportApp.o" ) tL
+174.0 447.6 M
 0.0000 ("\{Libraries\}OpenTptInet.o" ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.MrC /Page 8 /View [ /FitBH 483.6 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.MrC /Page 8 /View [ /FitBH 447.6 ] /DEST pdfmark
 
-102.0 465.6 M
+102.0 429.6 M
 0.0000 (MrC ) tL
 10 10F
-174.0 451.2 M
-0.0000 ("$\(SFIO\)lib:Sfio.MrC.Lib" ) tL
-174.0 439.2 M
-0.0000 ("\{PPCLibraries\}MrCPlusLib.o" ) tL
-174.0 427.2 M
-0.0000 ("\{PPCLibraries\}PPCStdCLib.o" ) tL
 174.0 415.2 M
-0.0000 ("\{PPCLibraries\}StdCRuntime.o" ) tL
+0.0000 ("$\(SFIO\)lib:Sfio.MrC.Lib" ) tL
 174.0 403.2 M
-0.0000 ("\{PPCLibraries\}PPCCRuntime.o" ) tL
+0.0000 ("\{PPCLibraries\}MrCPlusLib.o" ) tL
 174.0 391.2 M
-0.0000 ("\{PPCLibraries\}PowerMathLib" ) tL
+0.0000 ("\{PPCLibraries\}PPCStdCLib.o" ) tL
 174.0 379.2 M
-0.0000 ("\{PPCLibraries\}PPCToolLibs.o" ) tL
+0.0000 ("\{PPCLibraries\}StdCRuntime.o" ) tL
 174.0 367.2 M
-0.0000 ("\{SharedLibraries\}InterfaceLib" ) tL
+0.0000 ("\{PPCLibraries\}PPCCRuntime.o" ) tL
 174.0 355.2 M
-0.0000 ("\{SharedLibraries\}ThreadsLib" ) tL
+0.0000 ("\{PPCLibraries\}PowerMathLib" ) tL
 174.0 343.2 M
-0.0000 ("\{PPCLibraries\}MrCIOStreams.o" ) tL
+0.0000 ("\{PPCLibraries\}PPCToolLibs.o" ) tL
 174.0 331.2 M
-0.0000 ("\{SharedLibraries\}StdCLib" ) tL
+0.0000 ("\{SharedLibraries\}InterfaceLib" ) tL
 174.0 319.2 M
-0.0000 ("\{SharedLibraries\}OpenTransportLib" ) tL
+0.0000 ("\{SharedLibraries\}ThreadsLib" ) tL
 174.0 307.2 M
-0.0000 ("\{SharedLibraries\}OpenTptInternetLib" ) tL
+0.0000 ("\{PPCLibraries\}MrCIOStreams.o" ) tL
 174.0 295.2 M
-0.0000 ("\{PPCLibraries\}OpenTransportAppPPC.o" ) tL
+0.0000 ("\{SharedLibraries\}StdCLib" ) tL
 174.0 283.2 M
+0.0000 ("\{SharedLibraries\}OpenTransportLib" ) tL
+174.0 271.2 M
+0.0000 ("\{SharedLibraries\}OpenTptInternetLib" ) tL
+174.0 259.2 M
+0.0000 ("\{PPCLibraries\}OpenTransportAppPPC.o" ) tL
+174.0 247.2 M
 0.0000 ("\{PPCLibraries\}OpenTptInetPPC.o" ) tL
 10 21F
-72.0 265.2 M
+72.0 229.2 M
 0.0000 (Configuration ) tL
 10 00F
-102.0 250.8 M
+102.0 214.8 M
 0.7389 (You will need to specify what ) tL
 10 10F
 0.7389 (GUSI) tL
 10 00F
 0.7389 ( facilities you want to use in your application. This is done with three) tL
-102.0 238.8 M
+102.0 202.8 M
 0.0000 (functions calling configuration hooks. ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.void_GUSISetupFactories /Page 8 /View [ /FitBH 238.8 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.void_GUSISetupFactories /Page 8 /View [ /FitBH 202.8 ] /DEST pdfmark
 
-102.0 220.8 M
+102.0 184.8 M
 10 10F
 0.0000 (void ) tL
 10 10F
@@ -1651,14 +1676,14 @@ grestore
 10 20F
 0.0000 ( ) tL
 10 00F
-126.0 206.4 M
+126.0 170.4 M
 0.0000 (Sets up communications facilities accessible via sockets. ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.void_GUSISetupDevices /Page 8 /View [ /FitBH 206.4 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.void_GUSISetupDevices /Page 8 /View [ /FitBH 170.4 ] /DEST pdfmark
 
-102.0 188.4 M
+102.0 152.4 M
 10 10F
 0.0000 (void ) tL
 10 10F
@@ -1667,14 +1692,14 @@ grestore
 10 20F
 0.0000 ( ) tL
 10 00F
-126.0 174.0 M
+126.0 138.0 M
 0.0000 (Sets up facilities accessible via special file names. ) tL
 10 20F
 
 % Named destination
-[ /Dest /I.GUSI_Install.void_GUSISetupConfig /Page 8 /View [ /FitBH 174 ] /DEST pdfmark
+[ /Dest /I.GUSI_Install.void_GUSISetupConfig /Page 8 /View [ /FitBH 138 ] /DEST pdfmark
 
-102.0 156.0 M
+102.0 120.0 M
 10 10F
 0.0000 (void ) tL
 10 10F
@@ -1683,45 +1708,21 @@ grestore
 10 20F
 0.0000 ( ) tL
 10 00F
-126.0 141.6 M
+126.0 105.6 M
 1.2088 (Sets up various configuration flags. Use this if you don`t want to use a configuration resource \(See) tL
-126.0 129.6 M
+126.0 93.6 M
 10 02F
 clink
 0.0000 (Resources) tL
 10 00F
 ctext
 0.0000 (\). ) tL
-10 00F
-102.0 111.6 M
-0.7543 (These hooks can conveniently be created and edited via the ) tL
-10 03F
-0.7543 (GUSIConfig) tL
-10 00F
-0.7543 ( application. ) tL
-10 03F
-0.7543 (GUSIConfig) tL
-10 00F
-0.7543 ( saves a) tL
-102.0 99.6 M
-0.8539 (C++ file which you should then compile and link to your application. If you want to write a configuration) tL
-102.0 87.6 M
-0.0000 (file manually, work from the templates in ) tL
-10 03F
-0.0000 (:test:GUSIConfig_MTInet.cp) tL
-10 00F
-0.0000 ( and ) tL
-10 03F
-0.0000 (:test:GUSIConfig_OTInet.cp) tL
-10 00F
-0.0000 (. ) tL
-10 21F
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (8) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 009
@@ -1735,71 +1736,95 @@ grestore
 % PDF Article Bead for current page
 [ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
 
-72.0 714.0 M
+10 00F
+102.0 720.0 M
+0.7543 (These hooks can conveniently be created and edited via the ) tL
+10 03F
+0.7543 (GUSIConfig) tL
+10 00F
+0.7543 ( application. ) tL
+10 03F
+0.7543 (GUSIConfig) tL
+10 00F
+0.7543 ( saves a) tL
+102.0 708.0 M
+0.8539 (C++ file which you should then compile and link to your application. If you want to write a configuration) tL
+102.0 696.0 M
+0.0000 (file manually, work from the templates in ) tL
+10 03F
+0.0000 (:test:GUSIConfig_MTInet.cp) tL
+10 00F
+0.0000 ( and ) tL
+10 03F
+0.0000 (:test:GUSIConfig_OTInet.cp) tL
+10 00F
+0.0000 (. ) tL
+10 21F
+72.0 678.0 M
 0.0000 (Initializing the Macintosh Toolbox ) tL
 10 00F
-102.0 699.6 M
+102.0 663.6 M
 1.0160 (GUSI expects the Macintosh Toolbox to be initialized. You should initialize the Toolbox in the following) tL
-102.0 687.6 M
+102.0 651.6 M
 0.0000 (way: ) tL
 10 10F
-102.0 669.6 M
-0.0000 (      InitGraf\(\(Ptr\) &qd.thePort\); ) tL
-102.0 657.6 M
-0.0000 (      InitFonts\(\); ) tL
-102.0 645.6 M
-0.0000 (      InitWindows\(\); ) tL
 102.0 633.6 M
-0.0000 (      InitMenus\(\); ) tL
+0.0000 (      InitGraf\(\(Ptr\) &qd.thePort\); ) tL
 102.0 621.6 M
-0.0000 (      TEInit\(\); ) tL
+0.0000 (      InitFonts\(\); ) tL
 102.0 609.6 M
-0.0000 (      InitDialogs\(nil\); ) tL
+0.0000 (      InitWindows\(\); ) tL
 102.0 597.6 M
+0.0000 (      InitMenus\(\); ) tL
+102.0 585.6 M
+0.0000 (      TEInit\(\); ) tL
+102.0 573.6 M
+0.0000 (      InitDialogs\(nil\); ) tL
+102.0 561.6 M
 0.0000 (      InitCursor\(\); ) tL
 10 00F
-102.0 579.6 M
+102.0 543.6 M
 0.1307 (However, ) tL
 10 10F
 0.1307 (GUSI) tL
 10 00F
 0.1307 ( will initialize QuickDraw automatically, which obviates the need to initialize the Toolbox if) tL
-102.0 567.6 M
+102.0 531.6 M
 0.0000 (all you want to do is a basic MPW tool. ) tL
 10 21F
-72.0 549.6 M
+72.0 513.6 M
 0.0000 (Resources ) tL
 10 00F
-102.0 535.2 M
-0.8636 (Under some \(rare\) circumstances, you should also rez your program with ) tL
+102.0 499.2 M
+1.7867 (Under some \(rare\) circumstances, you might also want to rez your program with ) tL
 10 10F
-0.8636 (GUSI.r) tL
+1.7867 (GUSI.r) tL
 10 00F
-0.8636 (. The section ) tL
+1.7867 (. The section) tL
+102.0 487.2 M
 10 02F
 clink
-0.8636 (Resources) tL
+0.0000 (Resources) tL
 10 00F
 ctext
-102.0 523.2 M
-0.0000 (discusses when and how to add your own configuration resource to customize ) tL
+0.0000 ( discusses when and how to add your own configuration resource to customize ) tL
 10 10F
 0.0000 (GUSI) tL
 10 00F
 0.0000 ( defaults. ) tL
 10 21F
-72.0 505.2 M
+72.0 469.2 M
 0.0000 (Warning messages ) tL
 10 00F
-102.0 490.8 M
+102.0 454.8 M
 1.1271 (You will get lots of warning messages about duplicate definitions, but that`s ok \(Which means I can`t do) tL
-102.0 478.8 M
+102.0 442.8 M
 0.0000 (anything about it\). ) tL
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (9) tR
 grestore showpage
 
@@ -2118,8 +2143,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (10) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 011
@@ -2427,8 +2452,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (11) tR
 grestore showpage
 
@@ -2735,8 +2760,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (12) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 013
@@ -3046,8 +3071,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (13) tR
 grestore showpage
 
@@ -3397,8 +3422,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (14) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 015
@@ -3761,8 +3786,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (15) tR
 grestore showpage
 
@@ -4078,8 +4103,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (16) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 017
@@ -4137,8 +4162,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (17) tR
 grestore showpage
 
@@ -4359,8 +4384,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (18) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 019
@@ -4609,8 +4634,8 @@ BUL
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (19) tR
 grestore showpage
 
@@ -4803,8 +4828,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (20) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 021
@@ -5144,8 +5169,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (21) tR
 grestore showpage
 
@@ -5426,8 +5451,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (22) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 023
@@ -5740,8 +5765,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (23) tR
 grestore showpage
 
@@ -5845,8 +5870,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (24) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 
@@ -6122,8 +6147,8 @@ BUL
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (25) tR
 grestore showpage
 
@@ -6442,8 +6467,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (26) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 027
@@ -6664,8 +6689,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (27) tR
 grestore showpage
 
@@ -6983,8 +7008,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (28) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 029
@@ -7331,8 +7356,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (29) tR
 grestore showpage
 
@@ -7649,8 +7674,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (30) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 %%Page: 031
@@ -7831,8 +7856,8 @@ grestore
 gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
-72 37 M 0 (30-Jun-1999) tL
-306 37 (Version 2.0b3) tC
+72 37 M 0 (18-Jul-1999) tL
+306 37 (Version 2.0b4) tC
 540 37 (31) tR
 grestore showpage
 
@@ -8178,8 +8203,8 @@ gsave 0.1 setlinewidth
 72 50 M 540 50 lineto stroke
 10 21F
 72 37 M 0 (32) tL
-306 37 (Version 2.0b3) tC
-540 37 (30-Jun-1999) tR
+306 37 (Version 2.0b4) tC
+540 37 (18-Jul-1999) tR
 grestore showpage
 
 
@@ -8232,13 +8257,13 @@ grestore showpage
 [ /Title (Metrowerks PPC) /Dest /I.GUSI_Install.Metrowerks_PPC /OUT pdfmark
 [ /Title (SC) /Dest /I.GUSI_Install.SC /OUT pdfmark
 [ /Title (MrC) /Dest /I.GUSI_Install.MrC /OUT pdfmark
-[ /Count -3 /Title (Configuration) /Page 8 /View [/FitBH 283.2] /OUT pdfmark
+[ /Count -3 /Title (Configuration) /Page 8 /View [/FitBH 247.2] /OUT pdfmark
 [ /Title (void GUSISetupFactories\(\)) /Dest /I.GUSI_Install.void_GUSISetupFactories /OUT pdfmark
 [ /Title (void GUSISetupDevices\(\)) /Dest /I.GUSI_Install.void_GUSISetupDevices /OUT pdfmark
 [ /Title (void GUSISetupConfig\(\)) /Dest /I.GUSI_Install.void_GUSISetupConfig /OUT pdfmark
-[ /Title (Initializing the Macintosh Toolbox) /Page 9 /View [/FitBH 744] /OUT pdfmark
-[ /Title (Resources) /Page 9 /View [/FitBH 567.6] /OUT pdfmark
-[ /Title (Warning messages) /Page 9 /View [/FitBH 523.2] /OUT pdfmark
+[ /Title (Initializing the Macintosh Toolbox) /Page 9 /View [/FitBH 696] /OUT pdfmark
+[ /Title (Resources) /Page 9 /View [/FitBH 531.6] /OUT pdfmark
+[ /Title (Warning messages) /Page 9 /View [/FitBH 487.2] /OUT pdfmark
 [ /Count -1 /Title (GUSI_Common) /Dest /F.GUSI_Common /OUT pdfmark
 [ /Count -46 /Title (Overview) /Dest /S.GUSI_Common.Overview /OUT pdfmark
 [ /Title (EACCES) /Dest /I.GUSI_Common.EACCES /OUT pdfmark

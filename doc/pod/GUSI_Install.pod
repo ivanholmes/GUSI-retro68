@@ -228,7 +228,11 @@ For programs using the Metrowerks Standard Library stdio.
 =item F<GUSI_Stdio.SC.Lib>
 
 For programs using the MPW stdio. This option is currently only available for 
-C<SC/SCpp>, for C<MrC/MrCpp>, you have to use C<sfio> for C<stdio> support.
+C<SC/SCpp>, for C<MrC/MrCpp>, you have to use the C<sfio> library for C<stdio> 
+support. Alternatively, you can choose to exclusively use the POSIX layer
+functions C<(read/write/close)> for sockets and the stdio functions 
+C<(fscanf/fwrite/fclose)> for files. In this case, be careful B<never> to
+use C<fileno> or C<fdopen>.
 
 =item F<GUSI_Sfio.XXX.Lib>
 
@@ -369,9 +373,9 @@ the need to initialize the Toolbox if all you want to do is a basic MPW tool.
 
 =head2 Resources
 
-Under some (rare) circumstances, you should also rez your program with C<GUSI.r>.
-The section L<GUSI_Advanced/Resources> discusses when and how to add your own
-configuration resource to customize C<GUSI> defaults. 
+Under some (rare) circumstances, you might also want to rez your program with 
+C<GUSI.r>. The section L<GUSI_Advanced/Resources> discusses when and how to
+add your own configuration resource to customize C<GUSI> defaults. 
 
 =head2 Warning messages
 
