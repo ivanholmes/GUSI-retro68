@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.23  2002/01/07 05:56:20  neeri
+% Compatibility fixes for CodeWarrior Pro 7
+%
 % Revision 1.22  2001/04/01 07:45:06  neeri
 % pre_select needs to call overridden method
 %
@@ -1273,7 +1276,7 @@ ssize_t GUSIOTStreamSocket::recvfrom(
 			return GUSISetPosixError(EINTR);
 	}
 	if (res < 0)
-		return GUSISetMacError(res);
+		return fReadShutdown ? 0 : GUSISetMacError(res);
 	else
 		buffer.SetLength(res);
 	if (from)
