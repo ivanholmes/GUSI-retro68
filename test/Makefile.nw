@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.19 1999/08/05 05:57:05 neeri Exp $
+% $Id: Makefile.nw,v 1.20 1999/09/26 03:59:27 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.20  1999/09/26 03:59:27  neeri
+% Releasing 2.0fc1
+%
 % Revision 1.19  1999/08/05 05:57:05  neeri
 % Getting ready for 2.0b7
 %
@@ -93,11 +96,11 @@ Our build targets are the Metrowerks C/C++ compiler and the standard MPW compile
 <<Compiler options for GUSI>>=
 SFIOInc		=	-i $(SFIO)include:
 MWCWarn		= 	-w noimplicitconv,nostructclass,nopossible
-MWCInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc} -i ::
+MWCInc		= 	-convertpaths -nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc} -i ::
 MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  -i :: ${STLportInc}
 COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on 
 Opt68K		=	-model far -mc68020 -mbg on
-OptPPC		=	-traceback
+OptPPC		=	-tb on
 MWCOpt		=	${COpt} ${MWCInc} ${MWCWarn}
 MPWOpt		=	${COpt} ${MPWInc} -ER -includes unix -w 2 
 C68K		=	MWC68K ${MWCOpt} ${Opt68K}
@@ -105,11 +108,11 @@ CPPC		=	MWCPPC ${MWCOpt} ${OptPPC}
 CSC			=	SCpp ${MPWOpt} ${Opt68K}
 CMRC		=	MrCpp ${SFIOInc} ${MPWOpt} ${OptPPC}
 ROptions 	= 	-i :
-LOpt		= 	-sym on -w 
-MWLOpt		= 	${LOpt} -xm mpwtool
+LOpt		= 	-sym on 
+MWLOpt		= 	${LOpt} -xm mpwtool -d
 Link68K		=	MWLink68K ${MWLOpt} -model far
 LinkPPC		=	MWLinkPPC ${MWLOpt} 
-MPWLOpt		=	${LOpt} -c 'MPS ' -t MPST
+MPWLOpt		=	${LOpt} -c 'MPS ' -t MPST -w
 LinkSC		=	Link ${MPWLOpt}  -model far -srtsg all -br 020
 LinkMrC		= 	PPCLink ${MPWLOpt}
 @

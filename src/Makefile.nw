@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.22 1999/09/03 06:31:37 neeri Exp $
+% $Id: Makefile.nw,v 1.23 1999/09/09 07:18:06 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.23  1999/09/09 07:18:06  neeri
+% Added support for foreign threads
+%
 % Revision 1.22  1999/09/03 06:31:37  neeri
 % Needed more mopups
 %
@@ -99,11 +102,11 @@ STLportInc	=	-i ::::STLport-3.12.3:stl:
 Our build targets are the Metrowerks C/C++ compiler and the standard MPW compilers SCpp and MrC.
 <<Compiler options for GUSI>>=
 MWCWarn		= 	-w noimplicitconv,nostructclass,nopossible
-MWCInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc}
+MWCInc		= 	-convertpaths -nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc}
 MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  ${SFIOInc} ${STLportInc}
 COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on 
 Opt68K		=	-model far -mc68020 -mbg on
-OptPPC		=	-traceback
+OptPPC		=	-tb on
 MWCOpt		=	${COpt} ${MWCInc} ${MWCWarn} -opt full
 MPWOpt		=	${COpt} ${MPWInc} -ER -includes unix -w 2,6,35
 C68K		=	MWC68K ${MWCOpt} ${Opt68K}
