@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFactory.nw,v $
+% Revision 1.7  1999/08/26 05:45:02  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.6  1999/05/29 06:26:43  neeri
 % Fixed header guards
 %
@@ -328,7 +331,7 @@ int GUSISocketTypeRegistry::socketpair(int domain, int type, int protocol, GUSIS
 @
 
 [[AddFactory()]] and [[RemoveFactory()]] add and remove a [[GUSISocketFactory]] 
-Both return the previous registrant. Table overrflow errors are considered 
+Both return the previous registrant. Table overflow errors are considered 
 internal errors rather than merely client errors.
 <<Member functions for class [[GUSISocketTypeRegistry]]>>=
 GUSISocketFactory * GUSISocketTypeRegistry::AddFactory(int type, int protocol, GUSISocketFactory * f)

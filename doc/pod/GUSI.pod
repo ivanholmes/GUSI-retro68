@@ -53,9 +53,10 @@ by explicit claim or by omission.
 
 =item *
 
-Altered versions must be plainly marked as such, and must not
-be misrepresented as being the original software.
-
+You are allowed to distributed modified copies of the software, in source
+and binary form, provided they are marked plainly as altered versions, and 
+are not misrepresented as being the original software.
+  
 =back
 
 =head2 Making Matthias Happy

@@ -18,7 +18,9 @@ To use GUSI with Metrowerks CodeWarrior, you need one of the following compilers
  - SC/SCpp 8.8.4d1c1 or later.
  - MrC/MrCpp 4.1.0a6c1 or later.
 
-INSTALLATION
+GETTING STARTED
+
+If you're new to GUSI, start by reading the manual in :doc:GUSI.pdf. 
 
 If you're using GUSI in combination with the MPW shell and/or the MPW compilers,
 please run GUSI_Install.MPW. For more details, please consider reading the 
@@ -45,8 +47,9 @@ restrictions:
   no matter how awful, even if they arise from defects in it.
 - The origin of this software must not be misrepresented, either by explicit
   claim or by omission.
-- Altered versions must be plainly marked as such, and must not be misrepresented
-  as being the original software.
+- You are allowed to distributed modified copies of the software, in source
+  and binary form, provided they are marked plainly as altered versions, and 
+  are not misrepresented as being the original software.
 
 While I am giving GUSI away for free, that does not mean that I don't like 
 getting appreciation for it. If you want to do something for me beyond your
@@ -91,6 +94,18 @@ Mail is now processed by a daemon, so please follow the above format.
 
 RELEASE NOTES
 
+Version 2.0.1		14Nov99
+ 
+ - select() would sometimes unecessarily poll [David Lawrence].
+ - Added GUSIwithPPCSockets, GUSIwithLocalSockets, which I had forgotten
+   [Darrell Walisser].
+ - GUSI would generate SIGINT for background applications if Command-. was
+   pressed in the foreground application [Darrell Walisser].
+ - Calling signal() before any sockets were created would crash [Darrell Walisser].
+ - gethostname() would garble the name if running with TCP/IP off 
+ 	[Christopher Stern].
+ - stat() would not return an error for nonexistent files [Christopher Stern].
+ 
 Version 2.0			23Oct99
 
  - Removed the advertising clause from the BSD headers, as UCB no longer
