@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.23  2001/04/09 05:03:36  neeri
+% Save errno in select()
+%
 % Revision 1.22  2001/01/17 08:58:06  neeri
 % Releasing 2.1.4
 %
@@ -972,13 +975,18 @@ for (int s = 0; s < width ; ++s)
 errno = saveErrno;
 @
 
+When copying back descriptor sets, we have to be careful not to copy more
+words than covered by [[width]], because Perl depends on that by allocating
+fake [[fd_sets]]. I personally think that is a bad idea, but staying 
+compatible doesn't cost too much.
 <<Copy internal descriptor sets to parameters>>=
+int nwords = ((width+31) >> 3) & ~3;
 if (readfds)
-	*readfds = readres;
+	memcpy(readfds, &readres, nwords);
 if (writefds)
-	*writefds = writeres;
+	memcpy(writefds, &writeres, nwords);
 if (exceptfds)
-	*exceptfds = exceptres;
+	memcpy(exceptfds, &exceptres, nwords);
 @
 
 <<Socket function wrappers>>=
