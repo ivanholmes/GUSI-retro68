@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.8  2000/10/16 04:34:23  neeri
+% Releasing 2.1.2
+%
 % Revision 1.7  2000/05/23 07:15:31  neeri
 % Improve formatting
 %
@@ -371,6 +374,8 @@ void GUSIPPCListen(GUSIPPCSocket * sock)
 		return;
 	PPCInformPBRec &			informParam = sock->fRecvPB.informParam;
 	GUSIPPCSocket::Listener	&	listener	= sock->fListeners[sock->fCurListener];
+	informParam.ioCompletion				= GUSIPPCSocket::sListenProc;
+	informParam.portRefNum					= sock->fPortRef->fPort;
 	informParam.autoAccept					= true;
 	informParam.portName					= &listener.fPort;
 	informParam.locationName 				= &listener.fLocation;
@@ -718,6 +723,15 @@ GUSIPPCSocket::GUSIPPCSocket(GUSIPPCSocket * orig, Listener & listener)
 }
 @
 
+<<Overridden member functions for [[GUSIPPCSocket]]>>=
+virtual bool Supports(ConfigOption config);
+<<Member functions for class [[GUSIPPCSocket]]>>=
+bool GUSIPPCSocket::Supports(ConfigOption config)
+{
+	return config == kSocketCalls;
+}
+@
+
 [[recvfrom]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual ssize_t recvfrom(const GUSIScatterer & buffer, int, void * from, socklen_t * fromlen);
@@ -868,6 +882,43 @@ bool GUSIPPCSocket::select(bool * canRead, bool * canWrite, bool *)
 }
 @
 
+
+[[fcntl]] handles the blocking support.
+<<Overridden member functions for [[GUSIPPCSocket]]>>=
+virtual int fcntl(int cmd, va_list arg);
+<<Member functions for class [[GUSIPPCSocket]]>>=
+int GUSIPPCSocket::fcntl(int cmd, va_list arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoFcntl(&result, cmd, arg))
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("fcntl: illegal request %d\n", cmd));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[ioctl]] deals with blocking support and with [[FIONREAD]].
+<<Overridden member functions for [[GUSIPPCSocket]]>>=
+virtual int ioctl(unsigned int request, va_list arg);
+<<Member functions for class [[GUSIPPCSocket]]>>=
+int GUSIPPCSocket::ioctl(unsigned int request, va_list arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoIoctl(&result, request, arg)
+	 || GUSISMInputBuffer::DoIoctl(&result, request, arg)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("ioctl: illegal request %d\n", request));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
 <<Overridden member functions for [[GUSIPPCSocket]]>>=
 virtual int shutdown(int how);
 <<Member functions for class [[GUSIPPCSocket]]>>=
@@ -877,6 +928,8 @@ int GUSIPPCSocket::shutdown(int how)
 		return GUSISetPosixError(EINVAL);
 		
 	GUSISMState::Shutdown(how);
+	fOutputBuffer.Lock();
+	fOutputBuffer.Release();
 	
 	return 0;
 }
