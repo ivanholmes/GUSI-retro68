@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.5  1999/06/28 06:04:59  neeri
+% Support interrupted calls
+%
 % Revision 1.4  1999/05/29 06:26:44  neeri
 % Fixed header guards
 %
@@ -225,7 +228,7 @@ To avoid race conditions, we insist that a valid request consist of at least
 void GUSIMTUSend(GUSIMTUdpSocket * sock)
 {
 	sock->fOutputBuffer.ClearDefer();
-	if (!sock->fOutputBuffer.Valid()) {
+	if (!sock->fOutputBuffer.Valid() || sock->fOutputBuffer.Locked()) {
 		if (!sock->fWriteShutdown)
 			sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTUSend), sock);
 		else
@@ -482,7 +485,8 @@ if (!fReadShutdown && !fInputBuffer.Valid()) {
 }
 @
 
-[[sendto()]] writes to [[fOutputBuffer]]. 
+[[sendto()]] writes to [[fOutputBuffer]]. It is very important that the output buffer be locked 
+between writing the header and writing the data.
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
 virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t addrlen);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
@@ -503,11 +507,13 @@ ssize_t GUSIMTUdpSocket::sendto(const GUSIGatherer & buffer, int flags, const vo
 		return GUSISetPosixError(ENOTCONN);
 	header.fLength = (uint16_t)buffer.Length();
 	
+	fOutputBuffer.Lock();
 	size_t len    = sizeof(GUSIUDPHeader);
 	fOutputBuffer.Produce(&header, len);
 	len = buffer.Length();
 	size_t offset = 0;
 	fOutputBuffer.Produce(buffer, len, offset);
+	fOutputBuffer.Release();
 	
 	return len;
 }
