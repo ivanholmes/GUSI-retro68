@@ -12,7 +12,7 @@ of the Single Unix Specification library routines:
 
 REQUIREMENTS
 
-To use GUSI with Metrowerks CodeWarrior, you need one of the following compilers:
+To use GUSI, you need one of the following compilers:
 
  - Metrowerks CodeWarrior Pro 5 or later.
  - SC/SCpp 8.8.4d1c1 or later.
@@ -33,7 +33,7 @@ documentation in the doc folder.
 To recompile GUSI with the MPW compilers, you need an STL library. I've found
 STLport, available at http://www.stlport.org/download.shtml, to work perfectly
 for my purposes. To install it, put it anywhere on your disk and run 
-STLport_Install.MPW.
+STLport_Install.MPW. Current versions of GUSI have been compiled with STLport 3.1.2.
 
 GUSI USER LICENSE
 
@@ -41,7 +41,7 @@ My primary objective in distributing GUSI is to have it used as widely as
 possible, while protecting my moral rights of authorship and limiting my 
 exposure to liability.
 
-Copyright (C) 1992-2000 Matthias Neeracher
+Copyright (C) 1992-2001 Matthias Neeracher
 
 Permission is granted to anyone to use this software for any purpose on any
 computer system, and to redistribute it freely, subject to the following
@@ -89,7 +89,7 @@ subscribe
 
 Mail is now processed by a daemon, so please follow the above format.
 
-	Matthias Neeracher <neeri@iis.ee.ethz.ch>				
+	Matthias Neeracher 	
 	20875 Valley Green Dr. #50			
 	Cupertino, CA 95014
 	
@@ -104,6 +104,18 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.6b1	08Mar01
+
+ - Made minor tweaks to make GUSI work better with Natty (Don't ask yet).
+ - Fixed major bugs in relative path generation.
+ - MPW tools were unable to open files which were open as windows 
+ 	[Thomas Wegner, MacPerl Bug #231006]
+ - Used delete where delete[] was appropriate [Wade Williams].
+ - FIxed handling of network configuration changes [Jean-Pierre Stierlin].
+ - Fixed a number of logic bugs related to select() [Michael Johnson].
+ - Clean out fNextListener after accept() [Joe van Tunen].
+ - Fixed CW Project to include specific directories rather than {Compiler}.
+ 
 Version 2.1.5		21Jan01
 
  - Make literate programming tools configurable to some extent [Jack Jansen].
