@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.14  2001/01/17 08:40:17  neeri
+% Prevent inlining of overridable functions
+%
 % Revision 1.13  2000/06/12 04:23:43  neeri
 % Return values, not references; Introduce support for multiple descriptor tables
 %
@@ -168,6 +171,11 @@ void GUSIDefaultSetupConsole();
 void GUSISetupConsoleDescriptors();
 void GUSISetupConsoleStdio();
 }
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+#ifdef __MRC__
+#pragma noinline_func GUSISetupConsole, GUSISetupConsoleDescriptors, GUSISetupConsoleStdio
+#pragma noinline_func GUSIStdioClose, GUSIStdioFlush
+#endif
 <<Privatissima of [[GUSIDescriptorTable]]>>=
 static	GUSIDescriptorTable	* sGUSIDescriptorTable;
 <<Member functions for class [[GUSIDescriptorTable]]>>=
@@ -211,8 +219,6 @@ if they chose to do so, they generally should include a call to
 //
 #ifdef __MWERKS__
 #pragma dont_inline on
-#else
-#pragma noinline_func GUSISetupConsole
 #endif
 
 void GUSISetupConsole()
@@ -246,8 +252,6 @@ installed in the device table, we call the instance directly.
 //
 #ifdef __MWERKS__
 #pragma dont_inline on
-#else
-#pragma noinline_func GUSISetupConsoleDescriptors
 #endif
 
 void GUSISetupConsoleDescriptors()
@@ -283,8 +287,6 @@ void GUSIStdioFlush();
 //
 #ifdef __MWERKS__
 #pragma dont_inline on
-#else
-#pragma noinline_func GUSIStdioClose GUSIStdioFlush GUSISetupConsoleStdio
 #endif
 
 void GUSIStdioClose() { }

@@ -104,11 +104,11 @@ KNOWN BUGS
  
 RELEASE NOTES
 
-Version 2.1.5		16Jan01
+Version 2.1.5		21Jan01
 
  - Make literate programming tools configurable to some extent [Jack Jansen].
- - Made countless tweaks to scheduling and wakeups [Andreas Grosam].
- - PRevent inlining of overridable functions [Andreas Grosam].
+ - Made countless tweaks to scheduling and wakeups [Andreas Grosam, Keith Stattenfield].
+ - Prevent inlining of overridable functions [Andreas Grosam].
  - Socket options did not work properly for OT sockets created by accept [Andreas Grosam].
  - pthread_cond_timedwait never returned ETIMEDOUT [Andreas Grosam].
  

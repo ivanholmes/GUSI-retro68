@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.21  2001/01/17 08:43:42  neeri
+% Tweak scheduling
+%
 % Revision 1.20  2000/12/23 06:09:21  neeri
 % May need to create context for IO completions
 %
@@ -751,17 +754,17 @@ void GUSIContext::Wakeup()
 }
 @ 
 
-The code for processes is quite complex. There are three cases for a wakeup:
+The code for processes used to be quite complex. However, it turned out that there are
+in fact no race cvonditions with [[WaitNextEvent]] and it was my attempted countermeasures
+which caused trouble instead. Thanks to Keith Stattenfield for finally setting me straight.
 
 \begin{itemize}
-	\item If the process to be woken up is not the current process, we can simply 
-	call [[WakeUpProcess]].
+\item If [[fDontSleep]] is set, the process will not go to sleep in the first place (presumably because
+	a wakeup is already pending).
 \item Otherwise, if [[fWillSleep]] is not set, we can prevent the process from going to sleep by setting 
 	[[fDontSleep]].
-\item In very rare cases, we can hit the window of vulnerability between [[fWillSleep]] being set and
-	WaitNextEvent being called. In this case, we used to post a [[nullEvent]], until Andreas Grosam found
-	out that this tends not to work when the application is in the background. We therefore have to both
-	post a null event (an idea sue to George Warner) and call [[WakeUpProcess]].
+\item Otherwise, we can wake it up by calling [[WakeUpProcess]], whether or not [[WaitNextEvent]]
+	has already been called.
 \end{itemize}
 
 <<Implementation of completion handling>>=
@@ -770,29 +773,14 @@ void GUSIProcess::Wakeup()
 	if (fDontSleep) {
 		GUSI_SMESSAGE("Duplicate WakeUpProcess\n");
 	} else {
-		OSErr				err;
-		ProcessSerialNumber	we;
-		Boolean				same = false;
-	
 		fDontSleep 			= true;
 		
 		if (!fWillSleep) {
 			GUSI_SMESSAGE("Caught sleep in time\n");
 		} else {		
 			GUSI_SMESSAGE("WakeUpProcess\n");
-			GUSI_CASSERT_EXTERNAL(!WakeUpProcess(&fProcess));
-			if (err = GetCurrentProcess(&we)) 
-				GUSI_MESSAGE(("GetCurrentProcess -> %d\n", err));
-			else if (err = SameProcess(&fProcess, &we, &same))
-				GUSI_MESSAGE(("SameProcess -> %d\n", err));
-			if (same) {
-				GUSI_SMESSAGE("PostEvent\n");
-				EvQElPtr	newEvent;
-				
-				PPostEvent(nullEvent, 0, &newEvent);
-				
-				newEvent->evtQWhat = nullEvent;
-			}
+			
+			WakeUpProcess(&fProcess);
 		}
 	}
 }

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.22 2000/03/15 07:08:58 neeri Exp $
+% $Id: Makefile.nw,v 1.23 2001/01/17 08:55:37 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.23  2001/01/17 08:55:37  neeri
+% Make LP tools configurable
+%
 % Revision 1.22  2000/03/15 07:08:58  neeri
 % New yield model
 %
@@ -241,7 +244,7 @@ tests	::	TestPipes.68K TestPipes.PPC TestPipes.SC TestPipes.MrC
 TestPipes.68K : TestPipes.cp.o.68K $(GUSI68K)
 	${Link68K} -o TestPipes.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestPipes.cp.o.68K}
 TestPipes.PPC : TestPipes.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestPipes.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestPipes.cp.o.PPC}
+	${LinkPPC} -o TestPipes.PPC $(DConPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestPipes.cp GUSIConfig_MTINET.cp}.o.PPC
 TestPipes.SC : TestPipes.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestPipes.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestPipes.cp GUSIConfig_MTINET.cp}.o.SC
 TestPipes.MrC : TestPipes.cp.o.MrC $(GUSIMrC)
@@ -256,7 +259,7 @@ tests	::	TestMTTcp.68K TestMTTcp.PPC TestMTTcp.SC TestMTTcp.MrC
 TestMTTcp.68K : TestMTTcp.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestMTTcp.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMTTcp.cp.o.68K}
 TestMTTcp.PPC : TestMTTcp.cp.o.PPC $(GUSICorePPC)
-	${LinkPPC} -o TestMTTcp.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMTTcp.cp.o.PPC}
+	${LinkPPC} -o TestMTTcp.PPC $(DConPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMTTcp.cp GUSIConfig_MTINET.cp}.o.PPC
 TestMTTcp.SC : TestMTTcp.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestMTTcp.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestMTTcp.cp GUSIConfig_MTINET.cp}.o.SC
 TestMTTcp.MrC : TestMTTcp.cp.o.MrC $(GUSIMrC)
@@ -270,7 +273,7 @@ tests	::	TestFileSpecs.68K TestFileSpecs.PPC TestFileSpecs.SC TestFileSpecs.MrC
 TestFileSpecs.68K : TestFileSpecs.cp.o.68K $(GUSI68K)
 	${Link68K} -o TestFileSpecs.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestFileSpecs.cp.o.68K}
 TestFileSpecs.PPC : TestFileSpecs.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestFileSpecs.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestFileSpecs.cp.o.PPC}
+	${LinkPPC} -o TestFileSpecs.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestFileSpecs.cp GUSIConfig_MTINET.cp}.o.PPC
 TestFileSpecs.SC : TestFileSpecs.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestFileSpecs.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestFileSpecs.cp GUSIConfig_MTINET.cp}.o.SC
 TestFileSpecs.MrC : TestFileSpecs.cp.o.MrC $(GUSIMrC)
@@ -284,7 +287,7 @@ tests	::	TestHTGet.68K TestHTGet.PPC TestHTGet.SC TestHTGet.MrC
 TestHTGet.68K : TestHTGet.cp.o.68K $(GUSI68K)
 	${Link68K} -o TestHTGet.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHTGet.cp GUSIConfig_MTINET.cp}.o.68K
 TestHTGet.PPC : TestHTGet.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestHTGet.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.cp}.o.PPC
+	${LinkPPC} -o TestHTGet.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.cp}.o.PPC
 TestHTGet.SC : TestHTGet.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestHTGet.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.cp}.o.SC
 TestHTGet.MrC : TestHTGet.cp.o.MrC $(GUSIMrC)
@@ -298,7 +301,7 @@ tests	::	TestDuplicate.68K TestDuplicate.PPC TestDuplicate.SC TestDuplicate.MrC
 TestDuplicate.68K : TestDuplicate.cp.o.68K $(GUSI68K)
 	${Link68K} -o TestDuplicate.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.cp}.o.68K
 TestDuplicate.PPC : TestDuplicate.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestDuplicate.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.cp}.o.PPC
+	${LinkPPC} -o TestDuplicate.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.cp}.o.PPC
 TestDuplicate.SC : TestDuplicate.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestDuplicate.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.cp}.o.SC
 TestDuplicate.MrC : TestDuplicate.cp.o.MrC $(GUSIMrC)
@@ -311,8 +314,8 @@ tests	::	TestMutex.68K TestMutex.PPC TestMutex.SC TestMutex.MrC
 
 TestMutex.68K : TestMutex.cp.o.68K $(GUSICore68K)
 	${Link68K} -o TestMutex.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMutex.cp.o.68K}
-TestMutex.PPC: TestMutex.cp.o.PPC $(GUSICorePPC)
-	${LinkPPC} -o TestMutex.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMutex.cp.o.PPC}
+TestMutex.PPC: TestMutex.cp.o.PPC $(GUSIPPC)
+	${LinkPPC} -o TestMutex.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMutex.cp GUSIConfig_MTINET.cp}.o.PPC
 TestMutex.SC : TestMutex.cp.o.SC $(GUSISC)
 	${LinkSC} -o TestMutex.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestMutex.cp GUSIConfig_MTINET.cp}.o.SC
 TestMutex.MrC : TestMutex.cp.o.MrC $(GUSIMrC)
@@ -437,7 +440,7 @@ LibFiles68K	=	\
 	"{{MW68KLibraries}}MSL C.68K MPW(NL_4i_8d).Lib"	\
 	"{{MW68KLibraries}}MSL C++.68K (4i_8d).Lib"		\
 	"{{MW68KLibraries}}MathLib68K (4i_8d).Lib"		\
-	"{{Libraries}}ToolLibs.o"						\
+	"{{Libraries}}ToolLibs.far.o"					\
 	"{{Libraries}}IntEnv.o"							\
 	"{{Libraries}}OpenTransportApp.o"				\
 	"{{Libraries}}OpenTransport.o"					\
