@@ -597,10 +597,34 @@ socket family.
 
 =item C<int setsockopt(int s, int level, int optname, void *optval, int optlen)>
 
-are used to get and set options associated with a socket. The only options 
-implemented across pretty much all sockets are for level C<SOL_SOCKET>:
+are used to get and set options associated with a socket. The following options are
+implemented (many of them only for OpenTransport sockets, though):
+
+=over 4 
+
+=item Level C<SOL_SOCKET>:
 
 =over 4
+
+=item C<SO_BROADCAST>
+
+permit sending of broadcast datagrams.
+
+=item C<SO_DONTROUTE>
+
+bypass routing table lookup.
+
+=item C<SO_ERROR>
+
+get pending asynchronous error.
+
+=item C<SO_KEEPALIVE> 
+
+periodically test if connection is still alive.
+
+=item C<SO_LINGER>
+
+linger on C<close()> if there is data to send.
 
 =item C<SO_RCVBUF>
 
@@ -609,6 +633,74 @@ manipulates the size of the buffer used for reading data.
 =item C<SO_SNDBUF>
 
 manipulates the size of the buffer used for writing data.
+
+=item C<SO_RCVLOWAT>
+
+receive low-water mark.
+
+=item C<SO_SNDLOWAT>
+
+send low-water mark.
+
+=item C<SO_REUSEADDR>
+
+=item C<SO_REUSEPORT>
+
+allow local address reuse.
+
+=back
+
+=item Level C<SOL_SOCKET>:
+
+=over 4
+
+=item C<IP_TOS> 
+
+type-of-service and precedence.
+
+=item C<IP_TTL>
+
+time-to-live.
+
+=item C<IP_MULTICAST_IF>
+
+specify outgoing interface.
+
+=item C<IP_MULTICAST_TTL>
+
+specify outgoing time-to-live.
+
+=item C<IP_MULTICAST_LOOP>
+
+specify loopback.
+
+=item C<IP_ADD_MEMBERSHIP>
+
+join a multicast group.
+
+=item C<IP_DROP_MEMBERSHIP>
+
+leave a multicast group.
+
+=back
+
+=item Level C<SOL_SOCKET>:
+
+=over 4
+
+=item C<TCP_KEEPALIVE>
+
+seconds between keepalive probes.
+
+=item C<TCP_MAXSEG>
+
+TCP maximum segment size.
+
+=item C<TCP_NODELAY>
+
+disable Nagle algorithm.
+
+=back
 
 =back
 

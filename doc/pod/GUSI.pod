@@ -9,10 +9,10 @@ The current incarnation, C<GUSI> 2, represents a
 much-needed rewrite of GUSI and introduces support for POSIX threads.
 
 The most recent version of C<GUSI> may be obtained by anonymous ftp from 
-C<sunsite.cnlab-switch.ch> in the directory C<software/platforms/macos/src/mw_c>.
+F<ftp://sunsite.cnlab-switch.ch/software/platforms/macos/src/mw_c>.
 
 There is also a mailing list devoted to discussions about C<GUSI>. You can join the
-list by sending a mail to <F<gusi-request@iis.ee.ethz.ch>> whose body consists of 
+list by sending a mail to F<gusi-request@iis.ee.ethz.ch> whose body consists of 
 the word C<subscribe>.
 
 =head2 User's Manual
@@ -26,7 +26,11 @@ For ease of access, the manual has been split up into a number of sections:
    GUSI_Threads   Routines to manage multiple threads of execution in a program.
    GUSI_Misc      Miscellaneous routines
 
-=head2 Copying
+=head2 GUSI User License
+
+My primary objective in distributing C<GUSI> is to have it used as
+widely as possible, while protecting my moral rights of authorship and
+limiting my exposure to liability.
 
 Copyright (C) 1992-1999 Matthias Neeracher
 
@@ -51,6 +55,26 @@ by explicit claim or by omission.
 
 Altered versions must be plainly marked as such, and must not
 be misrepresented as being the original software.
+
+=back
+
+=head2 Making Matthias Happy
+
+While I am giving C<GUSI> away for free, that does not mean that I don't like 
+getting appreciation for it. If you want to do something for me beyond your
+obligations outlined above, you can
+
+=over 4
+
+=item *
+
+Acknowledge the use of C<GUSI> in the about box of your application and/or
+your documentation.
+
+=item *
+
+Send me a CD as described in
+F<http://www.iis.ee.ethz.ch/~neeri/macintosh/donations.html>
 
 =back
 
@@ -154,8 +178,7 @@ As a comprehensive UNIX 98 reference:
 	
 A free online version of this document, as well as ordering information for the
 (expensive) hardcopy edition, is available at
-
-	http://www.opengroup.org/pubs/catalog/t912.htm
+F<http://www.opengroup.org/pubs/catalog/t912.htm>
 
 =back
 
