@@ -104,6 +104,10 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.6b2	20Mar01
+
+ - The new select() code needed some revisions [Wade Williams].
+
 Version 2.1.6b1	08Mar01
 
  - Made minor tweaks to make GUSI work better with Natty (Don't ask yet).
