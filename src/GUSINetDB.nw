@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.7  1999/11/15 07:23:23  neeri
+% Fix gethostname for non-TCP/IP case
+%
 % Revision 1.6  1999/08/26 05:45:05  neeri
 % Fixes for literate edition of source code
 %
@@ -46,10 +49,20 @@ they reference extra chunks of memory, so we define the wrapper classes
 #include <netdb.h>
 #include <arpa/inet.h>
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSIhostent]]>>
 <<Definition of class [[GUSIservent]]>>
 <<Definition of class [[GUSIServiceDB]]>>
 <<Definition of class [[GUSINetDB]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 #ifdef GUSI_INTERNAL
 
@@ -539,32 +552,34 @@ void GUSIKillBuiltinServiceDBEntry(void * entry)
 	delete reinterpret_cast<GUSIBuiltinServiceDB::Entry *>(entry);
 }
 
+static char *	sNoAliases[1] = {NULL};
+
 servent GUSIBuiltinServiceDB::sServices[] =
 {
-	{ "echo", 		{NULL},   7, "udp"},
-	{ "discard", 	{NULL},   9, "udp"},
-	{ "time", 		{NULL},  37, "udp"},
-	{ "domain", 	{NULL},  53, "udp"},
-	{ "sunrpc", 	{NULL}, 111, "udp"},
-	{ "tftp", 		{NULL},  69, "udp"},
-	{ "biff", 		{NULL}, 512, "udp"},
-	{ "who", 		{NULL}, 513, "udp"},
-	{ "talk", 		{NULL}, 517, "udp"},
+	{ "echo", 		sNoAliases,   7, "udp"},
+	{ "discard", 	sNoAliases,   9, "udp"},
+	{ "time", 		sNoAliases,  37, "udp"},
+	{ "domain", 	sNoAliases,  53, "udp"},
+	{ "sunrpc", 	sNoAliases, 111, "udp"},
+	{ "tftp", 		sNoAliases,  69, "udp"},
+	{ "biff", 		sNoAliases, 512, "udp"},
+	{ "who", 		sNoAliases, 513, "udp"},
+	{ "talk", 		sNoAliases, 517, "udp"},
 	
-	{ "ftp-data", 	{NULL},  20, "tcp"},
-	{ "ftp", 		{NULL},  21, "tcp"},
-	{ "telnet", 	{NULL},  23, "tcp"},
-	{ "smtp", 		{NULL},  25, "tcp"},
-	{ "time", 		{NULL},  37, "tcp"},
-	{ "whois", 		{NULL},  43, "tcp"},
-	{ "domain", 	{NULL},  53, "tcp"},
-	{ "hostnames", 	{NULL}, 101, "tcp"},
-	{ "nntp", 		{NULL}, 119, "tcp"},
-	{ "finger", 	{NULL},  79, "tcp"},
-	{ "http", 		{NULL},  80, "tcp"},
-	{ "ntp", 		{NULL}, 123, "tcp"},
-	{ "uucp", 		{NULL}, 540, "tcp"},
-	{ NULL, {NULL}, -1, NULL}
+	{ "ftp-data", 	sNoAliases,  20, "tcp"},
+	{ "ftp", 		sNoAliases,  21, "tcp"},
+	{ "telnet", 	sNoAliases,  23, "tcp"},
+	{ "smtp", 		sNoAliases,  25, "tcp"},
+	{ "time", 		sNoAliases,  37, "tcp"},
+	{ "whois", 		sNoAliases,  43, "tcp"},
+	{ "domain", 	sNoAliases,  53, "tcp"},
+	{ "hostnames", 	sNoAliases, 101, "tcp"},
+	{ "nntp", 		sNoAliases, 119, "tcp"},
+	{ "finger", 	sNoAliases,  79, "tcp"},
+	{ "http", 		sNoAliases,  80, "tcp"},
+	{ "ntp", 		sNoAliases, 123, "tcp"},
+	{ "uucp", 		sNoAliases, 540, "tcp"},
+	{ NULL, NULL, -1, NULL}
 };
 @
 
