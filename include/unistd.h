@@ -46,6 +46,10 @@
 #define	NULL		0	/* null pointer constant */
 #endif
 
+#define STDIN_FILENO	0
+#define STDOUT_FILENO	1
+#define STDERR_FILENO	2
+
 __BEGIN_DECLS
 void _exit __P((int));
 int	 access __P((const char *, int));
