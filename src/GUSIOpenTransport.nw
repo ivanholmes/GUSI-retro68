@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.15  2000/05/23 07:13:19  neeri
+% Improve formatting, implement immediate close and sorrect linger handling
+%
 % Revision 1.14  2000/03/15 07:19:53  neeri
 % Fix numerous race conditions
 %
@@ -106,6 +109,7 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 #include <errno.h>
 
 #include <algorithm>
+#include <memory>
 
 <<Asynchronous notifier function for Open Transport>>
 <<Member functions for class [[GUSIOTFactory]]>>
@@ -1147,7 +1151,7 @@ int GUSIOTStreamSocket::connect(void * address, socklen_t addrlen)
 {
 	MopupEvents();
 	OTResult res = 0;
-restart:
+
 	switch (OTGetEndpointState(fEndpoint)) {
 	case T_OUTCON:
 		if (!fBlocking)
@@ -1158,12 +1162,14 @@ restart:
 			return -1;
 		// Fall through
 	case T_IDLE:
-		fPeerName = new (fEndpoint) GUSIOTTCall;
+		fReadShutdown	=	false;
+		fWriteShutdown	= 	false;
+		fPeerName 		= new (fEndpoint) GUSIOTTCall;
 		if (!fPeerName)
 			return GUSISetPosixError(GetAsyncError());
 		if (fPeerName->Pack(fStrategy, address, addrlen, true))
 			goto freePeerName;
-		fEvent &= ~(T_CONNECT|T_DISCONNECT);
+		fEvent &= ~T_CONNECT;
 		res = OTConnect(fEndpoint, fPeerName, nil);
 		MopupEvents();
 		break;
@@ -1186,6 +1192,7 @@ restart:
 	}
 	if (fEvent & T_CONNECT)
 		return 0;
+	fEvent &= ~T_DISCONNECT;
 	GUSISetPosixError(GetAsyncError());
 freePeerName:
 	delete fPeerName;
@@ -1294,11 +1301,11 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 	if (canRead) {
 		size_t	sz;
 		if (*canRead = 
-			fReadShutdown								// EOF
-		 || fAsyncError									// Asynchronous error
-		 ||	(!OTCountDataBytes(fEndpoint, &sz) && sz)	// Data available
-		 || state == T_INCON							// Connection pending
-		 || fNextListener								// Connection pending
+			fReadShutdown										// EOF
+		 || fAsyncError											// Asynchronous error
+		 ||	OTCountDataBytes(fEndpoint, &sz) != kOTNoDataErr	// Data available
+		 || state == T_INCON									// Connection pending
+		 || fNextListener										// Connection pending
 		) 
 			res = true;
 	}
@@ -1511,8 +1518,8 @@ ssize_t GUSIOTDatagramSocket::sendto(
 		return -1;
 	if (!to && !fPeerName)
 		return GUSISetPosixError(ENOTCONN);
-	GUSIOTTUnitData * data = new (fEndpoint, to ? T_ADDR|T_OPT : T_OPT) GUSIOTTUnitData;
-	if (!data)
+	auto_ptr<GUSIOTTUnitData> data(new (fEndpoint, to ? T_ADDR|T_OPT : T_OPT) GUSIOTTUnitData);
+	if (!data.get())
 		return GUSISetPosixError(ENOMEM);
 	if (to) {
 		if (data->Pack(fStrategy, to, tolen, true))
@@ -1525,22 +1532,30 @@ ssize_t GUSIOTDatagramSocket::sendto(
 	
 	AddContextInScope	scope(this);
 	OTResult 			res;
-	while ((res = OTSndUData(fEndpoint, data)) == kOTFlowErr) {
-		if (!fBlocking)
-			return GUSISetPosixError(EWOULDBLOCK);
+	int					error = 0;
+	while ((res = OTSndUData(fEndpoint, data.get())) == kOTFlowErr) {
+		if (!fBlocking) {
+			error = EWOULDBLOCK;
+			
+			break;
+		}
 		bool signal = GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
-		if (signal)
-			return GUSISetPosixError(EINTR);
+		if (signal) {
+			error = EINTR;
+			
+			break;
+		}
 	}
 	data->udata.buf = nil;
 	if (!to)
 		data->addr.buf = nil;
-	if (res < 0)
+	if (error)
+		return GUSISetPosixError(error);
+	else if (res < 0)
 		return GUSISetMacError(res);
 	else
 		res = data->udata.len;
-	delete data;
 	
 	return res;
 }
@@ -1558,7 +1573,7 @@ bool GUSIOTDatagramSocket::select(bool * canRead, bool * canWrite, bool * except
 	
 	if (canRead) {
 		size_t	sz;
-		if (*canRead = fAsyncError || (!OTCountDataBytes(fEndpoint, &sz) && sz)) 
+		if (*canRead = fAsyncError || OTCountDataBytes(fEndpoint, &sz) != kOTNoDataErr) 
 			res = true;
 	}
 	if (canWrite)
