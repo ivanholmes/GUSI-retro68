@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.9  1999/08/26 05:45:01  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.8  1999/08/02 07:02:43  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -102,6 +105,8 @@ public:
 	iterator & 			end();
 	
 	~GUSIDescriptorTable();
+	
+	static void			CloseAllDescriptors();
 private:
 	<<Privatissima of [[GUSIDescriptorTable]]>>
 };
@@ -155,6 +160,11 @@ GUSIDescriptorTable * GUSIDescriptorTable::Instance()
 		}
 	}
 	return sGUSIDescriptorTable.get();
+}
+
+void GUSIDescriptorTable::CloseAllDescriptors()
+{
+	sGUSIDescriptorTable.release();
 }
 @
 
