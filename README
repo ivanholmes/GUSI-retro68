@@ -75,6 +75,12 @@ Cupertino, CA 95014
 
 RELEASE NOTES
 
+Version 2.0b5	19Jul99
+
+ - Rick Waits correctly pointed out that most of the new files
+   promised in b4 were actually missing.
+ - Fixed bug in MacTCP UDP code [Philippe Lang].
+
 Version 2.0b4	18Jul99
 
  - Added support for SIOW based programs.
