@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.2  1999/05/30 03:06:21  neeri
+% Fixed various bugs in cleanup and wakeup
+%
 % Revision 1.1  1999/03/17 09:05:14  neeri
 % Added GUSITimer, expanded docs
 %
@@ -124,7 +127,7 @@ extern "C" void GUSIKillTimers(void * timers);
 class GUSITimer : public TMTask {
 public:
 	GUSITimer(bool wakeup = true, GUSIContext * context = 0);
-	~GUSITimer();
+	virtual ~GUSITimer();
 	
 	void			Sleep(long ms, bool driftFree = false);
 	void			MicroSleep(long us, bool driftFree = false)
@@ -132,7 +135,7 @@ public:
 	GUSIContext *	Context()			{ return fQueue->fContext;				}
 	GUSITimer *		Next()				{ return fNext;							}
 	bool			Primed()			{ return (qType&kTMTaskActive) != 0; 	}
-	void			Wakeup()			{ Context()->Wakeup();					}
+	virtual void	Wakeup();
 	void			Kill();
 	
 	struct Queue {
@@ -141,7 +144,9 @@ public:
 		
 		Queue() : fTimer(0) {}
 	};
-private:
+	
+	QElem *	Elem()		{	return reinterpret_cast<QElem *>(this); }
+protected:
 	Queue *			fQueue;
 	GUSITimer * 	fNext;
 	
@@ -152,8 +157,6 @@ private:
 	
 	static TimerQueue	sTimerQueue;
 	static TimerUPP		sTimerProc;
-	
-	QElem *	Elem()		{	return reinterpret_cast<QElem *>(this); }
 };
 #if PRAGMA_ALIGN_SUPPORTED
 #pragma options align=reset
@@ -393,11 +396,21 @@ GUSITime GUSITime::LocalTime()
 <<Member functions for class [[GUSITimer]]>>=
 static void GUSITimerProc(GUSITimer * timer)
 {
+	GUSIProcess::A5Saver	saveA5(timer->Context());
+	
 	timer->Wakeup();
 }
 
 GUSI_COMPLETION_PROC_A1(GUSITimerProc, GUSITimer)
 @ %def GUSITimerProc
+
+The default wakeup action simply wakes up the associated context.
+<<Member functions for class [[GUSITimer]]>>=
+void GUSITimer::Wakeup()
+{ 
+	Context()->Wakeup();					
+}
+@
 
 When a process terminates, all remaining timers get destroyed.
 <<Member functions for class [[GUSITimer]]>>=
