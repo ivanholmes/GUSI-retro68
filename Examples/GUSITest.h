@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSITest.h,v $
+Revision 1.1  1998/10/25 11:57:29  neeri
+Ready to release 2.0a3
+
 Revision 1.2  1994/12/31  01:18:29  neeri
 Benchmark support.
 
@@ -50,6 +53,10 @@ extern int		inputline;
 */
 
 #define DUMP(EXPR, MODE)	printf("#    %s = %"#MODE"\n", #EXPR, EXPR)
+
+/* Add common commands for descriptors */
+
+void AddDescriptorCommands();
 
 /* Add common commands for sockets */
 

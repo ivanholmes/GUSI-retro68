@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSISocketTest.c,v $
+Revision 1.5  1999/12/13 03:07:24  neeri
+Releasing 2.0.2
+
 Revision 1.4  1999/11/15 07:52:30  neeri
 Last Call for 2.0.1
 
@@ -36,7 +39,7 @@ Factor out more common code
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <string.h>
-#include <sys/errno.h>
+#include <errno.h>
 #include <sys/time.h>
 #include <LowMem.h>
 
@@ -357,15 +360,20 @@ void Shutdown(char ch1, char ch2, const char * cmd)
 		printf("# shutdown(%d) returned error %s\n", what, Explain());
 }
 
-void AddSocketCommands()
+void AddDescriptorCommands()
 {
-	COMMAND('l', 'i', Listen,  "", 				"Listen to socket");
 	COMMAND('c', 'l', Close,  	"", 				"Close socket");
 	COMMAND('w', 'r', Write, 	"text", 			"Write a line");
 	COMMAND('r', 'd', Read,  	"", 				"Read");
 	COMMAND('s', 'e', Select,  "", 				"Select a socket");
 	COMMAND('t', 'b', TogBlk,  "", 				"Toggle blocking status");
 	COMMAND('n', 'r', NRead,	"",				"Number of bytes to be read");
+}
+
+void AddSocketCommands()
+{
+	AddDescriptorCommands();
+	COMMAND('l', 'i', Listen,  "", 				"Listen to socket");
 	COMMAND('b', 's', BenchSer,"",				"Benchmark, server side");
 	COMMAND('b', 'c', BenchCli,"reqSz resSz ct","Benchmark, client side");
 	COMMAND('g', 'e', GetError,"",				"Get asynchronous error");
