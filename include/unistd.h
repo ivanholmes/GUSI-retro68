@@ -88,7 +88,7 @@ int	 tcsetpgrp __P((int, pid_t));
 char	*ttyname __P((int));
 useconds_t	 ualarm __P((useconds_t, useconds_t));
 int	 unlink __P((const char *));
-void	 usleep __P((unsigned int));
+int	 usleep __P((unsigned int));
 ssize_t	 write __P((int, const void *, size_t));
 
 #ifndef	_POSIX_SOURCE
