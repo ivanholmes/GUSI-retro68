@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.15  1999/08/26 05:44:59  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.14  1999/06/30 07:42:05  neeri
 % Getting ready to release 2.0b3
 %
@@ -780,9 +783,11 @@ void GUSIRingBuffer::Consume(void * to, size_t & len)
 	PurgeBuffers();
 	for (rest = len; (part = rest) && fValid; rest -= part)	{
 		buf	= ConsumeBuffer(part);
-		BlockMoveData(buf, to, part);
+		if (to) {
+			BlockMoveData(buf, to, part);
+			to	= static_cast<char *>(to)+part;
+		}
 		FreeBuffer(buf, part);
-		to	= static_cast<char *>(to)+part;
 	}
 	
 	len	-=	rest;

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.16  1999/08/26 05:45:05  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.15  1999/08/05 05:55:35  neeri
 % Updated for CW Pro 5
 %
@@ -1113,8 +1116,8 @@ If there was data in the buffer, we need to move the file position back by
 the amount of data. 
 <<Discard data in input buffer of [[GUSIMacFileSocket]]>>=
 fPosition += fInputBuffer.Valid();
-for (long valid; valid = fInputBuffer.Valid(); )
-	fInputBuffer.FreeBuffer(nil, valid);
+size_t consume = 0x7F000000;
+fInputBuffer.Consume(nil, consume);
 @
 
 As opposed to [[SyncRead]], [[SyncWrite]] doesn't change the long-term strategy.
