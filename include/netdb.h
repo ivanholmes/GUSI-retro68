@@ -31,7 +31,7 @@
  * SUCH DAMAGE.
  *
  *      @(#)netdb.h	8.1 (Berkeley) 6/2/93
- *	$Id: netdb.h,v 1.1 1998/01/25 20:53:31 neeri Exp $
+ *	$Id: netdb.h,v 1.2 1998/10/11 16:45:04 neeri Exp $
  * -
  * Portions Copyright (c) 1993 by Digital Equipment Corporation.
  * 
@@ -122,6 +122,8 @@ struct servent	*getservbyport __P((int, const char *));
 struct servent	*getservent __P((void));
 void		herror __P((const char *));
 char		*hstrerror __P((int));
+void		setprotoent __P((int));
+void		setservent __P((int));
 __END_DECLS
 
 #endif /* !_NETDB_H_ */

@@ -131,14 +131,14 @@ struct in_addr {
 /* Mandated by XNS -- neeri */
 #ifndef _SA_FAMILY_T_DEFINED
 #define _SA_FAMILY_T_DEFINED
-typedef u_char sa_family_t;
+typedef uint8_t sa_family_t;
 #endif
 
 /*
  * Socket address, internet style.
  */
 struct sockaddr_in {
-	u_char			sin_len;
+	uint8_t			sin_len;
 	sa_family_t		sin_family;
 	in_port_t		sin_port;
 	struct			in_addr sin_addr;

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestHttpD.nw,v $
+% Revision 1.2  1998/10/11 16:45:28  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.1  1998/08/01 21:32:14  neeri
 % About ready for 2.0a1
 %
@@ -47,8 +50,6 @@ pthread_cond_t	gPendingCond		= PTHREAD_COND_INITIALIZER;
 <<Main program for [[TestHttpD]]>>=
 void main()
 {
-	GUSIwithMTTcpSockets();
-	
 	<<Create listener socket>>
 	<<Create completion pipe>>
 	<<Handle events>>

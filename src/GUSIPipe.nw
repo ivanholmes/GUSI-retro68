@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.3  1998/01/25 20:53:57  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.2  1996/12/22 19:57:58  neeri
 % TCP streams work
 %
@@ -173,12 +176,11 @@ virtual ssize_t read(GUSIScatterer buffer);
 ssize_t GUSIPipeSocket::read(GUSIScatterer buffer)
 {
 	long	len 	= buffer.Length();
-	long	offset	= 0;
 	
 	if (!fBuffer.Valid()) {
 		<<No more data in [[GUSIPipeSocket]], check for EOF and consider waiting>>
 	}
-	fBuffer.Consume(buffer, len, offset);
+	fBuffer.Consume(buffer, len);
 	WakeupPeer();
 	
 	return (int) len;

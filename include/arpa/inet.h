@@ -51,7 +51,7 @@ __BEGIN_DECLS
 in_addr_t	 	inet_addr __P((const char *));
 int		 		inet_aton __P((const char *, struct in_addr *));
 in_addr_t	 	inet_lnaof __P((struct in_addr));
-struct in_addr	inet_makeaddr __P((u_long , in_addr_t));
+struct in_addr	inet_makeaddr __P((uint32_t , in_addr_t));
 in_addr_t	 	inet_netof __P((struct in_addr));
 in_addr_t		inet_network __P((const char *));
 char		     *inet_ntoa __P((struct in_addr));

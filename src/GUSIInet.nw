@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMTInet.nw,v $
+% $Log: GUSIInet.nw,v $
+% Revision 1.1  1998/08/01 21:32:05  neeri
+% About ready for 2.0a1
+%
 % Revision 1.4  1998/02/11 12:57:12  neeri
 % PowerPC Build
 %
@@ -29,6 +32,14 @@ sockets share a common registry.
 #ifndef _GUSIInet_
 #define _GUSIInet_
 
+#ifdef GUSI_SOURCE
+
+#include <sys/cdefs.h>
+
+__BEGIN_DECLS
+<<Definition of [[GUSIwithInetSockets]]>>
+__END_DECLS
+
 #ifdef GUSI_INTERNAL
 
 #include "GUSIFactory.h"
@@ -37,17 +48,31 @@ extern GUSISocketTypeRegistry gGUSIInetFactories;
 
 #endif /* GUSI_INTERNAL */
 
+#endif /* GUSI_SOURCE */
+
 #endif // _GUSIInet_
 @
 
 <<GUSIInet.cp>>=
 #include "GUSIInternal.h"
 #include "GUSIInet.h"
+#include "GUSIMTInet.h"
 
 #include <sys/types.h>
 #include <sys/socket.h>
 
 GUSISocketTypeRegistry gGUSIInetFactories(AF_INET, 8);
+
+<<Implementation of [[GUSIwithInetSockets]]>>
 @
+
+<<Definition of [[GUSIwithInetSockets]]>>=
+void GUSIwithInetSockets();
+<<Implementation of [[GUSIwithInetSockets]]>>=
+void GUSIwithInetSockets()
+{
+	GUSIwithMTInetSockets();
+}
+@ %def GUSIwithInetSockets
 
 \end{document}

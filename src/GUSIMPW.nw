@@ -1,15 +1,12 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % Project	:	GUSI				-	Grand Unified Socket Interface
-% File		:	GUSIDevice.nw		-	Devices
+% File		:	GUSIMPW.nw			-	MPW Interface
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIDevice.nw,v $
-% Revision 1.1  1998/01/25 21:02:45  neeri
-% Engine implemented, except for signals & scheduling
-%
-% Revision 1.1  1996/12/16 02:12:40  neeri
-% TCP Sockets sort of work
+% $Log: GUSIMPW.nw,v $
+% Revision 1.1  1998/08/01 21:32:06  neeri
+% About ready for 2.0a1
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
@@ -191,17 +188,7 @@ bool GUSIMPWDevice::Want(GUSIFileToken & file)
 {
 	switch (file.WhichRequest()) {
 	case GUSIFileToken::kWillOpen:
-		if (file.IsFile())
-			return false;
-		if (file.StrFragEqual(file.Path()+4, "console") && !file.Path()[11])
-			return true;
-		if (file.StrFragEqual(file.Path()+4, "std"))
-			if ((file.StrFragEqual(file.Path()+7, "in") && !file.Path()[9])
-			 || (file.StrFragEqual(file.Path()+7, "out") && !file.Path()[10])
-			 || (file.StrFragEqual(file.Path()+7, "err") && !file.Path()[10])
-			)
-				return true;
-		return false;
+		return !file.IsFile() && (file.StrStdStream(file.Path()) > -1);
 	default:
 		return false;
 	}
@@ -303,8 +290,8 @@ if (MPW_ioctl(fd, FIOINTERACTIVE, nil) == -1
 }
 @
 
-As opposed to the an application, an MPW tool connects to the three standard
-descriptors on startup/
+As opposed to an application, an MPW tool connects to the three standard
+descriptors on startup.
 <<MPW implementation of [[GUSISetupConsoleDescriptors]]>>=
 void GUSISetupConsoleDescriptors()
 {
@@ -337,6 +324,7 @@ ssize_t	read(GUSIScatterer buffer);
 <<Member functions for class [[GUSIMPWSocket]]>>=
 ssize_t GUSIMPWSocket::read(GUSIScatterer buffer)
 {
+	GUSIStdioFlush();
 	return MPW_read(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length());
 }
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=

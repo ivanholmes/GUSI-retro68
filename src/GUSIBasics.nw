@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.6  1998/10/11 16:45:09  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.5  1998/01/25 20:53:50  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -135,7 +138,7 @@ typedef bool	(*GUSIExecFn)(const FSSpec * file);
 struct EventRecord;
 typedef void (*GUSIEventFn)(EventRecord * ev);
 #define GUSI_EventHook	'evnt'
-@ %def GUSISpinFn GUSI_SpinHook GUSIExecFn GUSI_ExecHook
+@ %def GUSISpinFn GUSI_SpinHook GUSIExecFn GUSI_ExecHook GUSIEventFn GUSI_EventHook
 
 For the purposes of the functions who actually call the hooks, here's the direct
 interface.

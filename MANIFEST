@@ -166,12 +166,14 @@ web/GUSIMSL.html
 web/GUSIMTInet.html
 web/GUSIMTNetDB.html
 web/GUSIMTTcp.html
+web/GUSIMTUdp.html
 web/GUSIMacFile.html
 web/GUSINetDB.html
 web/GUSINull.html
 web/GUSIPOSIX.html
 web/GUSIPThread.html
 web/GUSIPipe.html
+web/GUSISIOUX.html
 web/GUSISocket.html
 web/GUSISocketMixins.html
 web/GUSISpecific.html
@@ -187,3 +189,14 @@ web/TestMutex.html
 web/TestPipes.html
 web/TestTimers.html
 web/index.html
+:Examples:GUSIFileTest.c			Interactive C test programs
+:Examples:GUSIINETTest.c
+:Examples:GUSISocketTest.c
+':Examples:GUSITest (MSL).µ'
+:Examples:GUSITest.c
+:Examples:GUSITest.h
+:Examples:GUSITest.pch
+:Examples:GUSITest.r
+:Examples:GUSITest.rsrc
+:Examples:GUSITest_P.h
+:Examples:MSLGUSITest.pch

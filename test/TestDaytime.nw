@@ -1,0 +1,71 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestDaytime.nw		-	Test files/UDP with a daytime 
+%										request
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: TestHTGet.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{A Daytime client}
+
+To test UDP, we send a daytime request. In blatant abuse of good programming
+practice, we simply assume that the request won't get lost.
+
+<<TestDaytime.cp>>=
+#include <GUSIMTUdp.h>
+
+#include <iostream.h>
+#include <iomanip.h>
+#include <string.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <sys/fcntl.h>
+#include <unistd.h>
+#include <netdb.h>
+#include <sys/socket.h>
+
+<<Main program for [[TestDaytime]]>>
+@
+
+This program does no multithreading, so it just consists of a single loop.
+<<Main program for [[TestDaytime]]>>=
+void main(int, char ** argv)
+{
+	sockaddr_in		addr;
+	addr.sin_family		=	AF_INET;
+	hostent * host 		=	gethostbyname(argv[1]); 
+	if (!host) {
+		cerr << "Host not found: " << h_errno << endl;
+		
+		exit(1);
+	}
+	memcpy(&addr.sin_addr, host->h_addr, sizeof(in_addr));
+	servent * serv 		= 	getservbyname("daytime", "udp");
+	addr.sin_port		=	serv ? serv->s_port : 13;				
+	int daytime			= 	socket(AF_INET, SOCK_DGRAM, 0);
+
+	if (sendto(daytime, "hi", 2, 0, (struct sockaddr *)&addr, sizeof(addr)) < 0 ) {
+		cerr << "Error sending: " << errno << endl;
+		
+		exit(1);
+	}
+
+	char 	buffer[120];
+
+	if (recv(daytime, buffer, 120, 0) < 0) {
+		cout << "Read Error: " << errno << "\n";
+		
+		exit(1);
+	} else {
+		*strchr(buffer, '\012') = 0;
+		
+		cerr << buffer << endl;
+	}
+}
+@
+
+\end{document}

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.9 1998/08/01 21:32:12 neeri Exp $
+% $Id: Makefile.nw,v 1.10 1998/10/11 16:45:25 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.10  1998/10/11 16:45:25  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.9  1998/08/01 21:32:12  neeri
 % About ready for 2.0a1
 %
@@ -91,12 +94,15 @@ COREWEBS		=	\
 	GUSIMTInet.nw		GUSISocketMixins.nw	GUSIMTTcp.nw		GUSIFileSpec.nw		\
 	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw	\
 	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw	GUSINull.nw			\
-	GUSIInet.nw			GUSINetDB.nw		GUSIMTNetDB.nw		GUSIFSWrappers.nw
+	GUSIInet.nw			GUSINetDB.nw		GUSIMTNetDB.nw		GUSIFSWrappers.nw	\
+	GUSIMTUdp.nw
 MSLWEBS			= 	\
 	GUSIMSL.nw
 MPWWEBS			= 	\
 	GUSIMPW.nw
-SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(MPWWEBS)
+SIOUXWEBS		=	\
+	GUSISIOUX.nw
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(MPWWEBS) $(SIOUXWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 @
@@ -108,8 +114,9 @@ BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
 CORESRC		=	$(COREWEBS:s/.nw/.cp/)
 MSLSRC		=	$(MSLWEBS:s/.nw/.cp/)
 MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
+SIOUXSRC	=	$(SIOUXWEBS:s/.nw/.cp/)
 FORWARDSRC	= 	GUSIPOSIX.cp
-SOURCES		= 	$(CORESRC) $(MSLSRC) $(MPWSRC)
+SOURCES		= 	$(CORESRC) $(MSLSRC) $(MPWSRC) $(SIOUXSRC)
 @
 
 The C++ files get compiled into object files.
@@ -120,7 +127,7 @@ OBJPPC		=	{$(SOURCES)}.PPC.o
 
 And finally, the object files get linked into libraries.
 <<Library files for GUSI>>=
-GUSIL		=	Core MSL MPW
+GUSIL		=	Core MSL MPW SIOUX
 GUSILIBS	=	GUSI_{$(GUSIL)}.{68K PPC}.Lib GUSI_Forward.68K.Lib
 @
 
@@ -182,6 +189,10 @@ GUSI_MPW.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(MPWSRC)}.68K.o GUSIMPWGlue.68K.Lib
 GUSI_MPW.PPC.Lib	:	ObjectsPPC
 	$(LibPPC) -o $@ :obj:{$(MPWSRC)}.PPC.o
+GUSI_SIOUX.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(SIOUXSRC)}.68K.o
+GUSI_SIOUX.PPC.Lib	:	ObjectsPPC
+	$(LibPPC) -o $@ :obj:{$(SIOUXSRC)}.PPC.o
 GUSI_Forward.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(FORWARDSRC)}.68K.o
 @

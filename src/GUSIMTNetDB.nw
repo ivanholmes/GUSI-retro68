@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMTInet.nw,v $
+% $Log: GUSIMTNetDB.nw,v $
+% Revision 1.1  1998/10/11 16:45:17  neeri
+% Ready to release 2.0a2
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -129,10 +132,10 @@ static void CopyHost(hostInfo & macHost, GUSIhostent & unixHost)
 	unixHost.h_length		= 4;
 	
 	int addrs = 0;
-	for (int i=0; i<NUM_ALT_ADDRS && macHost.addr[addrs]!=0; i++) {
+	for (int i=0; i<NUM_ALT_ADDRS && macHost.addr[addrs]!=0; ++i, ++addrs) {
 		unixHost.h_addr_list[addrs] = unixHost.fName + len;
 		len += 4;
-		memcpy(unixHost.h_addr_list[addrs++], &macHost.addr[addrs], 4);
+		memcpy(unixHost.h_addr_list[addrs], &macHost.addr[addrs], 4);
 	}
 	unixHost.h_addr_list[addrs] = NULL;
 }

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.9 1998/08/01 21:32:13 neeri Exp $
+% $Id: Makefile.nw,v 1.10 1998/10/11 16:45:26 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.10  1998/10/11 16:45:26  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.9  1998/08/01 21:32:13  neeri
 % About ready for 2.0a1
 %
@@ -81,7 +84,7 @@ Almost all GUSI source files are built from nowebs.
 TESTWEBS	=	\
 	TestTimers.nw		TestPipes.nw		TestMTTcp.nw		TestFileSpecs.nw	\
 	TestHTGet.nw		TestDuplicate.nw	TestMutex.nw		TestMPWFD.nw		\
-	TestMSLTee.nw		TestHttpD.nw
+	TestMSLTee.nw		TestHttpD.nw		TestDaytime.nw
 WEBS		=	$(TESTWEBS)
 SOURCES		= 	$(TESTWEBS:s/.nw/.nws/)
 @
@@ -219,6 +222,7 @@ TestMutex.PPC: TestMutex.cp.o.PPC $(GUSICorePPC)
 The next group works on the level of POSIX I/O.
 <<Build rules for file descriptor tests>>=
 <<Build rules for [[TestMPWFD]]>>
+<<Build rules for [[TestDaytime]]>>
 @
 
 <<Build rules for [[TestMPWFD]]>>=
@@ -228,6 +232,15 @@ TestMPWFD.68K : TestMPWFD.cp.o.68K $(GUSIForward) $(GUSICore68K) $(GUSIMPW68K)
 	${Link68K} -o TestMPWFD.68K $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMPWFD.cp.o.68K}
 TestMPWFD.PPC : TestMPWFD.cp.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
 	${LinkPPC} -o TestMPWFD.PPC $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMPWFD.cp.o.PPC}
+@
+
+<<Build rules for [[TestDaytime]]>>=
+tests	::	TestDaytime.68K TestDaytime.PPC
+
+TestDaytime.68K : TestDaytime.cp.o.68K $(GUSIForward) $(GUSICore68K) $(GUSIMPW68K)
+	${Link68K} -o TestDaytime.68K $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:TestDaytime.cp.o.68K
+TestDaytime.PPC : TestDaytime.cp.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
+	${LinkPPC} -o TestDaytime.PPC $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:TestDaytime.cp.o.PPC
 @
 
 \subsection{High level (stdio) examples}

@@ -61,6 +61,12 @@ SWITZERLAND								Email:	<neeri@iis.ee.ethz.ch>
 
 RELEASE NOTES
 
+Version 2.0a3		25Oct98
+
+ - Added MacTCP UDP support, SIOUX support, MSG_PEEK support.
+ - Fixed many bugs.
+ - Started adapting old tes programs in Examples
+
 Version 2.0a2		11Oct98
 
  - Much more feature complete version: Added most file routines and domain name
