@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.16 1999/06/30 07:42:09 neeri Exp $
+% $Id: Makefile.nw,v 1.17 1999/07/19 06:25:14 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.17  1999/07/19 06:25:14  neeri
+% Getting ready for 2.0b4
+%
 % Revision 1.16  1999/06/30 07:42:09  neeri
 % Getting ready to release 2.0b3
 %
@@ -76,7 +79,8 @@
 
 For some parts of GUSI, you may want to use STLport and/or SFIO. If so, specify their paths here.
 <<Paths to be configured>>=
-STLportInc	=	-i "{STLport}"stl:
+STLportInc	=	-i "{{STLport}}"stl:
+SFIO		=  "{{SFIO}}"
 @
 
 Our build targets are the Metrowerks C/C++ compiler and the standard MPW compilers SCpp and MrC.

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestPipes.nw,v $
+% Revision 1.5  1999/03/17 09:05:17  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.4  1998/01/25 20:54:01  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -63,6 +66,7 @@ void main()
 		GUSIContext::Yield(false);
 		cout << "Main Back " << TickCount() << "\n";
 	}
+	cout << flush;
 }
 @
 

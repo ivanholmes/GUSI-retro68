@@ -75,12 +75,23 @@ Cupertino, CA 95014
 
 RELEASE NOTES
 
+Version 2.0b6	01Aug99 (Happy 708th birthday, Switzerland!)
+
+ - Philippe Lang convinced me to support the SO_ERROR socket option, and while
+   I was at it, I supported as many socket options as I reasonably could 
+	(mostly on Open Transport).
+ - Found out that the member fields of a struct timespec are named tv_xxx, not 
+   ts_xxx, thanks to W. Richard Stevens' sample code.
+ - Fixed conditional macros in sys/un.h [Michel Rabozee].
+ - Calling MSL __close_all() turned out not to have been such a hot idea.
+
 Version 2.0b5	19Jul99
 
  - Rick Waits correctly pointed out that most of the new files
    promised in b4 were actually missing.
  - Fixed bug in MacTCP UDP code [Philippe Lang].
-
+ - Specified bool support in Example project so it would compile again [Rick Waits].
+ 
 Version 2.0b4	18Jul99
 
  - Added support for SIOW based programs.

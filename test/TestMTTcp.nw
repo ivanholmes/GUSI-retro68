@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMTTcp.nw,v $
+% Revision 1.6  1999/05/30 03:09:35  neeri
+% Added support for MPW compilers
+%
 % Revision 1.5  1999/03/17 09:05:16  neeri
 % Added GUSITimer, expanded docs
 %
@@ -63,6 +66,7 @@ void main()
 		
 	if (s->connect(&addr, sizeof(addr))) {
 		cerr << "Error connecting: " << errno << endl;
+		cerr << "You should run MacTCPWatcher during this test" << endl;
 		
 		goto killS;
 	}
@@ -101,6 +105,7 @@ void main()
 			GUSIContext::Yield(true);
 			cout << "Main Back " << TickCount() << "\n";
 		}
+		cout << flush;
 	}
 
 killL:	
