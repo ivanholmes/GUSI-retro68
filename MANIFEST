@@ -61,6 +61,7 @@ include/inttypes.h			Integer types
 include/machine/ansi.h
 include/machine/endian.h
 include/machine/signal.h
+include/net/if.h
 include/netdb.h
 include/netinet/in.h
 include/netinet/tcp.h
@@ -233,3 +234,4 @@ Examples/GUSITest.rsrc
 Examples/GUSITest_P.h
 Examples/Makefile
 Examples/MSLGUSITest.pch
+DCon/Headers/DCon.h

@@ -1,5 +1,8 @@
 #
 # $Log: GUSI.cmd,v $
+# Revision 1.11  1999/10/15 02:58:50  neeri
+# Getting ready for 2.0fc2
+#
 # Revision 1.10  1999/09/26 03:59:25  neeri
 # Releasing 2.0fc1
 #
@@ -32,7 +35,7 @@
 #
 
 cover true
-release 'Version 2.0fc2'
+release 'Version 2.0'
 booktitle 'GUSI 2 Reference Manual'
 author 'Matthias Neeracher'
 

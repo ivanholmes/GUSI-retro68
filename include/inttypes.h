@@ -1,5 +1,8 @@
-/* Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
+/* Written for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
+/* 
+ * Regrettably, this is needed for *int64_t
+ */
 #include <MacTypes.h>
 
 typedef char				int8_t;

@@ -10,10 +10,9 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * 3. All advertising materials mentioning features or use of this software
- *    must display the following acknowledgement:
- *	This product includes software developed by the University of
- *	California, Berkeley and its contributors.
+ * [¤3 Deleted as of 22Jul99, see
+ *     ftp://ftp.cs.berkeley.edu/pub/4bsd/README.Impt.License.Change
+ *	   for details]
  * 4. Neither the name of the University nor the names of its contributors
  *    may be used to endorse or promote products derived from this software
  *    without specific prior written permission.
@@ -96,17 +95,25 @@ struct	linger {
 /*
  * Address families.
  */
-#define	AF_UNSPEC	0		/* unspecified */
-#define	AF_LOCAL	1		/* local to host (pipes, portals) */
+#define	AF_UNSPEC	0			/* unspecified */
+#define	AF_LOCAL		1			/* local to host (pipes, portals) */
 #define	AF_UNIX		AF_LOCAL	/* backward compatibility */
-#define	AF_INET		2		/* internetwork: UDP, TCP, etc. */
-#define	AF_PPC		3		/* PPC Toolbox										*/
-#define	AF_PAP		4		/* Printer Access Protocol 	*/
+#define	AF_INET		2			/* internetwork: UDP, TCP, etc. */
+#define	AF_PPC		3			/* PPC Toolbox										*/
+#define	AF_PAP		4			/* Printer Access Protocol 	*/
 #define	AF_APPLETALK	16		/* Apple Talk */
 
 #define	ATALK_SYMADDR 	272		/* Symbolic Address for AppleTalk 			*/
 
 #define	AF_MAX		20
+
+#define	PF_UNSPEC	0			/* unspecified */
+#define	PF_LOCAL		1			/* local to host (pipes, portals) */
+#define	PF_UNIX		AF_LOCAL	/* backward compatibility */
+#define	PF_INET		2			/* internetwork: UDP, TCP, etc. */
+#define	PF_PPC		3			/* PPC Toolbox										*/
+#define	PF_PAP		4			/* Printer Access Protocol 	*/
+#define	PF_APPLETALK	16		/* Apple Talk */
 
 /* Mandated by XNS -- neeri */
 #define SHUT_RD	0

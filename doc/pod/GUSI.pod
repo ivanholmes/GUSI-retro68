@@ -192,5 +192,4 @@ Although probably no trace of it remains in today's code, GUSI grew from a
 socket library written by Charlie Reiman.
 
 Many of the header files in the F<:include:> subdirectory are adapted from BSD 
-4.4-lite, therefore: This product includes software developed by the University of 
-California, Berkeley and its contributors.
+4.4-lite.

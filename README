@@ -91,6 +91,14 @@ Mail is now processed by a daemon, so please follow the above format.
 
 RELEASE NOTES
 
+Version 2.0			23Oct99
+
+ - Removed the advertising clause from the BSD headers, as UCB no longer
+   requires it. Thanks!
+ - Included DCon.h in the distribution so GUSI compiles even if you
+   don't have DCon. Thanks to Ed Wynne, Phasic Interware, Inc.,
+	for his permission to do so. [Steven Gillispie]
+	
 Version 2.0fc2		14Oct99
 
  - Open Transport sockets didn't close their connections in an orderly way 

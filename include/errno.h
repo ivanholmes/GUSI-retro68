@@ -1,16 +1,10 @@
 /*  Metrowerks Standard Library  Version 2.4  1998 March 10  */
 
-/*  $Date: 1999/05/29 06:30:53 $ 
- *  $Revision: 1.4 $ 
- *  $NoKeywords: $ 
- *
- *		Copyright © 1995-1998 Metrowerks, Inc.
- *		All rights reserved.
- */
- 
 /*
  *	errno.h
 */
+
+/* Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
 #ifndef _ERRNO_H
 #define _ERRNO_H
@@ -28,8 +22,3 @@
 #endif
 
 #endif
-
-/*
- * Change record
- * hh 971206 Created.
-*/
