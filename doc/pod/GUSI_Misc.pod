@@ -54,13 +54,13 @@ call or C<sched_yield()>.
 All signal functionality is defined in the F<signal.h> header. The central data structures
 for signal handling are the signal handling function type and the C<sigaction> structure:
 
-	typedef void (*__sig_handler)(int);
+    typedef void (*__sig_handler)(int);
 
-	struct	sigaction {
-		__sig_handler 	sa_handler;	/* signal handler */
-		sigset_t 		sa_mask;	/* signal mask to apply */
-		int				sa_flags;	/* see signal options below */
-	};
+    struct	sigaction {
+       __sig_handler sa_handler;  /* signal handler */
+       sigset_t      sa_mask;     /* signal mask to apply */
+       int           sa_flags;    /* see signal options below */
+    };
 
 When a signal is raised, the following happens:
 

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.5  1999/06/30 07:42:07  neeri
+% Getting ready to release 2.0b3
+%
 % Revision 1.4  1999/05/30 03:06:55  neeri
 % MPW compiler compatibility, recursive mutex locks
 %
@@ -254,9 +257,9 @@ int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size)
 First, we define wrapper to map the different calling conventions of Pthreads 
 and Macintosh threads.
 <<Pthreads function declarations>>=
-extern "C" {
+__BEGIN_DECLS
 typedef void * (*GUSIPThreadProc)(void *);
-}
+__END_DECLS
 <<Implementation of Pthread creation and destruction>>=
 struct CreateArg {
 	GUSIPThreadProc	fRealProc;
@@ -361,9 +364,9 @@ different for every thread.
 [[pthread_key_create]] creates an unique key visible to all threads in a 
 process.
 <<Pthreads function declarations>>=
-extern "C" {
+__BEGIN_DECLS
 typedef void (*GUSIPThreadKeyDestructor)(void *);
-}
+__END_DECLS
 
 int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor);
 <<Implementation of Pthread thread specific data>>=
@@ -614,9 +617,9 @@ int pthread_equal(pthread_t t1, pthread_t t2)
 [[pthread_once]] calls a routines, guaranteeing that it will be called exactly
 once per process.
 <<Pthreads function declarations>>=
-extern "C" {
+__BEGIN_DECLS
 typedef void (*GUSIPThreadOnceProc)(void);
-}
+__END_DECLS
 
 int pthread_once(pthread_once_t * once_block, GUSIPThreadOnceProc proc);
 <<Implementation of Pthread varia>>=

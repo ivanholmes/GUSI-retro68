@@ -1,5 +1,8 @@
 #
 # $Log: GUSI.cmd,v $
+# Revision 1.3  1999/03/29 09:51:25  neeri
+# New configuration system with support for hardcoded configurations.
+#
 # Revision 1.2  1999/03/17 09:04:58  neeri
 # Added GUSITimer, expanded docs
 #
@@ -8,7 +11,7 @@
 #
 
 cover true
-release 'Version 2.0b1'
+release 'Version 2.0b3'
 booktitle 'GUSI 2 Reference Manual'
 author 'Matthias Neeracher'
 

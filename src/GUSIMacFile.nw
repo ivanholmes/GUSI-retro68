@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.11  1999/06/28 06:07:15  neeri
+% Support I/O alignment, more effective writeback strategy
+%
 % Revision 1.10  1999/05/30 02:18:05  neeri
 % Cleaner definition of GUSICatInfo
 %
@@ -1395,14 +1398,13 @@ off_t GUSIMacFileSocket::lseek(off_t offset, int whence)
 	long	eof;
 	long	pos;
 	
-	if (GUSISetMacError(GetEOF(fFileRef, &eof)))
-		return -1; 
-	
 	switch (whence) {
 	case SEEK_CUR:
 		pos = fPosition; 
 		break;
 	case SEEK_END:
+		if (GUSISetMacError(GetEOF(fFileRef, &eof)))
+			return -1; 
 		pos = eof;
 		break;
 	case SEEK_SET:
@@ -1414,6 +1416,11 @@ off_t GUSIMacFileSocket::lseek(off_t offset, int whence)
 	GUSI_MESSAGE(("pos: %d  off: %d eof: %d whence: %d\n", pos, offset, eof, whence)); 
 	pos += offset;
 	
+	if (fPosition == pos)
+		return fPosition;
+
+	if (whence != SEEK_END && GUSISetMacError(GetEOF(fFileRef, &eof)))
+		return -1; 
 	if (pos > eof)
 		fBeyondEOF = true;
 	else if (pos < 0)
@@ -1448,6 +1455,8 @@ virtual int	fstat(struct stat * buf);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 int	GUSIMacFileSocket::fstat(struct stat * buf)
 {
+	fsync();
+
 	GUSIFileSpec	spec(fFileRef);
 	
 	if (!spec.Exists())
@@ -1565,7 +1574,7 @@ static void GUSIMFWrite(GUSIMacFileSocket * sock)
 	size_t	valid = sock->fOutputBuffer.Valid();
 	if (sock->fWriteShutdown && !valid)
 		sock->fOutputBuffer.ClearDefer();
-	else if (sock->fWriteBehind ? valid < sock->fBlockSize : !valid)
+	else if (!valid)
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWrite), sock);
 	else {
 		sock->fOutputBuffer.ClearDefer();

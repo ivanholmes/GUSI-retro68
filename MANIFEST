@@ -3,6 +3,7 @@ MANIFEST					This file
 Makefile.mk					Top level make file
 MacDistr					Distribution tool
 GUSI_Install.MPW			Installation script
+STLport_Install.MPW			Installation script for STLport
 GUSIConfig/GUSIConfig		Configuration tool
 doc/GUSI.pdf				Documentation in PDF form
 doc/pod/GUSI.pod				... and in the original pod form.

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.8  1999/06/08 04:31:29  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.7  1999/05/29 06:26:43  neeri
 % Fixed header guards
 %
@@ -437,6 +440,23 @@ virtual int	isatty();
 int GUSIMPWSocket::isatty()
 { 
 	return 1;
+}
+@
+
+We have no choice but to be optimistic and claim that we are always ready for 
+reading and writing.
+<<Overridden member functions for class [[GUSIMPWSocket]]>>=
+virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
+<<Member functions for class [[GUSIMPWSocket]]>>=
+bool GUSIMPWSocket::select(bool * canRead, bool * canWrite, bool *)
+{
+	bool cond = false;
+	if (canRead)
+		cond = *canRead = true;
+	if (canWrite)
+		cond = *canWrite = true;
+		
+	return cond;
 }
 @
 

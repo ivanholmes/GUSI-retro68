@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.9  1999/06/28 06:04:59  neeri
+% Support interrupted calls
+%
 % Revision 1.8  1999/05/30 03:09:31  neeri
 % Added support for MPW compilers
 %
@@ -117,6 +120,16 @@ int pipe(int * fd)
 		return -1;
 }
 @ %def pipe
+
+[[fsync]] synchronizes a socket
+<<POSIX function wrappers>>=
+int fsync(int s)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->fsync();
+}
+@ %def fsync
 
 [[close]] closes one file descriptor associated with a socket and deletes the 
 socket if this was the last desriptor.

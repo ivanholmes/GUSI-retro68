@@ -5,6 +5,9 @@
 // % Language	:	C++                                                        
 // %                                                                       
 // % $Log: GUSIPThread.nw,v $                                              
+// % Revision 1.5  1999/06/30 07:42:07  neeri                              
+// % Getting ready to release 2.0b3                                        
+// %                                                                       
 // % Revision 1.4  1999/05/30 03:06:55  neeri                              
 // % MPW compiler compatibility, recursive mutex locks                     
 // %                                                                       
@@ -82,9 +85,9 @@ int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size);
 // and Macintosh threads.                                                  
 //                                                                         
 // <Pthreads function declarations>=                                       
-extern "C" {
+__BEGIN_DECLS
 typedef void * (*GUSIPThreadProc)(void *);
-}
+__END_DECLS
 // [[pthread_create]] stuffs the arguments in a [[CreateArg]] and creates the
 // context.                                                                
 //                                                                         
@@ -116,9 +119,9 @@ int pthread_exit(void *value);
 // process.                                                                
 //                                                                         
 // <Pthreads function declarations>=                                       
-extern "C" {
+__BEGIN_DECLS
 typedef void (*GUSIPThreadKeyDestructor)(void *);
-}
+__END_DECLS
 
 int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor);
 // [[pthread_key_delete]] deletes a key, but does not call any destructors.
@@ -199,9 +202,9 @@ int pthread_equal(pthread_t t1, pthread_t t2);
 // once per process.                                                       
 //                                                                         
 // <Pthreads function declarations>=                                       
-extern "C" {
+__BEGIN_DECLS
 typedef void (*GUSIPThreadOnceProc)(void);
-}
+__END_DECLS
 
 int pthread_once(pthread_once_t * once_block, GUSIPThreadOnceProc proc);
 __END_DECLS

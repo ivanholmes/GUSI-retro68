@@ -24,6 +24,11 @@ If you're using GUSI in combination with the MPW shell and/or the MPW compilers,
 please run GUSI_Install.MPW. For more details, please consider reading the 
 documentation in the doc folder.
 
+To recompile GUSI with the MPW compilers, you need an STL library. I've found
+STLport, available at http://www.stlport.org/download.shtml, to work perfectly
+for my purposes. To install it, put it anywhere on your disk and run 
+STLport_Install.MPW.
+
 COPYING
 
 Copyright © 1992-1999 Matthias Neeracher

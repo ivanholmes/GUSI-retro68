@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.3  1999/06/28 06:08:46  neeri
+% Support flexible timer classes
+%
 % Revision 1.2  1999/05/30 03:06:21  neeri
 % Fixed various bugs in cleanup and wakeup
 %
@@ -145,7 +148,7 @@ public:
 		Queue() : fTimer(0) {}
 	};
 	
-	QElem *	Elem()		{	return reinterpret_cast<QElem *>(this); }
+	QElem *	Elem()		{	return reinterpret_cast<QElem *>(&this->qLink); }
 protected:
 	Queue *			fQueue;
 	GUSITimer * 	fNext;
@@ -394,14 +397,16 @@ GUSITime GUSITime::LocalTime()
 
 [[GUSITimerProc]] wakes up the context.
 <<Member functions for class [[GUSITimer]]>>=
-static void GUSITimerProc(GUSITimer * timer)
+static void GUSITimerProc(TMTask * tm)
 {
+	GUSITimer * timer = static_cast<GUSITimer *>(tm);
+	
 	GUSIProcess::A5Saver	saveA5(timer->Context());
 	
 	timer->Wakeup();
 }
 
-GUSI_COMPLETION_PROC_A1(GUSITimerProc, GUSITimer)
+GUSI_COMPLETION_PROC_A1(GUSITimerProc, TMTask)
 @ %def GUSITimerProc
 
 The default wakeup action simply wakes up the associated context.
