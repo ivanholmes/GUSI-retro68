@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.3  1998/10/11 16:45:22  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.2  1998/08/01 21:32:09  neeri
 % About ready for 2.0a1
 %
@@ -412,6 +415,43 @@ int closedir(DIR * dir)
 	return 0;
 }
 @ %def closedir
+
+[[chdir]] changes the default directory.
+<<POSIX function wrappers>>=
+int chdir(const char * dir)
+{
+	GUSIFileSpec	directory(dir);
+	
+	if (!directory.Error())
+		(++directory).SetDefaultDirectory();
+	
+	return GUSISetMacError(directory.Error());	
+} 
+@ %def chdir
+
+[[getcwd]] returns the path to the default directory.
+<<POSIX function wrappers>>=
+char *getcwd(char * buf, size_t size)
+{
+	GUSIFileSpec	cwd;
+	char * 			res;
+	
+	if (cwd.GetDefaultDirectory())
+		return GUSISetMacError(cwd.Error()), static_cast<char *>(nil);
+		
+	res = (--cwd).FullPath();
+	
+	if (size < strlen(res)+1)
+		return GUSISetPosixError(size > 0 ? ERANGE : EINVAL), 
+			static_cast<char *>(nil);
+	if (!buf && !(buf = (char *) malloc(size)))
+		return GUSISetPosixError(ENOMEM), static_cast<char *>(nil);
+
+	strcpy(buf, res);
+	
+	return buf;
+}
+@ %def getcwd
 
 \subsection{Implementation of Socket wrappers}
 
@@ -873,6 +913,20 @@ char *inet_ntoa(in_addr addr)
 	return GUSINetDB::Instance()->inet_ntoa(addr);
 }
 @ %def inet_ntoa
+
+<<Socket function wrappers>>=
+void setprotoent(int stayopen)
+{
+	GUSINetDB::Instance()->setprotoent(stayopen);
+}
+@ %def setprotoent
+
+<<Socket function wrappers>>=
+void setservent(int stayopen)
+{
+	GUSINetDB::Instance()->setservent(stayopen);
+}
+@ %def setservent
 
 <<Socket function wrappers>>=
 void endprotoent()
