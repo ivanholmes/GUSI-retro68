@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.3  1999/03/17 09:05:12  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.2  1998/08/01 21:32:10  neeri
 % About ready for 2.0a1
 %
@@ -247,13 +250,17 @@ int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size)
 
 First, we define wrapper to map the different calling conventions of Pthreads 
 and Macintosh threads.
+<<Pthreads function declarations>>=
+extern "C" {
+typedef void * (*GUSIPThreadProc)(void *);
+}
 <<Implementation of Pthread creation and destruction>>=
 struct CreateArg {
-	void *	(*fRealProc)(void *);
-	void *	fRealArg;
+	GUSIPThreadProc	fRealProc;
+	void *			fRealArg;
 	
-	CreateArg(void * (*fRealProc)(void *), void * fRealArg)
-		: fRealProc(fRealProc), fRealArg(fRealArg) {}
+	CreateArg(GUSIPThreadProc realProc, void * realArg)
+		: fRealProc(realProc), fRealArg(realArg) {}
 };
 
 static pascal void * GUSIThreadEntryProcWrapper(CreateArg * arg)
@@ -270,11 +277,11 @@ context.
 <<Pthreads function declarations>>=
 int pthread_create(
 		pthread_t * thread, 
-		const pthread_attr_t * attr, void *(*proc)(void *), void * arg);
+		const pthread_attr_t * attr, GUSIPThreadProc proc, void * arg);
 <<Implementation of Pthread creation and destruction>>=
 int pthread_create(
 		pthread_t * thread, 
-		const pthread_attr_t * attr, void *(*proc)(void *), void * arg)
+		const pthread_attr_t * attr, GUSIPThreadProc proc, void * arg)
 {
 	if (!attr)
 		attr = &GUSIPThreadAttr::sDefaultAttr;
@@ -351,9 +358,13 @@ different for every thread.
 [[pthread_key_create]] creates an unique key visible to all threads in a 
 process.
 <<Pthreads function declarations>>=
-int pthread_key_create(pthread_key_t * key, void (*destructor)(void *));
+extern "C" {
+typedef void (*GUSIPThreadKeyDestructor)(void *);
+}
+
+int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor);
 <<Implementation of Pthread thread specific data>>=
-int pthread_key_create(pthread_key_t * key, void (*destructor)(void *))
+int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor)
 {
 	return (*key = new GUSISpecific(destructor)) ? 0 : ENOMEM;
 }
@@ -444,7 +455,7 @@ int pthread_mutex_trylock(pthread_mutex_t * mutex)
 {
 	if (!*mutex)
 		*mutex = new GUSIContextQueue;
-	if (mutex[0]->empty()) {
+	if (mutex[0]->empty() || mutex[0]->front() == GUSIContext::Current()) {
 		mutex[0]->push(GUSIContext::Current());
 		
 		return 0;
@@ -600,9 +611,13 @@ int pthread_equal(pthread_t t1, pthread_t t2)
 [[pthread_once]] calls a routines, guaranteeing that it will be called exactly
 once per process.
 <<Pthreads function declarations>>=
-int pthread_once(pthread_once_t * once_block, void (*proc)(void));
+extern "C" {
+typedef void (*GUSIPThreadOnceProc)(void);
+}
+
+int pthread_once(pthread_once_t * once_block, GUSIPThreadOnceProc proc);
 <<Implementation of Pthread varia>>=
-int pthread_once(pthread_once_t * once_block, void (*proc)(void))
+int pthread_once(pthread_once_t * once_block, GUSIPThreadOnceProc proc)
 {
 	if (!*once_block) {
 		*once_block = 1;
