@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIContext.nw,v $
+% $Log: GUSITimer.nw,v $
+% Revision 1.1  1999/03/17 09:05:14  neeri
+% Added GUSITimer, expanded docs
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -126,23 +129,29 @@ public:
 	void			Sleep(long ms, bool driftFree = false);
 	void			MicroSleep(long us, bool driftFree = false)
 										{ Sleep(-us, driftFree);				}
-	GUSIContext *	Context()			{ return fContext;						}
+	GUSIContext *	Context()			{ return fQueue->fContext;				}
 	GUSITimer *		Next()				{ return fNext;							}
-	bool			Primed()			{ return fPrimed; 						}
-	void			Wakeup()			{ fPrimed = false; fContext->Wakeup();	}
-private:
-	GUSIContext *	fContext;
-	GUSITimer * 	fNext;
-	bool			fPrimed;
+	bool			Primed()			{ return (qType&kTMTaskActive) != 0; 	}
+	void			Wakeup()			{ Context()->Wakeup();					}
+	void			Kill();
 	
 	struct Queue {
-		GUSITimer *	fTimer;
+		GUSITimer 	*	fTimer;
+		GUSIContext *	fContext;
 		
 		Queue() : fTimer(0) {}
 	};
+private:
+	Queue *			fQueue;
+	GUSITimer * 	fNext;
 	
-	static GUSISpecificData<Queue,GUSIKillTimers>	sTimerQueue;
-	static TimerUPP									sTimerProc;
+	class TimerQueue : public GUSISpecificData<Queue,GUSIKillTimers> {
+	public:
+		~TimerQueue();
+	};
+	
+	static TimerQueue	sTimerQueue;
+	static TimerUPP		sTimerProc;
 	
 	QElem *	Elem()		{	return reinterpret_cast<QElem *>(this); }
 };
@@ -298,11 +307,11 @@ GUSITime::GUSITime(const tm & t)
 	if (!t.tm_mday)
 		ldt = S64Subtract(ldt, S64Set(86400));
 	if (t.tm_hour < 0)
-		ldt = S64Add(ldt, S64Multiply(t.tm_hour, S64Set(3600)));
+		ldt = S64Add(ldt, S64Multiply(S64Set(t.tm_hour), S64Set(3600)));
 	if (t.tm_min < 0)
-		ldt = S64Add(ldt, S64Multiply(t.tm_min, S64Set(60)));
+		ldt = S64Add(ldt, S64Multiply(S64Set(t.tm_min), S64Set(60)));
 	if (t.tm_sec < 0)
-		ldt = S64Add(ldt, t.tm_sec);
+		ldt = S64Add(ldt, S64Set(t.tm_sec));
 		
 	Construct(ldt, seconds);
 }
@@ -329,7 +338,7 @@ GUSITime GUSITime::Now()
 		{
 			UnsignedWide	u;
 			Microseconds(&u);
-			us = GUSITime(UnsignedWideToUInt64(u), usecs);
+			us = GUSITime(UInt64ToSInt64(UnsignedWideToUInt64(u)), usecs);
 		}
 		{
 			MachineLocation loc;
@@ -348,7 +357,7 @@ GUSITime GUSITime::Now()
 	} else {
 		UnsignedWide	us;
 		Microseconds(&us);
-		GUSITime	t(UnsignedWideToUInt64(us), usecs);
+		GUSITime	t(UInt64ToSInt64(UnsignedWideToUInt64(us)), usecs);
 		
 		return S64Add(int64_t(t), sTimeOffset);
 	}
@@ -382,50 +391,55 @@ GUSITime GUSITime::LocalTime()
 
 [[GUSITimerProc]] wakes up the context.
 <<Member functions for class [[GUSITimer]]>>=
-#if GENERATINGCFM
-static pascal void GUSITimerProc(GUSITimer * timer)
-#else
-static pascal void GUSITimerProc(GUSITimer * timer : __A1)
-#endif
+static void GUSITimerProc(GUSITimer * timer)
 {
 	timer->Wakeup();
 }
+
+GUSI_COMPLETION_PROC_A1(GUSITimerProc, GUSITimer)
 @ %def GUSITimerProc
 
 When a process terminates, all remaining timers get destroyed.
 <<Member functions for class [[GUSITimer]]>>=
+GUSITimer::TimerQueue::~TimerQueue()
+{
+	GUSIContext::LiquidateAll();
+}
+
 void GUSIKillTimers(void * timers)
 {
 	GUSITimer::Queue * q = static_cast<GUSITimer::Queue *>(timers);
 	
 	while (q->fTimer)
-		delete q->fTimer;
+		q->fTimer->Kill();
 		
 	delete q;
 }
-@ %def KillTimers
+@ %def GUSIKillTimers
 
 On constructing the first [[GUSITimer]] in a program, we initialize [[sTimerProc]].
 <<Member functions for class [[GUSITimer]]>>=
-TimerUPP 											GUSITimer::sTimerProc = (TimerUPP)0;
-GUSISpecificData<GUSITimer::Queue, GUSIKillTimers>	GUSITimer::sTimerQueue;
+TimerUPP 				GUSITimer::sTimerProc = (TimerUPP)0;
+GUSITimer::TimerQueue	GUSITimer::sTimerQueue;
 
 GUSITimer::GUSITimer(bool wakeup, GUSIContext * context)
-	: fContext(context ? context : GUSIContext::Current())
 {
+	if (!context)
+		context 		= GUSIContext::Current();
 	if (wakeup) {
 		if (!sTimerProc)
-			sTimerProc = NewTimerProc(GUSITimerProc);
-		tmAddr 		= sTimerProc;
+			sTimerProc 	= NewTimerProc(GUSITimerProcEntry);
+		tmAddr 			= sTimerProc;
 	} else
-		tmAddr  = 0;
-	tmCount		= 0;
-	tmWakeUp	= 0;
-	tmReserved	= 0;
+		tmAddr  		= 0;
+	tmCount				= 0;
+	tmWakeUp			= 0;
+	tmReserved			= 0;
 	InsXTime(Elem());
-	Queue & queue = *(sTimerQueue.get(fContext));
-	fNext = queue.fTimer;
-	queue.fTimer = this;
+	fQueue 				= sTimerQueue.get(context);
+	fQueue->fContext	= context;
+	fNext 				= fQueue->fTimer;
+	fQueue->fTimer 		= this;
 }
 @
 
@@ -435,25 +449,35 @@ void GUSITimer::Sleep(long ms, bool driftFree)
 {
 	if (!driftFree)
 		tmWakeUp = 0;
-	fPrimed = true;
 	PrimeTime(Elem(), ms);
 }
 @
 
-Upon destruction, we remove the time manager task.
+Upon destruction, we remove the time manager task. The [[fQueue]] element serves as a
+flag so we don't get killed twice.
 <<Member functions for class [[GUSITimer]]>>=
-GUSITimer::~GUSITimer()
+void GUSITimer::Kill()
 {
+	if (!fQueue)	// We are dead already
+		return;
+
 	RmvTime(Elem());
-	GUSITimer *& queue = sTimerQueue.get(fContext)->fTimer;
+	GUSITimer ** queue = &fQueue->fTimer;
 	
-	while (queue)
-		if (queue == this) {
-			queue = fNext; 
+	while (*queue)
+		if (*queue == this) {
+			*queue = fNext; 
 			
 			break;
 		} else
-			queue = queue->fNext;
+			queue = &(*queue)->fNext;
+	fNext 	= 0;
+	fQueue	= 0;
+}
+
+GUSITimer::~GUSITimer()
+{
+	Kill();
 }
 @
 
