@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.22  2001/01/22 04:31:11  neeri
+% Last minute changes for 2.1.5
+%
 % Revision 1.21  2001/01/17 08:43:42  neeri
 % Tweak scheduling
 %
@@ -312,8 +315,7 @@ protected:
 	GUSIContext(ThreadID id);	
 	GUSIContext(
 		ThreadEntryProcPtr threadEntry, void *threadParam, 
-		Size stackSize, ThreadOptions options = kCreateIfNeeded, 
-		void **threadResult = nil, ThreadID *threadMade = nil);
+		Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade);
 
 	virtual void SwitchIn();
 	virtual void SwitchOut();
@@ -329,6 +331,7 @@ class GUSIContextFactory {
 public:
 	static GUSIContextFactory *	Instance();
 	static void 				SetInstance(GUSIContextFactory * instance);
+	static void 				DeleteInstance();
 	
 	virtual GUSIContext	* CreateContext(ThreadID id);
 	virtual GUSIContext * CreateContext(
@@ -512,18 +515,21 @@ inline GUSIProcess::A5Saver::~A5Saver()
 	{	SetA5(fSavedA5);								}
 @
 
-[[GUSIContext::Setup]] initializes the default context.
+[[GUSIContext::Setup]] initializes the default context. We have to employ 
+[[sCreatingCurrentContext]] to avoid nasty recursions.
 <<Implementation of completion handling>>=
 void GUSIContext::Setup(bool threading)
 {
 	bool	wasThreading = sHasThreading;
 	if (threading)
 		sHasThreading = true;
-	if (!sCurrentContext) {
+	if (!sCurrentContext && !sCreatingCurrentContext) {
 		MaxApplZone();		// It's about time, too!
 		
+		sCreatingCurrentContext = true;
 		sCurrentContext = 
-			new GUSIContext(kApplicationThreadID);
+			GUSIContextFactory::Instance()->CreateContext(kApplicationThreadID);
+		sCreatingCurrentContext = false;
 	} else if (!wasThreading && threading) {
 		<<Upgrade application context to threading>>
 	}
@@ -595,11 +601,13 @@ public:
 
 static Queue			sContexts;
 static GUSIContext *	sCurrentContext;
+static bool				sCreatingCurrentContext;
 static bool				sHasThreading;
 static OSErr			sError;
 <<Implementation of completion handling>>=
 GUSIContext::Queue 		GUSIContext::sContexts;
 GUSIContext * 			GUSIContext::sCurrentContext;
+bool					GUSIContext::sCreatingCurrentContext;
 bool					GUSIContext::sHasThreading;
 OSErr					GUSIContext::sError;
 @
@@ -691,7 +699,7 @@ GUSIContext * GUSIContext::Lookup(ThreadID id)
 
 Destruction of a [[GUSIContext]] requires some cleanup.
 <<Privatissima of [[GUSIContext]]>>=
-~GUSIContext();
+virtual ~GUSIContext();
 <<Implementation of completion handling>>=
 GUSIContext::~GUSIContext()
 {
@@ -708,6 +716,7 @@ instance as well.
 <<Implementation of completion handling>>=
 void GUSIContext::Queue::LiquidateAll()
 {
+	GUSIContextFactory::DeleteInstance();
 	GUSIDescriptorTable::CloseAllDescriptors();
 	while (!empty())
 		front()->Liquidate();
@@ -802,20 +811,53 @@ OSErr GUSINewThread(
 }
 @
 
+To make it possible to install an alternative [[GUSIContextFactory]], we provide the
+[[GUSISetupContextFactory()]] hook for overriding;
+<<Definition of class [[GUSIContextFactory]]>>=
+extern "C" void GUSISetupContextFactory();
 <<Implementation of completion handling>>=
-static auto_ptr<GUSIContextFactory> sGUSIContextFactory;
+#ifdef __MRC__
+#pragma noinline_func GUSISetupContextFactory
+#endif
+#ifdef __MWERKS__
+#pragma dont_inline on
+#endif
+
+void GUSISetupContextFactory()
+{
+}
+
+#ifdef __MWERKS__
+#pragma dont_inline reset
+#endif
+@
+
+<<Implementation of completion handling>>=
+static GUSIContextFactory *	sGUSIContextFactory;
+static bool					sGUSIContextFactorySetup;
 
 GUSIContextFactory * GUSIContextFactory::Instance()
 {
-	if (!sGUSIContextFactory.get()) 
+	if (!sGUSIContextFactorySetup) {
+		sGUSIContextFactorySetup = true;
+		GUSISetupContextFactory();
+	}
+
+	if (!sGUSIContextFactory) 
 		SetInstance(new GUSIContextFactory());
 	
-	return sGUSIContextFactory.get();
+	return sGUSIContextFactory;
 }
 
 void GUSIContextFactory::SetInstance(GUSIContextFactory * instance)
 {
-	sGUSIContextFactory = auto_ptr<GUSIContextFactory>(instance);
+	sGUSIContextFactory = instance;
+}
+
+void GUSIContextFactory::DeleteInstance()
+{
+	delete sGUSIContextFactory;
+	sGUSIContextFactory = 0;
 }
 
 GUSIContextFactory::GUSIContextFactory()

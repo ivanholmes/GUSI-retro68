@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.15  2001/01/22 04:31:11  neeri
+% Last minute changes for 2.1.5
+%
 % Revision 1.14  2001/01/17 08:40:17  neeri
 % Prevent inlining of overridable functions
 %
@@ -138,6 +141,7 @@ public:
 
 	static void SetInstance(GUSIDescriptorTable * table);
 	
+	GUSIDescriptorTable();
 	GUSIDescriptorTable(const GUSIDescriptorTable & parent);
 private:
 	<<Privatissima of [[GUSIDescriptorTable]]>>
@@ -150,7 +154,6 @@ On creation, a [[GUSIDescriptorTable]] clears all descriptors.
 <<Privatissima of [[GUSIDescriptorTable]]>>=
 GUSISocket *	fSocket[SIZE];
 int				fInvalidDescriptor;
-GUSIDescriptorTable();
 <<Member functions for class [[GUSIDescriptorTable]]>>=
 GUSIDescriptorTable::GUSIDescriptorTable()
 	: fInvalidDescriptor(0)
@@ -166,6 +169,7 @@ then calls [[GUSISetupConsoleStdio]] to deal with the necessary initializations
 on the stdio level.
 <<Hooks for ANSI library interfaces>>=
 extern "C" {
+void GUSISetupDescriptorTable();
 void GUSISetupConsole();
 void GUSIDefaultSetupConsole();
 void GUSISetupConsoleDescriptors();
@@ -174,7 +178,7 @@ void GUSISetupConsoleStdio();
 <<Member functions for class [[GUSIDescriptorTable]]>>=
 #ifdef __MRC__
 #pragma noinline_func GUSISetupConsole, GUSISetupConsoleDescriptors, GUSISetupConsoleStdio
-#pragma noinline_func GUSIStdioClose, GUSIStdioFlush
+#pragma noinline_func GUSIStdioClose, GUSIStdioFlush, GUSISetupDescriptorTable
 #endif
 <<Privatissima of [[GUSIDescriptorTable]]>>=
 static	GUSIDescriptorTable	* sGUSIDescriptorTable;
@@ -182,17 +186,21 @@ static	GUSIDescriptorTable	* sGUSIDescriptorTable;
 GUSIDescriptorTable	* GUSIDescriptorTable::sGUSIDescriptorTable;
 
 <<Default implementation of [[GUSISetupConsole]]>>
+<<Default implementation of [[GUSISetupDescriptorTable]]>>
 
 GUSIDescriptorTable * GUSIDescriptorTable::Instance()
 {
 	static bool sNeedConsoleSetup = true;
 	
 	if (!sGUSIDescriptorTable) {
-		sGUSIDescriptorTable = new GUSIDescriptorTable();
-		if (sNeedConsoleSetup) {
-			sNeedConsoleSetup = false;
-			GUSISetupConsole();
-		}
+		GUSISetupDescriptorTable();
+		
+		if (!sGUSIDescriptorTable)
+			sGUSIDescriptorTable = new GUSIDescriptorTable();			
+	}
+	if (sNeedConsoleSetup) {
+		sNeedConsoleSetup = false;
+		GUSISetupConsole();
 	}
 	return sGUSIDescriptorTable;
 }
@@ -208,6 +216,25 @@ void GUSIDescriptorTable::CloseAllDescriptors()
 	sGUSIDescriptorTable	= nil;
 }
 @
+
+If, for any reason, the default descriptor table does not do the job for you, override
+[[GUSISetupDescriptorTable]].
+<<Default implementation of [[GUSISetupDescriptorTable]]>>=
+//
+// Prevent inlining to allow override
+//
+#ifdef __MWERKS__
+#pragma dont_inline on
+#endif
+
+void GUSISetupDescriptorTable()
+{
+}
+
+#ifdef __MWERKS__
+#pragma dont_inline reset
+#endif
+@ %def GUSISetupDescriptorTable
 
 Application programmers may elect to override [[GUSISetupConsole]] to do their
 own initializations (notably to add further socket factories and devices), but 
