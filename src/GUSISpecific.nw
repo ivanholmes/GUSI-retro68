@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISpecific.nw,v $
+% Revision 1.7  1999/08/26 05:45:10  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.6  1999/05/30 03:09:31  neeri
 % Added support for MPW compilers
 %
@@ -42,10 +45,19 @@ typedef struct GUSISpecific	GUSISpecific;
 #else
 
 #include <Types.h>
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
 
 <<Definition of class [[GUSISpecific]]>>
 <<Definition of class [[GUSISpecificTable]]>>
 <<Definition of template [[GUSISpecificData]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 <<Inline member functions for class [[GUSISpecific]]>>
 <<Inline member functions for class [[GUSISpecificTable]]>>

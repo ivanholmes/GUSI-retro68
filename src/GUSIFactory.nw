@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFactory.nw,v $
+% Revision 1.8  1999/11/15 07:27:18  neeri
+% Getting ready for GUSI 2.0.1
+%
 % Revision 1.7  1999/08/26 05:45:02  neeri
 % Fixes for literate edition of source code
 %
@@ -45,9 +48,19 @@ in a [[GUSISocketTypeRegistry]].
 
 #include "GUSISocket.h"
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSISocketFactory]]>>
 <<Definition of class [[GUSISocketDomainRegistry]]>>
 <<Definition of class [[GUSISocketTypeRegistry]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 <<Definition of [[GUSISetupFactories]] hook>>
 

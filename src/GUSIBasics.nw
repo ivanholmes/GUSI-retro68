@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.14  1999/08/26 05:44:58  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.13  1999/08/02 07:02:42  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -441,6 +444,7 @@ int GUSIMapMacError(OSErr error)
 	case afpObjectTypeErr:
 		return GUSIErrorMapping(error, ENOTDIR);
 	case fnfErr:
+	case nsvErr:
 	case dirNFErr:
 		return GUSIErrorMapping(error, ENOENT);
 	case dupFNErr:

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContextQueue.nw,v $
+% Revision 1.6  1999/08/26 05:45:00  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.5  1999/05/30 03:09:29  neeri
 % Added support for MPW compilers
 %
@@ -41,7 +44,17 @@ typedef struct GUSIContextQueue GUSIContextQueue;
 
 <<Name dropping for file GUSIContextQueue>>
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSIContextQueue]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 <<Inline member functions for class [[GUSIContextQueue]]>>
 #endif /* GUSI_SOURCE */

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.16  1999/09/09 07:19:18  neeri
+% Fix read-ahead switch-off
+%
 % Revision 1.15  1999/08/26 05:44:59  neeri
 % Fixes for literate edition of source code
 %
@@ -74,11 +77,21 @@ normal code and the other interrupt level code.
 
 #include "GUSIDiag.h"
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSIScattGath]]>>
 <<Definition of class [[GUSIScatterer]]>>
 <<Definition of class [[GUSIGatherer]]>>
 
 <<Definition of class [[GUSIRingBuffer]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 <<Inline member functions for class [[GUSIScattGath]]>>
 <<Inline member functions for class [[GUSIRingBuffer]]>>

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.7  1999/11/15 07:20:18  neeri
+% Safe context setup
+%
 % Revision 1.6  1999/08/26 05:45:10  neeri
 % Fixes for literate edition of source code
 %
@@ -49,8 +52,18 @@ typedef struct GUSITimer GUSITimer;
 #include <Timer.h>
 #include <Math64.h>
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSITime]]>>
 <<Definition of class [[GUSITimer]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 #endif /* GUSI_SOURCE */
 
@@ -127,7 +140,7 @@ inline GUSITime operator-(const GUSITime & a, const GUSITime & b)
 
 A [[GUSITimer]] is a time manager task that wakes up a [[GUSIContext]].
 <<Definition of class [[GUSITimer]]>>=
-#if PRAGMA_ALIGN_SUPPORTED
+#if PRAGMA_STRUCT_ALIGN
 #pragma options align=mac68k
 #endif
 class GUSIContext;
@@ -168,7 +181,7 @@ protected:
 	static TimerQueue	sTimerQueue;
 	static TimerUPP		sTimerProc;
 };
-#if PRAGMA_ALIGN_SUPPORTED
+#if PRAGMA_STRUCT_ALIGN
 #pragma options align=reset
 #endif
 @
