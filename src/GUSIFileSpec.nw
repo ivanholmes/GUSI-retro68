@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.6  1999/06/28 06:00:53  neeri
+% add support for generating temp names from basename
+%
 % Revision 1.5  1999/05/30 02:16:53  neeri
 % Cleaner definition of GUSICatInfo
 %
@@ -702,6 +705,7 @@ inline OSErr GUSIFileSpec::GetDefaultDirectory()
 }
 @
 
+If [[name]] is used, we have to make sure that it ends with a colon.
 <<Member functions for class [[GUSIFileSpec]]>>=
 OSErr GUSIFileSpec::GetVolume(short index)
 {
@@ -709,10 +713,13 @@ OSErr GUSIFileSpec::GetVolume(short index)
 	if (name[0] || index>=0) {
 		GUSIIOPBWrapper<ParamBlockRec>	vol;
 		
-		vol->volumeParam.ioVRefNum	=	vRefNum;
-		vol->volumeParam.ioNamePtr	=	index ? name : nil;
+		vol->volumeParam.ioVRefNum		=	vRefNum;
+		vol->volumeParam.ioNamePtr		=	name;
 		vol->volumeParam.ioVolIndex	=	index;
 		
+		if (index < 0 && name[name[0]] != ':')
+			name[++name[0]] = ':';
+	
 		if (fError = GUSIFSGetVInfo(&vol))
 			return fError;
 		

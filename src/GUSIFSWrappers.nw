@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFSWrappers.nw,v $
+% Revision 1.2  1999/05/30 02:16:54  neeri
+% Cleaner definition of GUSICatInfo
+%
 % Revision 1.1  1998/10/11 16:45:14  neeri
 % Ready to release 2.0a2
 %
@@ -150,9 +153,10 @@ OSErr GUSIFSGetFInfo(const FSSpec * spec, FInfo * info)
 {
 	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
 	
-	pb->fileParam.ioVRefNum	=	spec->vRefNum;
-	pb->fileParam.ioDirID	=	spec->parID;
-	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->fileParam.ioVRefNum		=	spec->vRefNum;
+	pb->fileParam.ioDirID		=	spec->parID;
+	pb->fileParam.ioNamePtr		=	const_cast<StringPtr>(spec->name);
+	pb->fileParam.ioFDirIndex	=	0;
 	
 	OSErr err = GUSIFSHGetFInfo(&pb);
 	if (!err)
@@ -164,13 +168,15 @@ OSErr GUSIFSSetFInfo(const FSSpec * spec, const FInfo * info)
 {
 	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
 	
-	pb->fileParam.ioVRefNum	=	spec->vRefNum;
-	pb->fileParam.ioDirID	=	spec->parID;
-	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	pb->fileParam.ioVRefNum		=	spec->vRefNum;
+	pb->fileParam.ioDirID		=	spec->parID;
+	pb->fileParam.ioNamePtr		=	const_cast<StringPtr>(spec->name);
+	pb->fileParam.ioFDirIndex	=	0;
 	
 	OSErr err = GUSIFSHGetFInfo(&pb);
 	if (!err) {
-		pb->fileParam.ioFlFndrInfo = *info;
+		pb->fileParam.ioDirID		= spec->parID; /* Gets overwritten by PBHGetInfo */
+		pb->fileParam.ioFlFndrInfo 	= *info;
 		err = GUSIFSHSetFInfo(&pb);
 	}
 	
@@ -311,6 +317,23 @@ OSErr GUSIFSDelete(const FSSpec * spec)
 	return pb.FinishIO();
 }
 @ %def GUSIFSDelete
+
+<<Declarations of C [[GUSIFSWrappers]]>>=
+OSErr GUSIFSDirCreate(const FSSpec * spec);
+<<Implementation of [[GUSIFSWrappers]]>>=
+OSErr GUSIFSDirCreate(const FSSpec * spec)
+{
+	GUSIIOPBWrapper<HParamBlockRec> 	pb; 
+	
+	pb->fileParam.ioVRefNum	=	spec->vRefNum;
+	pb->fileParam.ioDirID	=	spec->parID;
+	pb->fileParam.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	
+	pb.StartIO();
+	PBDirCreateAsync(&pb.fPB);
+	return pb.FinishIO();
+}
+@ %def GUSIFSDirCreate
 
 <<Declarations of C [[GUSIFSWrappers]]>>=
 OSErr GUSIFSSetFLock(const FSSpec * spec);

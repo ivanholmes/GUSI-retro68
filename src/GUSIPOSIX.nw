@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.10  1999/07/07 04:17:42  neeri
+% Final tweaks for 2.0b3
+%
 % Revision 1.9  1999/06/28 06:04:59  neeri
 % Support interrupted calls
 %
@@ -386,6 +389,23 @@ int access(const char * path, int mode)
 	return factory->access(path, mode);
 }
 @ %def access
+
+[[mkdir]] and [[rmdir]] create and delete a directory, respectively.
+<<POSIX function wrappers>>=
+int	mkdir(const char * path, ...)
+{
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+	return factory->mkdir(path);
+}
+
+int rmdir(const char * path)
+{
+	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
+	
+	return factory->rmdir(path);
+}
+@
 
 [[opendir]] returns an instance of a derived class of [[GUSIDirectory]].
 <<POSIX function wrappers>>=

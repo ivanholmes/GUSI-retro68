@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.7  1999/05/29 06:26:42  neeri
+% Fixed header guards
+%
 % Revision 1.6  1999/03/17 09:05:07  neeri
 % Added GUSITimer, expanded docs
 %
@@ -265,6 +268,24 @@ virtual int access(GUSIFileToken & file, int mode);
 int access(const char * path, int mode);
 @
 
+[[mkdir]] creates a directory.
+<<Requests for [[GUSIFileToken]]>>=
+kWillMkdir,
+<<Operations for [[GUSIDevice]]>>=
+virtual int mkdir(GUSIFileToken & file);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int mkdir(const char * path);
+@
+
+[[rmdir]] deletes a directory.
+<<Requests for [[GUSIFileToken]]>>=
+kWillRmdir,
+<<Operations for [[GUSIDevice]]>>=
+virtual int rmdir(GUSIFileToken & file);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int rmdir(const char * path);
+@
+
 [[opendir]] opens a directory handle on the given directory.
 <<Requests for [[GUSIFileToken]]>>=
 kWillOpendir,
@@ -455,6 +476,12 @@ int GUSIDevice::utime(GUSIFileToken &, const utimbuf *)
 int GUSIDevice::access(GUSIFileToken &, int)
 <<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
 
+int GUSIDevice::mkdir(GUSIFileToken &)
+<<This should not happen, fail assertion and return [[nil]]>>
+
+int GUSIDevice::rmdir(GUSIFileToken &)
+<<This should not happen, fail assertion and return [[nil]]>>
+
 GUSIDirectory * GUSIDevice::opendir(GUSIFileToken &)
 <<This should not happen, fail assertion and return [[nil]]>>
 
@@ -604,6 +631,24 @@ int GUSIDeviceRegistry::access(const char * path, int mode)
 	GUSIFileToken 	file(path, GUSIFileToken::kWillAccess, false);
 	
 	return file.Device()->access(file, mode);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::mkdir(const char * path)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillMkdir);
+	
+	return file.Device()->mkdir(file);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::rmdir(const char * path)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillRmdir);
+	
+	return file.Device()->rmdir(file);
 }
 @
 

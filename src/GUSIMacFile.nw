@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.12  1999/07/07 04:17:41  neeri
+% Final tweaks for 2.0b3
+%
 % Revision 1.11  1999/06/28 06:07:15  neeri
 % Support I/O alignment, more effective writeback strategy
 %
@@ -642,6 +645,24 @@ int GUSIMacFileDevice::access(GUSIFileToken & file, int mode)
 @
 
 <<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int mkdir(GUSIFileToken & file);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::mkdir(GUSIFileToken & file)
+{
+	return GUSISetMacError(GUSIFSDirCreate(&file));
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int rmdir(GUSIFileToken & file);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::rmdir(GUSIFileToken & file)
+{
+	return GUSISetMacError(GUSIFSDelete(&file));
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
 virtual GUSIDirectory * opendir(GUSIFileToken & file);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 GUSIDirectory * GUSIMacFileDevice::opendir(GUSIFileToken & file)
@@ -1124,7 +1145,7 @@ if (!GUSIFSGetFCBInfo(&fcb)) {
 	GUSIIOPBWrapper<ParamBlockRec>	info;
 	info->volumeParam.ioNamePtr	=	name;
 	info->volumeParam.ioVRefNum	=	fcb->ioVRefNum;
-	info->volumeParam.ioVolIndex	=	0;
+	info->volumeParam.ioVolIndex=	0;
 	
 	if (!GUSIFSGetVInfo(&info))
 		fBlockSize = info->volumeParam.ioVAlBlkSiz;
