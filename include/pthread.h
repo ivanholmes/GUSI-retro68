@@ -25,9 +25,7 @@
 // %                                                                       
 // %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
 //                                                                         
-// \documentstyle[noweb]{article}                                          
-// \begin{document}                                                        
-// \section{Pthreads Wrappers}                                             
+// \chapter{Pthreads Wrappers}                                             
 //                                                                         
 // As opposed to POSIX.1, with which I think I'm reasonable competent by now,
 // I have little practical experience, let alone in-depth familiarity with 
@@ -35,7 +33,7 @@
 //                                                                         
 // \begin{itemize}                                                         
 // \item Reading B. Nicols, D. Buttlar, and Jacqueline Proulx, Farrell,    
-//       _Pthreads Programming_, O'Reilly & Associates                     
+//       ``Pthreads Programming'', O'Reilly \& Associates                  
 // \item Taking a few glimpses at Chris Provenzano's pthreads implementation.
 // \item Reading the news:comp.programming.threads newsgroup.              
 // \end{itemize}                                                           
@@ -82,7 +80,7 @@ int pthread_attr_setdetachstate(pthread_attr_t * attr, int state);
 // <Pthreads function declarations>=                                       
 int pthread_attr_getstacksize(const pthread_attr_t * attr, size_t * size);
 int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size);
-// \subsection{Creation and Destruction of PThreads}                       
+// \section{Creation and Destruction of PThreads}                          
 //                                                                         
 // First, we define wrapper to map the different calling conventions of Pthreads 
 // and Macintosh threads.                                                  
@@ -113,7 +111,7 @@ int pthread_join(pthread_t thread, void **value);
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_exit(void *value);
-// \subsection{Pthread thread specific data}                               
+// \section{Pthread thread specific data}                                  
 //                                                                         
 // Thread specific data offers a possibility to quickly look up a value that may be 
 // different for every thread.                                             
@@ -139,7 +137,7 @@ void * pthread_getspecific(pthread_key_t key);
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_setspecific(pthread_key_t key, void * value);
-// \subsection{Synchronization mechanisms of PThreads}                     
+// \section{Synchronization mechanisms of PThreads}                        
 //                                                                         
 // Since we're only dealing with cooperative threads, all synchronization  
 // mechanisms can be implemented using means that might look naive to a student
@@ -191,7 +189,7 @@ int pthread_cond_signal(pthread_cond_t * cond);
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_cond_broadcast(pthread_cond_t * cond);
-// \subsection{Pthread varia}                                              
+// \section{Pthread varia}                                                 
 //                                                                         
 // [[pthread_self]] returns the current thread.                            
 //                                                                         

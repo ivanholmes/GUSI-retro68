@@ -191,7 +191,8 @@ volume.
 =head2 Creating and destroying sockets
 
 A socket is created with C<socket()> and destroyed with C<close()>. In some situations,
-it's useful to create a pair of connected sockets with C<socketpair()> or C<pipe()>.
+it's useful to create a pair of connected sockets with C<socketpair()> or C<pipe()>. You
+can gradually shut down data transfer with C<shutdown()>.
 
 =over 4
 
@@ -259,6 +260,11 @@ The descriptor table is full.
 
 removes the access path associated with the descriptor, and
 closes the file or socket if the last access path referring to it was removed.
+
+=item C<shutdown(int how)>
+
+if C<how> is C<SHUT_RD>(0), shut down the socket for reading, for C<SHUT_WR>(1), shut down
+for writing, and for C<SHUT_RDWR>, shut down for both reading and writing.
 
 =item C<int socketpair(int domain, int type, int protocol, int fds[2])>
 

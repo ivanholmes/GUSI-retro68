@@ -88,6 +88,12 @@ Cupertino, CA 95014
 
 RELEASE NOTES
 
+Version 2.0b8 	25Aug99
+
+ - Fixed problems with nonblocking connects in MacTCP [Philippe Lang].
+ - Open transport sockets needed to have an explicit unbind [Steven Gillispie].
+ - Work on literate edition of the source code.
+
 Version 2.0b7	04Aug99
 
  - Adapted to CodeWarrior Pro 5.

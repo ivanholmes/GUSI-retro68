@@ -108,6 +108,7 @@ project/GUSI2.µ
 scripts/EzDepend				Tool to create makefile dependences
 scripts/update-source			Conditional file duplication & locking
 scripts/weavem					Noweb Weaving script
+src/GUSI.tex
 src/GUSIBasics.nw				
 src/GUSIBuffer.nw
 src/GUSIConfig.nw
