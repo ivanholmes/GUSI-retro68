@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSISocketTest.c,v $
+Revision 1.6  2000/05/23 06:41:40  neeri
+Separate out descriptor commands
+
 Revision 1.5  1999/12/13 03:07:24  neeri
 Releasing 2.0.2
 
@@ -142,10 +145,27 @@ void Select(char ch1, char ch2, const char * cmd)
 	FD_ZERO(&wrfds);
 	FD_ZERO(&exfds);
 	
-	FD_SET(sock, &rdfds);
-	FD_SET(sock, &wrfds);
-	FD_SET(sock, &exfds);
-	
+	while (*cmd && *cmd == ' ')
+		++cmd;
+	if (!*cmd) {
+		FD_SET(sock, &rdfds);
+		FD_SET(sock, &wrfds);
+		FD_SET(sock, &exfds);
+	} else
+		do { 
+			switch (*cmd++) {
+			case 'r':
+				FD_SET(sock, &rdfds);
+				break;
+			case 'w':
+				FD_SET(sock, &wrfds);
+				break;
+			case 'x':
+				FD_SET(sock, &exfds);
+				break;
+			}
+		} while (*cmd);
+				
 	delay.tv_sec	=	10;
 	delay.tv_usec	=	0;
 	
@@ -365,7 +385,7 @@ void AddDescriptorCommands()
 	COMMAND('c', 'l', Close,  	"", 				"Close socket");
 	COMMAND('w', 'r', Write, 	"text", 			"Write a line");
 	COMMAND('r', 'd', Read,  	"", 				"Read");
-	COMMAND('s', 'e', Select,  "", 				"Select a socket");
+	COMMAND('s', 'e', Select,  "[rwx]", 				"Select a socket");
 	COMMAND('t', 'b', TogBlk,  "", 				"Toggle blocking status");
 	COMMAND('n', 'r', NRead,	"",				"Number of bytes to be read");
 }
