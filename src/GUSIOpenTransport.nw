@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.10  1999/10/15 02:48:50  neeri
+% Make disconnects orderly
+%
 % Revision 1.9  1999/09/09 07:20:29  neeri
 % Fix numerous bugs, add support for interface ioctls
 %
@@ -757,7 +760,8 @@ int GUSIOTSocket::setsockopt(int level, int optname, void *optval, socklen_t)
 			break;
 		case SO_LINGER:
 			memcpy(&fLinger, optval, sizeof(struct linger));
-			break;
+			
+			return 0;
 		default:
 			goto notSupported;
 		}
@@ -1109,11 +1113,11 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 	uint16_t exp	= fEvent & T_EXDATA;
 	fEvent ^= exp;
 	OTResult res 	= OTRcv(fEndpoint, buffer.Buffer(), buffer.Length(), &otflags);
+	if (res < 0 && fReadShutdown)
+		return 0;
 	if (res == kOTNoDataErr) {
 		if (GUSISetPosixError(GetAsyncError()))
 			return -1;
-		if (fReadShutdown)
-			return 0;
 		if (!fBlocking)
 			return GUSISetPosixError(EWOULDBLOCK);
 		bool signal = false;
@@ -1355,8 +1359,12 @@ retry:
 		goto killDataAndReturn;
 	}
 	if (res < 0) {
-		GUSISetMacError(res);
-		res = -1;
+		if (fReadShutdown) {
+			res = 0;
+		} else {
+			GUSISetMacError(res);
+			res = -1;
+		}
 	} else {
 		<<Compare received address to stored peer address>>
 		if (from)
