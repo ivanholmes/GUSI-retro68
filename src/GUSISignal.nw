@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.5  2000/03/15 07:22:07  neeri
+% Enforce alignment choices
+%
 % Revision 1.4  1999/12/13 03:07:25  neeri
 % Releasing 2.0.2
 %
@@ -39,8 +42,8 @@ calls. Signal handling behavior is encapsulated in the classes [[GUSISigContext]
 #pragma options align=native
 #endif
 
-<<Definition of class [[GUSISigContext]]>>
 <<Definition of class [[GUSISigProcess]]>>
+<<Definition of class [[GUSISigContext]]>>
 <<Definition of class [[GUSISigFactory]]>>
 
 #if PRAGMA_STRUCT_ALIGN
@@ -57,6 +60,7 @@ calls. Signal handling behavior is encapsulated in the classes [[GUSISigContext]
 #include "GUSISignal.h"
 #include "GUSIDiag.h"
 #include "GUSITimer.h"
+#include "GUSIPThread.h"
 
 #include <stdlib.h>
 #include <unistd.h>
@@ -360,14 +364,20 @@ handling, respectively.
 <<Wake up appropriate contexts to deliver signal>>=
 sigset_t	sigmask = SigMask(sig);
 bool		found   = false;
-for (GUSIContextQueue::iterator context = GUSIContext::begin(); context != GUSIContext::end(); ++context)
+for (GUSIContextQueue::iterator context = GUSIContext::begin(); 
+	context != GUSIContext::end(); 
+	++context
+)
 	if (!(context->SigContext()->GetBlocked() & sigmask)) {
 		context->Wakeup();
 		found = true;
 	}
 if (!found)
-for (GUSIContextQueue::iterator context = GUSIContext::begin(); context != GUSIContext::end(); ++context)
-	context->Wakeup();
+	for (GUSIContextQueue::iterator context = GUSIContext::begin(); 
+		context != GUSIContext::end(); 
+		++context
+	)
+		context->Wakeup();
 @
 
 [[Raise]], finally, is the function for which the whole rest of the engine exists. 

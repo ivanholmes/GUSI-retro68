@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.11  2000/03/06 06:09:59  neeri
+% Reorganize Yield()
+%
 % Revision 1.10  1999/11/15 07:20:59  neeri
 % Add GUSIwithLocalSockets
 %
@@ -90,9 +93,9 @@ private:
 
 \section{Implementation of [[GUSIPipeFactory]]}
 
-Normally, you use [[GUSIPipeFactory]] only via [[pipe()]], in which case you don't
-need to initialize anything. If you want to use it via [[socketpair()]], however,
-you need to call [[GUSIwithLocalSockets()]] from your [[GUSISetupFactories]] routine.
+Normally, you use [[GUSIPipeFactory]] only via [[pipe]], in which case you don't
+need to initialize anything. If you want to use it via [[socketpair]], however,
+you need to call [[GUSIwithLocalSockets]] from your [[GUSISetupFactories]] routine.
 <<Member functions for class [[GUSIPipeFactory]]>>=
 extern "C" void GUSIwithLocalSockets()
 {
@@ -133,7 +136,7 @@ int GUSIPipeFactory::socketpair(int, int, int, GUSISocket * s[2])
 			
 			return 0;
 		} else
-			delete s[0];
+			s[0]->close();
 	
 	if (!errno)
 		return GUSISetPosixError(ENOMEM);
@@ -280,8 +283,8 @@ if (signal)
 goto restart;
 @
 
-Of course, we also have [[select()]]. [[canWrite]] will be sort of unsatisfactory,
-since it says nothing about the size of [[write()]] possible.
+Of course, we also have [[select]]. [[canWrite]] will be sort of unsatisfactory,
+since it says nothing about the size of [[write]] possible.
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
 virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
 <<Member functions for class [[GUSIPipeSocket]]>>=
@@ -309,7 +312,7 @@ GUSIPipeSocket::~GUSIPipeSocket()
 }
 @
 
-Some similar functions are necessary for [[shutdown()]].
+Some similar functions are necessary for [[shutdown]].
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
 virtual int	shutdown(int how);
 <<Member functions for class [[GUSIPipeSocket]]>>=

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISIOUX.nw,v $
+% Revision 1.7  2000/03/06 06:03:29  neeri
+% Check device families for file paths
+%
 % Revision 1.6  1999/08/26 05:45:08  neeri
 % Fixes for literate edition of source code
 %
@@ -112,7 +115,7 @@ GUSISIOUXDevice * GUSISIOUXDevice::Instance()
 }
 @
 
-[[GUSISIOUXDevice]] is prepared to handle an [[open()]] on a limited set of names.
+[[GUSISIOUXDevice]] is prepared to handle an [[open]] on a limited set of names.
 <<Overridden member functions for class [[GUSISIOUXDevice]]>>=
 virtual bool Want(GUSIFileToken & file);
 <<Member functions for class [[GUSISIOUXDevice]]>>=
