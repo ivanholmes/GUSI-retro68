@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.19  2000/10/16 04:34:22  neeri
+% Releasing 2.1.2
+%
 % Revision 1.18  2000/05/23 06:53:14  neeri
 % Improve formatting
 %
@@ -585,8 +588,11 @@ void GUSIRingBuffer::SwitchBuffer(size_t bufsiz)
 }
 void GUSIRingBuffer::PurgeBuffers()
 {
-	if (fOldBuffer)
+	if (fOldBuffer) {
 		delete fOldBuffer;
+		
+		fOldBuffer = nil;
+	}
 }
 @
 
