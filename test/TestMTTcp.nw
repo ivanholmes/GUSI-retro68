@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMTTcp.nw,v $
+% Revision 1.7  1999/08/02 07:03:55  neeri
+% Getting ready for 2.0b6
+%
 % Revision 1.6  1999/05/30 03:09:35  neeri
 % Added support for MPW compilers
 %
@@ -102,7 +105,7 @@ void main()
 	
 		while (!producerDone ||Ê!consumerDone ||Ê!listenerDone) {
 			cout << "Main Yielding " << TickCount() << "\n";
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIPoll);
 			cout << "Main Back " << TickCount() << "\n";
 		}
 		cout << flush;

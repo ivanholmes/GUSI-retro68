@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestTimers.nw,v $
+% Revision 1.7  1999/05/30 03:09:36  neeri
+% Added support for MPW compilers
+%
 % Revision 1.6  1999/03/17 09:05:17  neeri
 % Added GUSITimer, expanded docs
 %
@@ -69,7 +72,7 @@ void main()
 	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 7, 20480, kCreateIfNeeded, &dontCare, &mul7);
 
 	while (gLastNumber < 50) {
-		GUSIContext::Yield(false);
+		GUSIContext::Yield(kGUSIPoll);
 	}
 	
 	DisposeThread(mul3, 0, false);
@@ -89,7 +92,7 @@ pascal void * MultiplierThread(void * inc)
 	
 	for (;;) {
 		timer->Sleep(incr*200, true);
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 		cur += incr;
 		if (gLastNumber > cur)
 			cout << "Oops... wanted to print " << cur
