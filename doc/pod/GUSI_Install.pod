@@ -256,6 +256,15 @@ may sometimes not be practicable, especially for 68K MPW tools. For this case, i
 is possible to substitute F<GUSI_Forward.68K> in the place of F<GUSI_Core.68K> and
 use F<GUSI_Core.68K> later in the link order (usually last).
 
+Sometimes, you want to use C<GUSI> with threads created by another library, such as
+C<PowerPlant>. For this purpose, you can additionally specify the
+F<GUSI_ForeignThreads.XXX.Lib> library before any other C<GUSI> library and
+before F<ThreadsLib>. This is sufficient for CFM applications; for non-CFM
+68K applications, however, you also have to recompile the third party code 
+while including F<GUSIForeignThreads.h> (e.g., using a precompiled header).
+While this state of things is not entirely satisfactory, I don't see a better 
+technique at the moment.
+
 In addition, you will need to link with a considerable list of standard compiler 
 libraries. Since C<GUSI> is written in C++, you will also need C++ support 
 libraries. As an example, the Open Transport MPW test tools are linked with
