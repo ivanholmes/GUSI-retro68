@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.24  2001/01/17 08:58:06  neeri
+% Releasing 2.1.4
+%
 % Revision 1.23  2000/12/23 06:11:36  neeri
 % Move diagnostics to A5 safe time
 %
@@ -720,7 +723,15 @@ virtual GUSIDirectory * opendir(GUSIFileToken & file);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 GUSIDirectory * GUSIMacFileDevice::opendir(GUSIFileToken & file)
 {
-	return new GUSIMacDirectory(++file);
+	GUSIDirectory * dir = 0;
+	
+	++file;
+	if (!file.Error()) 
+		dir = new GUSIMacDirectory(file);
+	else
+		GUSISetPosixError(ENOTDIR);
+		
+	return dir;
 }
 @
 
