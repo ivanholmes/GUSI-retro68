@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSIINETTest.c,v $
+Revision 1.3  2000/05/23 06:40:03  neeri
+Add Linger, Getsockname tests
+
 Revision 1.2  2000/03/06 08:28:32  neeri
 Releasing 2.0.5
 
@@ -231,6 +234,58 @@ void Connect(char ch1, char ch2, const char * cmd)
 		Where();
 	}
 }	
+
+static int sSock[1000];
+static int sSockUsed;
+	
+void MultiConn(char ch1, char ch2, const char * cmd)
+{
+	int					len;
+	int					count;
+	int					i;
+	struct sockaddr_in	addr;
+
+	if (sscanf(cmd, "%d %s %hd", &count, addrstr, &addr.sin_port) == 3) {
+		addr.sin_addr.s_addr	=	inet_addr(addrstr);
+		addr.sin_family		=	AF_INET;
+		len						=	sizeof(struct sockaddr_in);
+	} else {
+		Usage(ch1, ch2);
+		return;
+	}
+
+	if (count > 1000-sSockUsed)
+		count = 1000-sSockUsed;
+	for (i=0; i<count; ++i) {
+		int sock = socket(AF_INET, SOCK_STREAM, 0);
+		if (connect(sock, (struct sockaddr *) &addr, len))	{
+			printf(
+				"#%d: connect(%s:%d) returned error %s\n", 
+				i,
+				inet_ntoa(addr.sin_addr),
+				addr.sin_port, 
+				Explain());
+			Where();
+			close(sock);
+			if (!i)
+				break;
+		} else {
+			struct sockaddr_in	addr;
+			socklen_t			len;
+			
+			len =	sizeof(struct sockaddr_in);
+			getsockname(sock, (struct sockaddr *) &addr, &len);
+			printf("#%d connected from port %d\n", i, addr.sin_port);
+			sSock[sSockUsed++] = sock;
+		}
+	}
+}	
+
+void MultiDis(char, char, const char * cmd)
+{
+	while (sSockUsed > 0)
+		close(sSock[--sSockUsed]);
+}
 
 int ReadWhileUCan()
 {
@@ -518,6 +573,8 @@ main(int argc, char ** argv)
 	COMMAND('d', 's', Socket,  "", 				"Create a datagram socket");
 	COMMAND('b', 'd', Bind,  	"addr port", 	"Bind to address");
 	COMMAND('c', 'o', Connect, "addr port", 	"Connect to address");
+	COMMAND('m', 'c', MultiConn, "# addr port", "Connect multiple times to address");
+	COMMAND('m', 'd', MultiDis, "",				"Disconnect the connections");
 	COMMAND('a', 'c', Accept,  "", 				"Accept a connection");
 	COMMAND('t', 'n', Telnet,  "",				"Play telnet");
 	COMMAND('n', 'a', N2Addr,	"name",			"Convert name to address");
