@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMTInet.nw,v $
+% $Log: GUSINetDB.nw,v $
+% Revision 1.1  1998/10/11 16:45:20  neeri
+% Ready to release 2.0a2
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -242,11 +245,14 @@ char * GUSINetDB::inet_ntoa(in_addr)
 }
 in_addr_t GUSINetDB::inet_addr(const char * address)
 {
-	char a[4];
+	int a[4];
 	if (sscanf(address, "%d.%d.%d.%d", a, a+1, a+2, a+3) != 4)
 		return static_cast<in_addr_t>(GUSISetHostError(NO_RECOVERY));
+	else if ((a[0] & 0xFFFFFF00) || (a[1] & 0xFFFFFF00) 
+	      || (a[2] & 0xFFFFFF00) || (a[3] & 0xFFFFFF00))
+		return static_cast<in_addr_t>(GUSISetHostError(NO_RECOVERY));
 	else
-		return *reinterpret_cast<in_addr_t *>(a);
+		return (in_addr_t)((a[0] << 24) | (a[1] << 16) | (a[2] <<  8) | a[3]);
 }
 long GUSINetDB::gethostid()
 {
@@ -584,7 +590,7 @@ void GUSIFileServiceDB::Next()
 	fData->fCurrent = static_cast<servent *>(nil);
 	while (fgets(service.fName, 128, fFile)) {
 		char *	p;
-		if (p = strpbrk(service.fName, "#\n")) // Line terminated at newline or '#'
+		if (p = strpbrk(service.fName, "#\n\r")) // Line terminated at newline or '#'
 			*p = 0;
 		if (!(service.s_name = strtok(service.fName, " \t"))
 		 || !(p = strtok(NULL, " \t"))
