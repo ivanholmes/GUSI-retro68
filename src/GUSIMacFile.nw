@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.19  2000/03/06 08:12:27  neeri
+% New Yield system; fix readdir at end of directory
+%
 % Revision 1.18  1999/11/15 07:24:32  neeri
 % Return error for stat() of nonexistent files.
 %
@@ -444,7 +447,7 @@ sure the rename succeeded.
 <<Move existing [[target]] out of the way>>=
 GUSIFileSpec	target;
 if (newexists) {
-	GUSITempFileSpec target(newfile->vRefNum, newfile->parID);
+	target = GUSITempFileSpec(newfile->vRefNum, newfile->parID);
 	if (err = GUSIFSRename(&newfile, target->name))
 		return GUSISetMacError(err);
 }
