@@ -41,7 +41,7 @@ My primary objective in distributing GUSI is to have it used as widely as
 possible, while protecting my moral rights of authorship and limiting my 
 exposure to liability.
 
-Copyright (C) 1992-1999 Matthias Neeracher
+Copyright (C) 1992-2000 Matthias Neeracher
 
 Permission is granted to anyone to use this software for any purpose on any
 computer system, and to redistribute it freely, subject to the following
@@ -93,7 +93,7 @@ Mail is now processed by a daemon, so please follow the above format.
 	20875 Valley Green Dr. #50			
 	Cupertino, CA 95014
 	
-	e-Mail: 	<neeri@iis.ee.ethz.ch>	
+	e-Mail: 	<neeracher@mac.com>	
 	Fax:   	+1 (408) 514-2605 ext. 0023
 
 KNOWN BUGS
@@ -101,9 +101,29 @@ KNOWN BUGS
  - MSG_PEEK does not yet work for for native OpenTransport sockets, only for MacTCP 
  	sockets [John Cargill-Ek].
  - hstrerror() is not yet implemented [Darrell Walisser].
+ - The notions of localtime() and such are inconsistent between GUSI and the rest 
+ 	of the C libraries.
  
 RELEASE NOTES
 
+Version 2.1.0		29May00
+
+ - Improved formatting of the woven documentation [Peter Teeson].
+ - Updated to Universal Headers 3.3.1 [Tom Bayley].
+ - Tuned scheduling again [Jack Jansen].
+ - Implemented proper linger model, closing sockets immediately (while 
+ 	actually putting them into a background queue to allow pending data to
+	be transmitted) [Rich Cook, Oebele Dijkstra].
+ - MacTCP sockets would hang on close with pending data [Jack Jansen].
+ - Fixed bugs in lseek for read-only files [Jack Jansen].
+ - Failed OpenTransport DNS lookups would return garbage data instead of
+   error [Karl Armstrong, Mike Johnson].
+ - Repeatedly calling a connect on a nonblocking socket could cause an infinite
+ 	loop [Mike Johnson].
+ - Fixed leak in OT UDP sendto [Tom Bayley].
+ - (Hopefully) fixed a problem that could cause select() not to return a 
+   ready to read status [Mike Johnson].
+ 
 Version 2.0.6		14Mar00
 
  - Fixed several race conditions causing hangs in OpenTransport code 

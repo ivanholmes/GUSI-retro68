@@ -32,7 +32,7 @@ My primary objective in distributing C<GUSI> is to have it used as
 widely as possible, while protecting my moral rights of authorship and
 limiting my exposure to liability.
 
-Copyright (C) 1992-1999 Matthias Neeracher
+Copyright (C) 1992-2000 Matthias Neeracher
 
 Permission is granted to anyone to use this software for any
 purpose on any computer system, and to redistribute it freely,

@@ -1,5 +1,8 @@
 #
 # $Log: GUSI.cmd,v $
+# Revision 1.12  1999/10/28 05:48:05  neeri
+# Getting ready for 2.0, removed BSD advertising clause
+#
 # Revision 1.11  1999/10/15 02:58:50  neeri
 # Getting ready for 2.0fc2
 #
@@ -35,7 +38,7 @@
 #
 
 cover true
-release 'Version 2.0'
+release 'Version 2.1'
 booktitle 'GUSI 2 Reference Manual'
 author 'Matthias Neeracher'
 
