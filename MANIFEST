@@ -226,6 +226,7 @@ test/tangled/TestPipes.cp
 test/tangled/TestTimers.cp
 Examples/GUSIFileTest.c			Interactive C test programs
 Examples/GUSIINETTest.c
+Examples/GUSIIPPCTest.c
 Examples/GUSISocketTest.c
 Examples/GUSITest\040(MSL).mcp
 Examples/GUSITest.c
@@ -233,6 +234,7 @@ Examples/GUSITest.h
 Examples/GUSITest.r
 Examples/GUSITest.rsrc
 Examples/GUSITest_P.h
+Examples/GUSIThreadTest.c
 Examples/Makefile
 Examples/MSLGUSITest.pch
 DCon/Headers/DCon.h

@@ -104,6 +104,16 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.3		29Oct00
+
+ - More CW 6 fixes, especially for massive problems with time related functions
+ 	[Richard Wesley].
+ - Nonstandard macros defined in sys/cdefs.h conflicted with CW macros [David Willis].
+ - PPC sockets were totally broken; they seemed to have slipped entirely through any
+   sort of acceptance testing [David Willis].
+ - Deal with CW's non-standard signature for fdopen.
+ - Include two new tests (GUSIThreadTest, GUSIPPCTest) in interactive test suite.
+ 
 Version 2.1.2 		16Oct00
 
  - Fixes for CodeWarrior 6 [Jack Jansen, Jeff Shulman].
