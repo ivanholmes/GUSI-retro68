@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.15  2000/03/06 06:10:02  neeri
+% Reorganize Yield()
+%
 % Revision 1.14  1999/08/26 05:42:13  neeri
 % Fix nonblocking connects
 %
@@ -148,7 +151,7 @@ void GUSIwithMTTcpSockets()
 \section{Definition of [[GUSIMTTcpSocket]]}
 
 The only specfic data member, [[fSelf]], serves as the [[userDataPtr]]Êof
-the TCP notification procedure. Since [[accept()]] associates a different
+the TCP notification procedure. Since [[accept]] associates a different
 [[GUSIMTTcpSocket]] with the same TCP [[StreamPtr]], passing [[this]]Êfor this
 purpose would be fatal.
 <<Definition of class [[GUSIMTTcpSocket]]>>=
@@ -172,7 +175,7 @@ simpler to explain, so we start with them.
 
 \subsection{Interrupt level routines for [[GUSIMTTcpSocket]]}
 
-Both [[GUSIMTTSendDone()]] and [[GUSIMTTRecvDone()]] are always called with the 
+Both [[GUSIMTTSendDone]] and [[GUSIMTTRecvDone]] are always called with the 
 same [[TCPiopb]] in a  [[GUSIMTTcpSocket]] so they can easily find out the address 
 of the socket itself. [[GUSIMTTSend]] and [[GUSIMTTRecv]] set up send and receive 
 calls.
@@ -209,7 +212,7 @@ fSendPB.ioCRefNum 							= GUSIMTInetSocket::Driver();
 fRecvPB.ioCRefNum 							= GUSIMTInetSocket::Driver();
 @
 
-[[GUSIMTTSendDone()]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
+[[GUSIMTTSendDone]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
 If a send fails, the whole send buffer is cleared.
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
 void GUSIMTTSendDone(TCPiopb * pb)
@@ -232,7 +235,7 @@ void GUSIMTTSendDone(TCPiopb * pb)
 }
 @
 
-[[GUSIMTTSend()]] starts a tcp send call if there is data to send and otherwise
+[[GUSIMTTSend]] starts a tcp send call if there is data to send and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
 guaranteed to be called the next time data is deposited in the buffer again).
 If all data has been delivered and a shutdown is requested, send one.
@@ -279,7 +282,7 @@ void GUSIMTTSend(GUSIMTTcpSocket * sock)
 }
 @
 
-[[GUSIMTTRecvDone()]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
+[[GUSIMTTRecvDone]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
 void GUSIMTTRecvDone(TCPiopb * pb)
 {
@@ -309,7 +312,7 @@ void GUSIMTTRecvDone(TCPiopb * pb)
 }
 @
 
-[[GUSIMTTRecv()]] starts a tcp receive call if there is room left and otherwise
+[[GUSIMTTRecv]] starts a tcp receive call if there is room left and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
 guaranteed to be called the next time there is free space in the buffer again).
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
@@ -373,7 +376,7 @@ pascal void GUSIMTTNotify(
 }
 @
 
-When a [[connect()]] completes, we can fill in the peer address. [[connect()]]
+When a [[connect]] completes, we can fill in the peer address. [[connect]]
 uses [[fSendPB]].
 <<Privatissima of [[GUSIMTTcpSocket]]>>=
 friend void GUSIMTTConnectDone(TCPiopb * pb);
@@ -441,7 +444,7 @@ if (!sListenProc)
 	sListenProc = NewTCPIOCompletionProc(GUSIMTTListenDone);
 @
 
-[[CreateStream()]] creates a TCP stream.
+[[CreateStream]] creates a TCP stream.
 <<Privatissima of [[GUSIMTTcpSocket]]>>=
 StreamPtr CreateStream(GUSIMTTcpSocket ** socketRef);
 @ %def GUSIMTTcpSocket::CreateStream 
@@ -464,7 +467,7 @@ StreamPtr GUSIMTTcpSocket::CreateStream(GUSIMTTcpSocket ** socketRef)
 }
 @
 
-[[SetupListener()]] prepares a [[Listener]].
+[[SetupListener]] prepares a [[Listener]].
 <<Privatissima of [[GUSIMTTcpSocket]]>>=
 void SetupListener(Listener & listener);
 @ %def GUSIMTTcpSocket::SetupListener
@@ -478,7 +481,7 @@ void GUSIMTTcpSocket::SetupListener(Listener & listener)
 }
 @
 
-[[GUSIMTTListenDone()]] saves the connection parameters and starts the
+[[GUSIMTTListenDone]] saves the connection parameters and starts the
 next passive open, if possible. Blocking on [[fInputBuffer]] is somewhat
 bizarre; we're not actually using the buffer, just its lock. The only 
 times this lock is used is while we're waiting for a local socket number
@@ -520,7 +523,7 @@ void GUSIMTTListenDone(TCPiopb * pb)
 }
 @
 
-[[GUSIMTTListen()]] initiates a passive open.
+[[GUSIMTTListen]] initiates a passive open.
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
 void GUSIMTTListen(GUSIMTTcpSocket * sock)
 {
@@ -546,7 +549,7 @@ void GUSIMTTListen(GUSIMTTcpSocket * sock)
 }
 @
 
-If we do a [[listen()]] on an unbound socket, MacTCP assigns a socket number,
+If we do a [[listen]] on an unbound socket, MacTCP assigns a socket number,
 which strangely happens at some time {\em after} the asynchronous call has
 initially returned but {\em before} the call has completed. Thus, we lock to
 prevent further opens from starting and then do a sort-of-busy wait. Thanks
@@ -575,7 +578,7 @@ GUSIMTTcpSocket::GUSIMTTcpSocket()
 }
 @
 
-[[connect()]] opens a connection actively.
+[[connect]] opens a connection actively.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual int connect(void * address, socklen_t addrlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
@@ -583,7 +586,7 @@ int GUSIMTTcpSocket::connect(void * address, socklen_t addrlen)
 {
 	sockaddr_in *	addr 	= (sockaddr_in *) address;
 
-	<<Sanity checks for [[GUSIMTTcpSocket::connect()]]>>
+	<<Sanity checks for [[GUSIMTTcpSocket::connect]]>>
 
 	if (!fSelf) {
 		fSelf = new (GUSIMTTcpSocket *);
@@ -628,7 +631,7 @@ int GUSIMTTcpSocket::connect(void * address, socklen_t addrlen)
 }
 @
 
-<<Sanity checks for [[GUSIMTTcpSocket::connect()]]>>=
+<<Sanity checks for [[GUSIMTTcpSocket::connect]]>>=
 if (!GUSI_CASSERT_CLIENT(addrlen >= int(sizeof(sockaddr_in))))
 	return GUSISetPosixError(EINVAL);
 if (!GUSI_CASSERT_CLIENT(addr->sin_family == AF_INET))
@@ -646,13 +649,13 @@ default:
 }
 @
 
-Most of the dirty work of [[listen()]] is already handled in [[GUSIMTTListen]].
+Most of the dirty work of [[listen]] is already handled in [[GUSIMTTListen]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual int listen(int queueLength);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
 int GUSIMTTcpSocket::listen(int queueLength)
 {
-	<<Sanity checks for [[GUSIMTTcpSocket::listen()]]>>
+	<<Sanity checks for [[GUSIMTTcpSocket::listen]]>>
 	<<Adjust [[queueLength]] according to BSD definition>>
 	
 	fInputBuffer.SwitchBuffer(0);
@@ -668,7 +671,7 @@ int GUSIMTTcpSocket::listen(int queueLength)
 }
 @
 
-<<Sanity checks for [[GUSIMTTcpSocket::listen()]]>>=
+<<Sanity checks for [[GUSIMTTcpSocket::listen]]>>=
 if (!GUSI_CASSERT_CLIENT(fState <= Unconnected))
 	return GUSISetPosixError(EISCONN);
 @
@@ -683,7 +686,7 @@ else
 	queueLength = ((queueLength * 3) >> 1) + 1;
 @
 
-[[accept()]] also is able to delegate most of the hard work to [[GUSIMTTListen]].
+[[accept]] also is able to delegate most of the hard work to [[GUSIMTTListen]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual GUSISocket * accept(void *from, socklen_t *fromlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
@@ -691,7 +694,7 @@ GUSISocket * GUSIMTTcpSocket::accept(void *from, socklen_t *fromlen)
 {
 	GUSIMTTcpSocket *	sock;
 
-	<<Sanity checks for [[GUSIMTTcpSocket::accept()]]>>
+	<<Sanity checks for [[GUSIMTTcpSocket::accept]]>>
 	<<Wait for a connection to arrive for the [[GUSIMTTcpSocket]]>>
 	
 	sock = new GUSIMTTcpSocket(fListeners[fNextListener]);
@@ -709,7 +712,7 @@ GUSISocket * GUSIMTTcpSocket::accept(void *from, socklen_t *fromlen)
 }
 @ %def GUSIMTTcpSocket::accept
 
-<<Sanity checks for [[GUSIMTTcpSocket::accept()]]>>=
+<<Sanity checks for [[GUSIMTTcpSocket::accept]]>>=
 if (!GUSI_CASSERT_CLIENT(fState == Listening)) {
 	GUSISetPosixError(ENOTCONN); 
 	return nil;
@@ -737,7 +740,7 @@ if (!fListeners[fNextListener].fBusy && fReadShutdown) {
 }
 @
 
-[[accept()]] uses a special constructor of [[GUSIMTTcpSocket]] which constructs
+[[accept]] uses a special constructor of [[GUSIMTTcpSocket]] which constructs
 a socket directly from a [[Listener]].
 <<Privatissima of [[GUSIMTTcpSocket]]>>=
 GUSIMTTcpSocket(Listener & listener);
@@ -759,16 +762,17 @@ GUSIMTTcpSocket::GUSIMTTcpSocket(Listener & listener)
 }
 @
 
-[[recvfrom()]] reads from [[fInputBuffer]].
+[[recvfrom]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual ssize_t recvfrom(const GUSIScatterer & buffer, int, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-ssize_t GUSIMTTcpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIMTTcpSocket::recvfrom(
+	const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	if (from)
 		getpeername(from, fromlen);
 
-	<<Sanity checks for [[GUSIMTTcpSocket::recvfrom()]]>>
+	<<Sanity checks for [[GUSIMTTcpSocket::recvfrom]]>>
 	<<Wait for valid data on [[GUSIMTTcpSocket]]>>
 
 	size_t len 	= buffer.Length();
@@ -781,7 +785,7 @@ ssize_t GUSIMTTcpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void 
 }
 @
 
-<<Sanity checks for [[GUSIMTTcpSocket::recvfrom()]]>>=
+<<Sanity checks for [[GUSIMTTcpSocket::recvfrom]]>>=
 if (!fInputBuffer.Valid())
 	if (GUSISetPosixError(GetAsyncError()))
 		return -1;
@@ -802,12 +806,18 @@ case Connected:
 The socket needs to be in [[Connected]] or [[Closing]] state and the input buffer needs to be
 nonempty before a read can succeed.
 <<Wait for valid data on [[GUSIMTTcpSocket]]>>=
-if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid()) {
+if (!fReadShutdown 
+ && (fState == Connecting || fState == Connected || fState == Closing) 
+ && !fInputBuffer.Valid()
+) {
 	if (!fBlocking)
 		return GUSISetPosixError(EWOULDBLOCK);
 	bool signal = false;
 	AddContext();
-	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
+	while (!fReadShutdown 
+	 && (fState == Connecting || fState == Connected || fState == Closing) 
+	 && !fInputBuffer.Valid()
+	)
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
@@ -816,16 +826,17 @@ if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == 
 }
 @
 
-[[sendto()]] writes to [[fOutputBuffer]]. As opposed to reads, writes have to
+[[sendto]] writes to [[fOutputBuffer]]. As opposed to reads, writes have to
 be executed fully. This leads to a problem when a nonblocking write wants to
 write more data than the total length of the buffer. In this case, GUSI disregards
 the nonblocking flag.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-ssize_t GUSIMTTcpSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t)
+ssize_t GUSIMTTcpSocket::sendto(
+	const GUSIGatherer & buffer, int flags, const void * to, socklen_t)
 {
-	<<Sanity checks for [[GUSIMTTcpSocket::sendto()]]>>
+	<<Sanity checks for [[GUSIMTTcpSocket::sendto]]>>
 	
 	size_t rest 	= buffer.Length();
 	size_t offset = 0;
@@ -840,7 +851,7 @@ ssize_t GUSIMTTcpSocket::sendto(const GUSIGatherer & buffer, int flags, const vo
 }
 @ %def GUSIMTTcpSocket::sendto
 
-<<Sanity checks for [[GUSIMTTcpSocket::sendto()]]>>=
+<<Sanity checks for [[GUSIMTTcpSocket::sendto]]>>=
 if (GUSISetPosixError(GetAsyncError()))
 	return -1;
 if (fWriteShutdown)
@@ -886,7 +897,7 @@ if (fWriteShutdown && !fOutputBuffer.Free())
 		return GUSISetPosixError(ESHUTDOWN);
 @
 
-[[select()]] checks for various conditions on the socket.
+[[select]] checks for various conditions on the socket.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
@@ -915,7 +926,7 @@ bool GUSIMTTcpSocket::select(bool * canRead, bool * canWrite, bool *)
 }
 @
 
-[[shutdown()]] for writing sends a closing notice. [[fOutputBuffer]] is locked and
+[[shutdown]] for writing sends a closing notice. [[fOutputBuffer]] is locked and
 released so the [[TCPClose]]Êis sent.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
 virtual int shutdown(int how);
@@ -951,8 +962,12 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 			shutdown(2);
 		}
 		AddContext();
-		while (fState > Unconnected)
+		while (fState > Unconnected) {
+			size_t consume = 0x7F000000;
+			fInputBuffer.Consume(nil, consume);
+
 			GUSIContext::Yield(kGUSIBlock);
+		}
 		RemoveContext();
 		
 		if (PBControlSync(ParmBlkPtr(&pb)))
