@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.9  1999/11/15 07:20:19  neeri
+% Safe context setup
+%
 % Revision 1.8  1999/09/09 07:22:15  neeri
 % Add support for mutex and cond attribute creation/destruction
 %
@@ -38,8 +41,10 @@ I have little practical experience, let alone in-depth familiarity with
 Pthreads, so I'm going by what I learned from 
 
 \begin{itemize}
-\item Reading B. Nicols, D. Buttlar, and Jacqueline Proulx, Farrell, 
-      ``Pthreads Programming'', O'Reilly \& Associates
+\item Reading \emph{B.~Nicols, D.~Buttlar, and J.~Proulx Farrell, 
+      ``Pthreads Programming'', O'Reilly \& Associates} and
+	  \emph{D.~Butenhof, ``Programming with POSIX Threads'', Addison Wesley}.
+	  
 \item Taking a few glimpses at Chris Provenzano's pthreads implementation.
 \item Reading the news:comp.programming.threads newsgroup.
 \end{itemize}
@@ -210,8 +215,8 @@ The detach state defines whether a thread will be defined joinable or
 detached.
 <<Pthreads function declarations>>=
 enum {
-	PTHREADS_CREATE_JOINABLE,
-	PTHREADS_CREATE_DETACHED
+	PTHREAD_CREATE_JOINABLE,
+	PTHREAD_CREATE_DETACHED
 };
 
 int pthread_attr_getdetachstate(const pthread_attr_t * attr, int * state);
@@ -221,15 +226,15 @@ int pthread_attr_getdetachstate(const pthread_attr_t * attr, int * state)
 {
 	*state = 
 		(attr[0]->fFlags & GUSIPThreadAttr::detached) 
-			? PTHREADS_CREATE_JOINABLE 
-			: PTHREADS_CREATE_DETACHED;
+			? PTHREAD_CREATE_JOINABLE 
+			: PTHREAD_CREATE_DETACHED;
 			
 	return 0;
 }
 
 int pthread_attr_setdetachstate(pthread_attr_t * attr, int state)
 {
-	if (state == PTHREADS_CREATE_JOINABLE)
+	if (state == PTHREAD_CREATE_JOINABLE)
 		attr[0]->fFlags &= ~GUSIPThreadAttr::detached;
 	else
 		attr[0]->fFlags |= GUSIPThreadAttr::detached;
