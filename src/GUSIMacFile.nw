@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.22  2000/10/16 04:02:00  neeri
+% Save A5 in completion routines
+%
 % Revision 1.21  2000/05/23 07:07:05  neeri
 % Improve formatting, fix lseek for readonly files
 %
@@ -1630,11 +1633,11 @@ If a write fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFWriteDone(ParamBlockRec * pb)
 {
-	GUSI_SMESSAGE("Write done.\n");
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
 	GUSIProcess::A5Saver saveA5(sock->Process());	
+	GUSI_SMESSAGE("Write done.\n");
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWriteDone), pb);
 	else {
@@ -1698,11 +1701,11 @@ If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFReadDone(ParamBlockRec * pb)
 {
-	GUSI_MESSAGE(("Read done (0x%x/%d).\n", pb->ioParam.ioActCount, pb->ioParam.ioResult));
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
 	GUSIProcess::A5Saver saveA5(sock->Process());	
+	GUSI_MESSAGE(("Read done (0x%x/%d).\n", pb->ioParam.ioActCount, pb->ioParam.ioResult));
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFReadDone), pb);
 	else {
