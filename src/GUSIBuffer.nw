@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.9  1998/08/02 12:31:36  neeri
+% Another typo
+%
 % Revision 1.8  1998/08/02 11:20:06  neeri
 % Fixed some typos
 %
@@ -53,6 +56,8 @@ normal code and the other interrupt level code.
 
 #include <Types.h>
 
+#include "GUSIDiag.h"
+
 <<Definition of class [[GUSIScattGath]]>>
 <<Definition of class [[GUSIScatterer]]>>
 <<Definition of class [[GUSIGatherer]]>>
@@ -69,7 +74,6 @@ normal code and the other interrupt level code.
 <<GUSIBuffer.cp>>=
 #include "GUSIInternal.h"
 #include "GUSIBuffer.h"
-#include "GUSIDiag.h"
 
 #include <algorithm>
 #include <stdlib.h>
@@ -77,6 +81,7 @@ normal code and the other interrupt level code.
 
 <<Member functions for class [[GUSIScattGath]]>>
 <<Member functions for class [[GUSIRingBuffer]]>>
+<<Member functions for class [[GUSIRingBuffer::Peeker]]>>
 @
 
 \subsection{Definition of scattering/gathering}
@@ -161,6 +166,7 @@ public:
 	<<Indirect interface for [[GUSIRingBuffer]]>>
 	<<Synchronization support for [[GUSIRingBuffer]]>>
 	<<Buffer switching for [[GUSIRingBuffer]]>>
+	<<Definition of class [[GUSIRingBuffer::Peeker]]>>
 private:
 	<<Privatissima of [[GUSIRingBuffer]]>>
 };
@@ -182,8 +188,10 @@ how much space there is for [[Consume()]].
 <<Direct interface for [[GUSIRingBuffer]]>>=
 void	Produce(Ptr from, long & len);
 void 	Produce(GUSIGatherer & gather, long & len, long & offset);
+void 	Produce(GUSIGatherer & gather, long & len);
 void	Consume(Ptr to, long & len);
 void 	Consume(GUSIScatterer & scatter, long & len, long & offset);
+void 	Consume(GUSIScatterer & scatter, long & len);
 long	Free();	
 long	Valid();
 @ %def GUSIRingBuffer::Produce GUSIRingBuffer::Consume GUSIRingBuffer::Free GUSIRingBuffer::Valid
@@ -231,6 +239,25 @@ long		Size();
 void		PurgeBuffers();
 @ %def GUSIRingBuffer::SwitchBuffer
 
+Sometimes, it's necessary to do nondestructive reads, a task complex enough to
+warrant its own class.
+<<Definition of class [[GUSIRingBuffer::Peeker]]>>=
+class Peeker {
+public:
+	Peeker(GUSIRingBuffer & buffer);
+	~Peeker();
+	
+	void	Peek(Ptr to, long & len);
+	void 	Peek(GUSIScatterer & scatter, long & len);
+private:
+	<<Privatissima of [[GUSIRingBuffer::Peeker]]>>
+};
+friend class Peeker;
+
+void	Peek(Ptr to, long & len);
+void 	Peek(GUSIScatterer & scatter, long & len);
+@ %def GUSIRingBuffer::Peeker
+ 
 \subsection{Implementation of scattering/gathering}
 
 A [[GUSIScattGath]]Êalways consists of [[fIo]], an array of [[iovecs]], [[fCount]],
@@ -446,9 +473,7 @@ long GUSIRingBuffer::Distance(Ptr from, Ptr to)
 <<Member functions for class [[GUSIRingBuffer]]>>=
 bool GUSIRingBuffer::Invariant()
 {
-	bool	lock = Locked();
-	if (!lock)
-		Lock();
+	Lock();
 		
 	bool invariant = 
 		GUSI_CASSERT_INTERNAL(fProduce >= fBuffer && fProduce < fEnd)
@@ -460,8 +485,7 @@ bool GUSIRingBuffer::Invariant()
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fConsume, fProduce) == (fValid + fSpare) % (fEnd - fBuffer))
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fProduce, fConsume) == fFree % (fEnd - fBuffer));
 
-	if (!lock)
-		Release();
+	Release();
 	
 	return invariant;
 }
@@ -470,12 +494,12 @@ bool GUSIRingBuffer::Invariant()
 The lock mechanism relies on [[fLocked]], and the deferred procedure and its argument
 are stored in [[fDeferred]] and [[fDeferredArg]].
 <<Privatissima of [[GUSIRingBuffer]]>>=
-bool		fLocked;
+int			fLocked;
 Deferred	fDeferred;
 void *		fDeferredArg;
 @ %def GUSIRingBuffer::fLocked GUSIRingBuffer::fDeferred GUSIRingBuffer::fDeferredArg
 <<Initialize fields of [[GUSIRingBuffer]]>>=
-fLocked			=	false;
+fLocked			=	0;
 fDeferred		=	nil;
 fDeferredArg	=	nil;
 @
@@ -552,6 +576,7 @@ The destructor cleans up deferred procedures and allocated memory.
 <<Member functions for class [[GUSIRingBuffer]]>>=
 GUSIRingBuffer::~GUSIRingBuffer()
 {
+	Lock();
 	Release();
 	if (fBuffer)
 		DisposePtr(fBuffer);
@@ -763,6 +788,8 @@ void GUSIRingBuffer::IterateIOVec(GUSIScattGath & sg, long & len, long & offset,
 
 	if (!len)	// Surprising as it is, nobody notices this any sooner
 		return;	
+	
+	Lock();
 	<<Skip [[offset]] bytes from beginning of [[vec]]>>
 	long part;
 	long rest = len;
@@ -781,6 +808,7 @@ void GUSIRingBuffer::IterateIOVec(GUSIScattGath & sg, long & len, long & offset,
 	}
 	len 	-= rest;
 	offset	+= len;
+	Release();
 }
 @
 
@@ -805,6 +833,20 @@ inline void GUSIRingBuffer::Produce(GUSIGatherer & gather, long & len, long & of
 
 inline void GUSIRingBuffer::Consume(GUSIScatterer & scatter, long & len, long & offset)
 {
+	IterateIOVec(scatter, len, offset, false);
+}
+
+inline void GUSIRingBuffer::Produce(GUSIGatherer & gather, long & len)
+{
+	long offset = 0;
+	
+	IterateIOVec(gather, len, offset, true);
+}
+
+inline void GUSIRingBuffer::Consume(GUSIScatterer & scatter, long & len)
+{
+	long offset = 0;
+	
 	IterateIOVec(scatter, len, offset, false);
 }
 @
@@ -833,13 +875,13 @@ long GUSIRingBuffer::Valid()
 
 The lock support is rather straightforward.
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
-inline void 	GUSIRingBuffer::Lock()			{ 	fLocked 	=	true;	}
-inline bool		GUSIRingBuffer::Locked()		{	return fLocked;			}
+inline void 	GUSIRingBuffer::Lock()			{ 	++fLocked;				}
+inline bool		GUSIRingBuffer::Locked()		{	return (fLocked!=0);	}
 inline void		GUSIRingBuffer::ClearDefer()	{	fDeferred	=	nil;	}
 inline void 	GUSIRingBuffer::Release()		
 { 
-	fLocked = false;	
-	if (fDeferred) 
+	GUSI_CASSERT_INTERNAL(fLocked > 0);
+	if (--fLocked <= 0 && fDeferred)
 		fDeferred(fDeferredArg);
 }
 inline void		GUSIRingBuffer::Defer(Deferred def, void * ar)
@@ -852,6 +894,125 @@ inline void		GUSIRingBuffer::Defer(Deferred def, void * ar)
 The size is stored only implicitely.
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
 inline long GUSIRingBuffer::Size()				{	return fEnd - fBuffer;	}
+@
+
+A [[GUSIRingBuffer::Peeker]] has to keep its associated [[GUSIRingBuffer]] locked during
+its entire existence.
+<<Privatissima of [[GUSIRingBuffer::Peeker]]>>=
+GUSIRingBuffer &	fTopBuffer;
+GUSIRingBuffer *	fCurBuffer;
+Ptr					fPeek;
+<<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
+GUSIRingBuffer::Peeker::Peeker(GUSIRingBuffer & buffer)
+ : fTopBuffer(buffer)
+{
+	fTopBuffer.Lock();
+	for (fCurBuffer = &fTopBuffer; fCurBuffer && !fCurBuffer->fValid; )
+		fCurBuffer = fCurBuffer->fNewBuffer;
+	if (fCurBuffer)
+		fPeek = fCurBuffer->fConsume;
+}
+GUSIRingBuffer::Peeker::~Peeker()
+{
+	fTopBuffer.Release();
+}
+@
+
+The core routine for reading is [[PeekBuffer]] which automatically advances the
+peeker as well.
+<<Privatissima of [[GUSIRingBuffer::Peeker]]>>=
+Ptr	PeekBuffer(long & len);
+<<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
+Ptr	GUSIRingBuffer::Peeker::PeekBuffer(long & len)
+{
+	long	streak;
+	
+	if (!fCurBuffer)
+		return nil;
+		
+	if (fPeek < fCurBuffer->fConsume)
+		streak = fCurBuffer->fConsume - fPeek;
+	else
+		streak = fCurBuffer->fEnd - fPeek - fCurBuffer->fSpare;
+	if (streak > fCurBuffer->fValid)
+		streak = fCurBuffer->fValid;
+	if (len > streak)
+		len	=	streak;
+	Ptr	result = fPeek;
+	<<Advance [[fPeek]] by [[len]]>>
+	
+	return result;
+}
+@
+
+<<Advance [[fPeek]] by [[len]]>>=
+fPeek	+=	len;
+if (fPeek == fCurBuffer->fEnd-fCurBuffer->fSpare)
+	fPeek = fCurBuffer->fBuffer;
+if (fPeek == fCurBuffer->fConsume) {
+	while ((fCurBuffer = fCurBuffer->fNewBuffer) && !fCurBuffer->fValid)
+		;
+	if (fCurBuffer)
+		fPeek = fCurBuffer->fConsume;
+}
+@
+
+The implementation of [[Peek]] itself is then fairly simple.
+<<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
+void GUSIRingBuffer::Peeker::Peek(Ptr to, long & len)
+{
+	long	part;
+	long	rest;
+	Ptr		buf;
+	
+	for (rest = len; (part = rest) && (buf = PeekBuffer(part)); rest -= part) {
+		BlockMoveData(buf, to, part);
+		to		+=	part;
+	}
+	
+	len	-=	rest;
+}
+@
+
+<<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
+void GUSIRingBuffer::Peeker::Peek(GUSIScatterer & scatter, long & len)
+{
+	const iovec *	vec = scatter.IOVec();
+	iovec 			io  = vec[0];
+
+	while (!io.iov_len)
+		io = *++vec;
+
+	long part;
+	long rest = len;
+	while (part = min(rest, (long)io.iov_len)) {
+		long donepart = part;
+		Peek(io.iov_base, donepart);
+		rest   -= donepart;
+		if (donepart != part)
+			break;
+		do {
+			io = *++vec;
+		} while (!io.iov_len);
+	}
+	len 	-= rest;
+}
+@
+
+<<Inline member functions for class [[GUSIRingBuffer]]>>=
+inline void GUSIRingBuffer::Peek(Ptr to, long & len)
+{
+	Peeker	peeker(*this);
+	
+	peeker.Peek(to, len);
+}
+
+inline void GUSIRingBuffer::Peek(GUSIScatterer & scatter, long & len)
+{
+	Peeker	peeker(*this);
+	
+	peeker.Peek(scatter, len);
+}
 @
 
 \end{document}
