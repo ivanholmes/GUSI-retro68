@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.11  2001/03/09 09:22:58  neeri
+% Used delete where delete[] was appropriate
+%
 % Revision 1.10  2000/12/23 06:11:55  neeri
 % Add SSH service
 %
@@ -345,8 +348,9 @@ HSetState(hostString, hsState);
 @
 		
 <<Translate host IP number to host name>>=
-char * name = inet_ntoa(ipaddr);
-sHostName   = new char[strlen(name)+1];
+hostent * ent	= gethostbyaddr((char *) &ipaddr, 0, 0);
+char * name 	= ent ? ent->h_name : inet_ntoa(ipaddr);
+sHostName   	= new char[strlen(name)+1];
 strcpy(sHostName, name);
 @
 

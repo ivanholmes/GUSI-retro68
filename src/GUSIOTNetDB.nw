@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.10  2001/04/01 07:42:27  neeri
+% Reopen on kOTProviderIsClosed
+%
 % Revision 1.9  2001/03/09 09:24:16  neeri
 % FIxed handling of network configuration changes
 %
@@ -300,10 +303,18 @@ hostent * GUSIOTNetDB::gethostbyaddr(const void * addrP, size_t len, int)
 
 	memset(otHost.fInfo.addrs, 0, kMaxHostAddrs*4);
 	otHost.fInfo.addrs[0] = addr;
+	<<Strip extra period from name>>
 	CopyHost(otHost.fInfo, unixHost);
 	
 	return &unixHost;
 }
+@
+
+Apparently, Open Transport likes appaending an extra [['.']] to the domain name.
+<<Strip extra period from name>>=
+len = strlen(otHost.fInfo.name);
+if (otHost.fInfo.name[len-1] == '.')
+	otHost.fInfo.name[len-1] = 0;
 @
 
 <<Overridden member functions for [[GUSIOTNetDB]]>>=
