@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.9  1999/04/10 04:45:05  neeri
+% Handle MacTCP errors correctly
+%
 % Revision 1.8  1999/03/17 09:05:04  neeri
 % Added GUSITimer, expanded docs
 %
@@ -54,8 +57,14 @@ first by all GUSI source files.
 #ifndef _GUSIInternal_
 #define _GUSIInternal_
 
+#include <ConditionalMacros.h>
+
 #define GUSI_SOURCE
 #define GUSI_INTERNAL
+
+#if !TARGET_RT_MAC_CFM
+#pragma segment GUSI
+#endif
 
 #endif /* _GUSIInternal_ */
 @
@@ -72,6 +81,8 @@ first by all GUSI source files.
 #include <memory>
 #include <utility>
 #include <algorithm>
+
+#include <ConditionalMacros.h>
 
 <<Definition of compiler features>>
 <<Definition of hook handling>>
@@ -110,8 +121,69 @@ first by all GUSI source files.
 
 If possible, we use unnamed namespaces to wrap internal code.
 <<Definition of compiler features>>=
+#ifdef __MWERKS__
 #define GUSI_COMPILER_HAS_NAMESPACE
+#endif
+
+#ifdef GUSI_COMPILER_HAS_NAMESPACE
+#define GUSI_USING_STD_NAMESPACE using namespace std; using namespace std::rel_ops;
+#else
+#define GUSI_USING_STD_NAMESPACE
+#endif
+
 @ %def GUSI_COMPILER_HAS_NAMESPACE
+
+Asynchronous MacOS calls need completion procedures which in classic 68K code 
+often take parameters in address registers. The way to handle this differs
+a bit between compilers. Note that the [[pascal]] keyword is ignored when
+generating CFM code.
+<<Definition of compiler features>>=
+#if GENERATINGCFM
+#define GUSI_COMPLETION_PROC_A0(proc, type) \
+	void (*const proc##Entry)(type * param) 	= 	proc;
+#define GUSI_COMPLETION_PROC_A1(proc, type) \
+	void (*const proc##Entry)(type * param) 	= 	proc;
+#elif defined(__MWERKS__)
+#define GUSI_COMPLETION_PROC_A0(proc, type) \
+	static pascal void proc##Entry(type * param : __A0) { proc(param); }
+#define GUSI_COMPLETION_PROC_A1(proc, type) \
+	static pascal void proc##Entry(type * param : __A1) { proc(param); }
+#else
+void * GUSIGetA0()  ONEWORDINLINE(0x2008);
+void * GUSIGetA1()  ONEWORDINLINE(0x2009);
+#define GUSI_COMPLETION_PROC_A0(proc, type) \
+	static pascal void proc##Entry() 		\
+		{ proc(reinterpret_cast<type *>(GUSIGetA0())); }
+#define GUSI_COMPLETION_PROC_A1(proc, type) \
+	static pascal void proc##Entry() 		\
+		{ proc(reinterpret_cast<type *>(GUSIGetA1())); }
+#endif
+@ %define GUSI_COMPLETION_PROC_A0 GUSI_COMPLETION_PROC_A1
+
+SC seems to have an issue with mutable fields. 
+<<Definition of compiler features>>=
+#if defined(__SC__)
+#define GUSI_MUTABLE(class, field) const_cast<class *>(this)->field
+#else
+#define GUSI_MUTABLE(class, field) field
+#endif
+@
+
+SC doesn't seem to support the new for scoping rules yet.
+<<Definition of compiler features>>=
+#if defined(__SC__) || defined(__MRC__)
+#define for	if (0) ; else for
+#endif
+@
+
+The MPW compilers don't predeclare [[qd]].
+<<Definition of compiler features>>=
+#if defined(__SC__) || defined(__MRC__)
+#define GUSI_NEEDS_QD	QDGlobals	qd;
+#else
+#define GUSI_NEEDS_QD	
+#endif
+@
 
 \subsection{Definition of hook handling}
 

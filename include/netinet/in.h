@@ -151,16 +151,10 @@ struct sockaddr_in {
  * The ip_dst is used for the first-hop gateway when using a source route
  * (this gets put into the header proper).
  */
-#ifdef __MWERKS__
-#pragma cplusplus off
-#endif
-struct ip_opts {
+typedef struct {
 	struct	in_addr ip_dst;		/* first hop, 0 w/o src rt */
 	char	ip_opts[40];		/* actually variable in size */
-};
-#ifdef __MWERKS__
-#pragma cplusplus reset
-#endif
+} ip_opts;
 
 /*
  * Options for use with [gs]etsockopt at the IP level.

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.7  1999/04/29 05:33:18  neeri
+% Fix fcntl prototype
+%
 % Revision 1.6  1999/03/29 09:51:29  neeri
 % New configuration system with support for hardcoded configurations.
 %
@@ -378,7 +381,7 @@ DIR * opendir(const char * path)
 	
 	GUSIDirectory * dir = factory->opendir(path);
 	
-	return dir ? new GUSIDirPtr(dir) : 0;
+	return dir ? reinterpret_cast<DIR *>(new GUSIDirPtr(dir)) : 0;
 }
 @ %def opendir
 
@@ -489,9 +492,14 @@ int	gettimeofday(struct timeval * tv, struct timezone * tz)
 [[localtime]] returns the local time in a broken down record, [[gmtime]] does the
 same with UTC time. Our versions measure from 1904 and are thread safe.
 <<POSIX function wrappers>>=
+extern "C" void GUSIKillTM(void * t) 
+{
+	delete reinterpret_cast<tm *>(t);
+}
+
 static tm * get_tm()
 {
-	static GUSISpecificData<tm>	sTM;
+	static GUSISpecificData<tm, GUSIKillTM>	sTM;
 	
 	return sTM.get();
 }
@@ -1016,6 +1024,20 @@ char *inet_ntoa(in_addr addr)
 @ %def inet_ntoa
 
 <<Socket function wrappers>>=
+long gethostid()
+{
+	return GUSINetDB::Instance()->gethostid();
+}
+@ %def gethostid
+
+<<Socket function wrappers>>=
+int gethostname(char *machname, int buflen)
+{
+	return GUSINetDB::Instance()->gethostname(machname, buflen);
+}
+@ %def gethostname
+
+<<Socket function wrappers>>=
 void setprotoent(int stayopen)
 {
 	GUSINetDB::Instance()->setprotoent(stayopen);
@@ -1110,11 +1132,11 @@ int fgetfileinfo(const char * path, OSType * creator, OSType * type)
 	return factory->fgetfileinfo(path, creator, type);
 }
 
-int fsetfileinfo(const char * path, OSType creator, OSType type)
+void fsetfileinfo(const char * path, OSType creator, OSType type)
 {
 	GUSIDeviceRegistry *	factory	= GUSIDeviceRegistry::Instance();
 	
-	return factory->fsetfileinfo(path, creator, type);
+	factory->fsetfileinfo(path, creator, type);
 }
 @ %def fgetfileinfo fsetfileinfo
 

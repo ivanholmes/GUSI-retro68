@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISpecific.nw,v $
+% Revision 1.5  1999/04/29 04:58:20  neeri
+% Fix key destruction bug
+%
 % Revision 1.4  1999/03/17 09:05:13  neeri
 % Added GUSITimer, expanded docs
 %
@@ -57,7 +60,10 @@ typedef struct GUSISpecific	GUSISpecific;
 #include "GUSIContext.h"
 #include "GUSIDiag.h"
 
-#include <utility.h>
+#include <utility>
+
+GUSI_USING_STD_NAMESPACE
+
 #include <TextUtils.h>
 
 <<Member functions for class [[GUSISpecific]]>>
@@ -80,11 +86,11 @@ public:
 	GUSISpecific(GUSISpecificDestructor destructor = nil);
 	~GUSISpecific();
 	
-	void 		Destruct(void * data);
+	void 					Destruct(void * data);
 private:
-	void	  (*fDestructor)(void * data);
-	unsigned		fID;
-	static unsigned	sNextID;
+	GUSISpecificDestructor	fDestructor;
+	unsigned				fID;
+	static unsigned			sNextID;
 };
 @ %def GUSISpecific
 
@@ -110,15 +116,16 @@ private:
 To simplify having a particular variable assume a different instance in every
 thread, we define the [[GUSISpecificData]] template.
 <<Definition of template [[GUSISpecificData]]>>=
-template <class T, GUSISpecificDestructor D=nil> 
+template <class T, GUSISpecificDestructor D> 
 class GUSISpecificData {
 public:
-	T & operator*() { return *get(); }
-	T * operator->(){ return get();  }
+	GUSISpecificData() : fKey(D)    		{										}
+	T & operator*() 						{ return *get(); 						}
+	T * operator->()						{ return get();  						}
 	
-	GUSISpecific *	Key() const { return &fKey; }
+	const GUSISpecific *	Key() const 	{ return &fKey; 						}
 	T * get(GUSISpecificTable * table);
-	T * get()					{ return get(GUSIContext::Current()); }
+	T * get()								{ return get(GUSIContext::Current()); 	}
 protected:
 	GUSISpecific	fKey;
 };

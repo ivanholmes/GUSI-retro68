@@ -60,10 +60,20 @@ Cupertino, CA 95014					Email:	<neeri@iis.ee.ethz.ch>
 
 RELEASE NOTES
 
-Version 2.0a5
+Version 2.0b2  31May99
 
- - A release distributed to very few people on a need-to-know basis only.
+ - Added support for SC[pp] and MrC[pp] compilers. I compiled with SCpp 8.8.4d1c1
+   and MrCpp 4.1.0a5c3, and intend to maintain the code for newer, but not older 
+	versions of these compilers.
+ - Added back STDIN_FILENO & co. Fixed various bad comments in header guards
+   [Chris Jacobson].
+ - select for OpenTransport datagram (UDP) sockets was broken [Philippe Lang].
+ - Allow recursive locks for mutexes.
  
+ 
+Version 2.0b1	14Apr99
+
+ - Added support for broadcast and multicast options [Tom Bayley, Quinn].
  - Rewrote GUSIConfig in C++.
  - Brought documentation up to date.
  - Event handling for AppleEvents was broken [Chris Jacobson].

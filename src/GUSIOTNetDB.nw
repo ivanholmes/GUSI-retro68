@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMTNetDB.nw,v $
+% $Log: GUSIOTNetDB.nw,v $
+% Revision 1.1  1999/03/17 09:05:10  neeri
+% Added GUSITimer, expanded docs
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -25,9 +28,9 @@
 
 <<Definition of class [[GUSIOTNetDB]]>>
 
-#endif GUSI_INTERNAL
+#endif /* GUSI_INTERNAL */
 
-#endif _GUSIOTNetDB_
+#endif /* _GUSIOTNetDB_ */
 @
 
 <<GUSIOTNetDB.cp>>=
@@ -74,7 +77,7 @@ public:
 	
 	<<Overridden member functions for [[GUSIOTNetDB]]>>
 private:
-	GUSISpecificData<GUSIhostent>	fHost;
+	GUSISpecificData<GUSIhostent, GUSIKillHostEnt>	fHost;
 	<<Privatissima of [[GUSIOTNetDB]]>>
 };
 @ %def GUSIOTNetDB

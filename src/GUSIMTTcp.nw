@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.9  1999/03/17 09:05:08  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.8  1998/11/22 23:06:55  neeri
 % Releasing 2.0a4 in a hurry
 %
@@ -62,7 +65,7 @@ __END_DECLS
 
 #endif /* GUSI_SOURCE */
 
-#endif // _GUSIMTTcp_
+#endif /* _GUSIMTTcp_ */
 @
 
 <<GUSIMTTcp.cp>>=
@@ -238,7 +241,7 @@ void GUSIMTTSend(GUSIMTTcpSocket * sock)
 			PBControlAsync(ParmBlkPtr(&sock->fSendPB));
 		} 
 	} else {
-		valid = min(valid, min(65535UL, sock->fOutputBuffer.Size() >> 1));
+		valid = min(valid, min((size_t)65535, sock->fOutputBuffer.Size() >> 1));
 
 		sock->fSendWDS.fDataPtr	= 
 			static_cast<Ptr>(sock->fOutputBuffer.ConsumeBuffer(valid));
@@ -300,7 +303,7 @@ void GUSIMTTRecv(GUSIMTTcpSocket * sock)
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTRecv), sock);
 	else {
 		sock->fInputBuffer.ClearDefer();
-		free = min(free, min(65535UL, sock->fInputBuffer.Size() >> 1));
+		free = min(free, min((size_t) 65535, sock->fInputBuffer.Size() >> 1));
 		
 		sock->fRecvPB.ioCompletion				= sock->sRecvProc;
 		sock->fRecvPB.csCode 					= TCPRcv;

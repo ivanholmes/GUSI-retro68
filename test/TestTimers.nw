@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestTimers.nw,v $
+% Revision 1.6  1999/03/17 09:05:17  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.5  1998/01/25 20:54:02  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -65,7 +68,7 @@ void main()
 	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 5, 20480, kCreateIfNeeded, &dontCare, &mul5);
 	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 7, 20480, kCreateIfNeeded, &dontCare, &mul7);
 
-	while (gLastNumber < 30) {
+	while (gLastNumber < 50) {
 		GUSIContext::Yield(false);
 	}
 	
@@ -85,17 +88,19 @@ pascal void * MultiplierThread(void * inc)
 	GUSITimer * timer 	= new GUSITimer();
 	
 	for (;;) {
-		timer->Sleep(incr*1000);
+		timer->Sleep(incr*200, true);
 		GUSIContext::Yield(true);
 		cur += incr;
 		if (gLastNumber > cur)
 			cout << "Oops... wanted to print " << cur
-				 << " but we are already at " << gLastNumber << "." << "\n";
+				 << " but we are already at " << gLastNumber << "." << endl;
 		else if (gLastNumber == cur)
 			;
 		else 
-			cout << setw(5) << (gLastNumber = cur) << setw(12) << TickCount() << "\n";
+			cout << setw(5) << (gLastNumber = cur) << setw(12) << TickCount() << endl;
 	}
+	
+	return 0;
 }
 @
 

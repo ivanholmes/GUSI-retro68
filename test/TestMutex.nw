@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMutex.nw,v $
+% Revision 1.2  1999/03/17 09:05:16  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.1  1998/01/25 21:02:55  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -22,6 +25,7 @@ This program tests mutexes and condition variables.
 #include <iostream.h>
 #include <iomanip.h>
 #include <string.h>
+#include <stdlib.h>
 #include <pthread.h>
 #include <unistd.h>
 #include <time.h>
@@ -68,7 +72,7 @@ void main()
 
 And so are the piggies and the big bad wolf.
 <<Thread procedures for [[TestMutex]]>>=
-void * GoToMarket(void * s)
+extern "C" void * GoToMarket(void * s)
 {
 	int apples = 0;
 	
@@ -98,7 +102,7 @@ void * GoToMarket(void * s)
 	return 0;
 }
 
-void * HuffAndPuff(void *)
+extern "C" void * HuffAndPuff(void *)
 {
 	for (int leave = 0; !leave;) {
 		usleep((rand() % 5) * 10000);

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.13 1999/03/17 09:05:14 neeri Exp $
+% $Id: Makefile.nw,v 1.14 1999/04/29 04:57:03 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.14  1999/04/29 04:57:03  neeri
+% Added Sfio Support
+%
 % Revision 1.13  1999/03/17 09:05:14  neeri
 % Added GUSITimer, expanded docs
 %
@@ -52,6 +55,7 @@
 \section{Build rules for GUSI}
 
 <<Makefile.mk>>=
+<<Paths to be configured>>
 <<Compiler options for GUSI>>
 <<Files for GUSI>>
 <<Directory locations for GUSI>>
@@ -63,19 +67,31 @@
 <<Bulk build rules for GUSI>>
 @
 
-Our build target for development is the Metrowerks C/C++ compiler.
+For some parts of GUSI, you may want to use STLport and/or SFIO. If so, specify their paths here.
+<<Paths to be configured>>=
+SFIOInc		=	-i ::::sfio98:src:lib:sfio:
+STLportInc	=	-i ::::STLport-3.12.3:stl:
+@
+
+Our build targets are the Metrowerks C/C++ compiler and the standard MPW compilers SCpp and MrC.
 <<Compiler options for GUSI>>=
-CWarn		= 	-w noimplicitconv,nostructclass,nopossible
-CInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: -i ::::sfio98:src:lib:sfio:
-COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on ${CWarn} ${CInc}
-C68K		=	MWC68K ${COpt} -model far -mbg on
-CPPC		=	MWCPPC ${COpt} -traceback
+MWCWarn		= 	-w noimplicitconv,nostructclass,nopossible
+MWCInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc}
+MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  ${SFIOInc} ${STLportInc}
+COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on 
+Opt68K		=	-model far -mc68020 -mbg on
+OptPPC		=	-traceback
+MWCOpt		=	${COpt} ${MWCInc} ${MWCWarn}
+MPWOpt		=	${COpt} ${MPWInc} -ER -includes unix -w 2
+C68K		=	MWC68K ${MWCOpt} ${Opt68K}
+CPPC		=	MWCPPC ${MWCOpt} ${OptPPC}
+CSC			=	SCpp ${MPWOpt} ${Opt68K}
+CMRC		=	MrCpp ${MPWOpt} ${OptPPC}
 ROptions 	= 	-i :
 Lib68K		=	MWLink68K -xm library -sym on
 LibPPC		=	MWLinkPPC -xm library -sym on
-LOpt		= 	-sym on -w -xm mpwtool
-Link68K		=	MWLink68K ${LOpt} -model far
-LinkPPC		=	MWLinkPPC ${LOpt} 
+LibSC		=	Lib -sym on -d
+LibMrC		=	PPCLink -xm l -sym on -d
 @
 
 <<Top level rules for GUSI>>=
@@ -86,9 +102,11 @@ source 	:	tangled $(TANGLED)
 		::scripts:EzDepend -f Makefile.mk :tangled:Å.cp -i ::include
 	End
 	Echo > source
-lib		:	lib-ppc lib-68k 
+lib		:	lib-ppc lib-68k lib-sc lib-mrc
 lib-68k	:	source $(GUSILIBS68K)
 lib-ppc	:	source $(GUSILIBSPPC)
+lib-sc	:	source $(GUSILIBSSC)
+lib-mrc	:	source $(GUSILIBSMRC)
 @
 
 The GUSI distribution consists of a variety of file types.
@@ -134,19 +152,25 @@ MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
 SIOUXSRC	=	$(SIOUXWEBS:s/.nw/.cp/)
 FORWARDSRC	= 	GUSIPOSIX.cp
 SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC)
+MPWSOURCES	= 	$(CORESRC) $(MPWSRC)
 @
 
 The C++ files get compiled into object files.
 <<Object files for GUSI>>=
 OBJ68K		=	{$(SOURCES)}.68K.o
 OBJPPC		=	{$(SOURCES)}.PPC.o
+OBJSC		=	{$(MPWSOURCES)}.SC.o
+OBJMRC		=	{$(MPWSOURCES)}.MrC.o
 @
 
 And finally, the object files get linked into libraries.
 <<Library files for GUSI>>=
 GUSIL		=	Core MSL Sfio MPW SIOUX
+GUSILMPW	=	Core MPW
 GUSILIBS68K	=	GUSI_{$(GUSIL)}.68K.Lib GUSI_Forward.68K.Lib
 GUSILIBSPPC	=	GUSI_{$(GUSIL)}.PPC.Lib
+GUSILIBSSC	=	GUSI_{$(GUSILMPW)}.SC.Lib
+GUSILIBSMRC	=	GUSI_{$(GUSILMPW)}.MrC.Lib
 @
 
 All files in the {\tt web} subdirectory are original. All files in {\tt tangled} and
@@ -161,6 +185,8 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 .SOURCE.o	:	":obj"
 .SOURCE.68K	:	":obj"
 .SOURCE.PPC	:	":obj"
+.SOURCE.SC	:	":obj"
+.SOURCE.MrC	:	":obj"
 .SOURCE.Lib	:	"::lib"
 @
 
@@ -177,10 +203,10 @@ Most targets can be defined by a pattern rules, combined with a directory rule.
 %.PPC.o		:	%
 	Set Echo 0
 	Set SrcPPC "{{SrcPPC}} $<"
-%.o.68K		:	%
-	$(C68K) -t -ext .o.68K $< -o :Obj:
-%.o.PPC		:	%
-	$(CPPC) -t -ext .o.PPC $< -o :Obj:
+%.SC.o		:	%
+	$(CSC)  $< -o $@
+%.MrC.o		:	%
+	$(CMRC)  $< -o $@
 @
 
 <<Object build rules for GUSI>>=
@@ -199,6 +225,10 @@ GUSI_Core.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(CORESRC)}.68K.o
 GUSI_Core.PPC.Lib	:	ObjectsPPC
 	$(LibPPC) -o $@ :obj:{$(CORESRC)}.PPC.o
+GUSI_Core.SC.Lib	:	ObjectsSC
+	$(LibSC) -o $@ :obj:{$(CORESRC)}.SC.o
+GUSI_Core.MrC.Lib	:	ObjectsMrC
+	$(LibMrC) -o $@ :obj:{$(CORESRC)}.MrC.o
 GUSI_MSL.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(MSLSRC)}.68K.o
 GUSI_MSL.PPC.Lib	:	ObjectsPPC
@@ -211,6 +241,10 @@ GUSI_MPW.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(MPWSRC)}.68K.o GUSIMPWGlue.68K.Lib
 GUSI_MPW.PPC.Lib	:	ObjectsPPC
 	$(LibPPC) -o $@ :obj:{$(MPWSRC)}.PPC.o
+GUSI_MPW.SC.Lib	:	ObjectsSC
+	$(LibSC) -o $@ :obj:{$(MPWSRC)}.SC.o GUSIMPWGlue.SC.Lib
+GUSI_MPW.MrC.Lib	:	ObjectsMrC
+	$(LibMrC) -o $@ :obj:{$(MPWSRC)}.MrC.o 
 GUSI_SIOUX.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(SIOUXSRC)}.68K.o
 GUSI_SIOUX.PPC.Lib	:	ObjectsPPC
@@ -247,6 +281,9 @@ ObjectsPPC	:	obj "::lib" $(OBJPPC)
 		${CPPC} -t -fatext {{SrcPPC}} -o :Obj:
 	End
 	echo > ObjectsPPC
+	
+ObjectsSC	:	obj "::lib" $(OBJSC) 	
+ObjectsMrC	:	obj "::lib" $(OBJMRC) 	
 @
 
 \end{document}

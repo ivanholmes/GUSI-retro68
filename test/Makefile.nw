@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.12 1998/11/22 23:07:03 neeri Exp $
+% $Id: Makefile.nw,v 1.13 1999/03/17 09:05:15 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.13  1999/03/17 09:05:15  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.12  1998/11/22 23:07:03  neeri
 % Releasing 2.0a4 in a hurry
 %
@@ -49,6 +52,7 @@
 \section{Build rules for GUSI Examples}
 
 <<Makefile.mk>>=
+<<Paths to be configured>>
 <<Compiler options for GUSI>>
 <<Libraries for GUSI tests>>
 <<Source files for GUSI>>
@@ -61,19 +65,34 @@
 
 \subsection{General build structure}
 
-Our build target for development is the Metrowerks C/C++ compiler.
+For some parts of GUSI, you may want to use STLport and/or SFIO. If so, specify their paths here.
+<<Paths to be configured>>=
+SFIOInc		=	-i ::::sfio98:src:lib:sfio:
+STLportInc	=	-i ::::STLport-3.12.3:stl:
+@
+
+Our build targets are the Metrowerks C/C++ compiler and the standard MPW compilers SCpp and MrC.
 <<Compiler options for GUSI>>=
-CWarn		= 	-w noimplicitconv,nostructclass,nopossible
-CInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}"
-COpt		=	-d OLDROUTINENAMES=0 -bool on -sym on ${CWarn} ${CInc}
-C68K		=	MWC68K ${COpt} -model far -mbg on
-CPPC		=	MWCPPC ${COpt} -traceback
+MWCWarn		= 	-w noimplicitconv,nostructclass,nopossible
+MWCInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers: ${SFIOInc}
+MPWInc		= 	-i ::include -i "{{CIncludes}}" -i ::DCon:Headers:  ${SFIOInc} ${STLportInc}
+COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on 
+Opt68K		=	-model far -mc68020 -mbg on
+OptPPC		=	-traceback
+MWCOpt		=	${COpt} ${MWCInc} ${MWCWarn}
+MPWOpt		=	${COpt} ${MPWInc} -ER -includes unix -w 2 
+C68K		=	MWC68K ${MWCOpt} ${Opt68K}
+CPPC		=	MWCPPC ${MWCOpt} ${OptPPC}
+CSC			=	SCpp ${MPWOpt} ${Opt68K}
+CMRC		=	MrCpp ${MPWOpt} ${OptPPC}
 ROptions 	= 	-i :
-Lib68K		=	MWLink68K -xm library -sym on
-LibPPC		=	MWLinkPPC -xm library -sym on
-LOpt		= 	-sym on -w -xm mpwtool
-Link68K		=	MWLink68K ${LOpt} -model far
-LinkPPC		=	MWLinkPPC ${LOpt} 
+LOpt		= 	-sym on -w 
+MWLOpt		= 	${LOpt} -xm mpwtool
+Link68K		=	MWLink68K ${MWLOpt} -model far
+LinkPPC		=	MWLinkPPC ${MWLOpt} 
+MPWLOpt		=	${LOpt} -c 'MPS ' -t MPST
+LinkSC		=	Link ${MPWLOpt}  -model far -srtsg all -br 020
+LinkMrC		= 	PPCLink ${MPWLOpt}
 @
 
 <<Top level rules for GUSI>>=
@@ -109,6 +128,8 @@ are built from nowebs, and BSD 4.4 headers which are included as is.
 .SOURCE.o	:	":obj"
 .SOURCE.68K	:	":obj"
 .SOURCE.PPC	:	":obj"
+.SOURCE.SC	:	":obj"
+.SOURCE.MrC	:	":obj"
 .SOURCE.Lib	:	"::lib"
 @
 
@@ -124,10 +145,18 @@ Most targets can be defined by a pattern rules, combined with a directory rule.
 %.PPC.o		:	%
 	Set Echo 0
 	Set SrcPPC "{{SrcPPC}} $<"
+%.SC.o		:	%
+	$(CSC)  $< -o $@
+%.MrC.o		:	%
+	$(CMRC)  $< -o $@
 %.o.68K		:	%
 	$(C68K) -t -ext .o.68K $< -o :Obj:
 %.o.PPC		:	%
 	$(CPPC) -t -ext .o.PPC $< -o :Obj:
+%.o.SC		:	%
+	$(CSC)  $< -o $@
+%.o.MrC		:	%
+	$(CMRC)  $< -o $@
 @
 
 <<Object build rules for GUSI>>=
@@ -163,66 +192,94 @@ C/C++ library untouched.
 @
 
 <<Build rules for [[TestTimers]]>>=
-tests	::	TestTimers.68K TestTimers.PPC
+tests	::	TestTimers.68K TestTimers.PPC TestTimers.SC TestTimers.MrC
 
 TestTimers.68K : TestTimers.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestTimers.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestTimers.cp.o.68K}
+	${Link68K} -o TestTimers.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestTimers.cp.o.68K}
 TestTimers.PPC : TestTimers.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestTimers.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestTimers.cp.o.PPC}
+	${LinkPPC} -o TestTimers.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestTimers.cp.o.PPC}
+TestTimers.SC : TestTimers.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestTimers.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestTimers.cp GUSIConfig_MTINET.c}.o.SC
+TestTimers.MrC : TestTimers.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestTimers.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestTimers.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestPipes]]>>=
-tests	::	TestPipes.68K TestPipes.PPC
+tests	::	TestPipes.68K TestPipes.PPC TestPipes.SC TestPipes.MrC
 
 TestPipes.68K : TestPipes.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestPipes.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestPipes.cp.o.68K}
+	${Link68K} -o TestPipes.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestPipes.cp.o.68K}
 TestPipes.PPC : TestPipes.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestPipes.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestPipes.cp.o.PPC}
+	${LinkPPC} -o TestPipes.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestPipes.cp.o.PPC}
+TestPipes.SC : TestPipes.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestPipes.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestPipes.cp GUSIConfig_MTINET.c}.o.SC
+TestPipes.MrC : TestPipes.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestPipes.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestPipes.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestMTTcp]]>>=
-tests	::	TestMTTcp.68K TestMTTcp.PPC
-
+tests	::	TestMTTcp.68K TestMTTcp.PPC TestMTTcp.SC TestMTTcp.MrC
+ 
 TestMTTcp.68K : TestMTTcp.cp.o.68K $(GUSICore68K)
-	${Link68K} -o TestMTTcp.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestMTTcp.cp.o.68K}
+	${Link68K} -o TestMTTcp.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMTTcp.cp.o.68K}
 TestMTTcp.PPC : TestMTTcp.cp.o.PPC $(GUSICorePPC)
-	${LinkPPC} -o TestMTTcp.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMTTcp.cp.o.PPC}
+	${LinkPPC} -o TestMTTcp.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMTTcp.cp.o.PPC}
+TestMTTcp.SC : TestMTTcp.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestMTTcp.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestMTTcp.cp GUSIConfig_MTINET.c}.o.SC
+TestMTTcp.MrC : TestMTTcp.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestMTTcp.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestMTTcp.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestFileSpecs]]>>=
-tests	::	TestFileSpecs.68K TestFileSpecs.PPC
+tests	::	TestFileSpecs.68K TestFileSpecs.PPC TestFileSpecs.SC TestFileSpecs.MrC
 
 TestFileSpecs.68K : TestFileSpecs.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestFileSpecs.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestFileSpecs.cp.o.68K}
+	${Link68K} -o TestFileSpecs.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestFileSpecs.cp.o.68K}
 TestFileSpecs.PPC : TestFileSpecs.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestFileSpecs.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestFileSpecs.cp.o.PPC}
+	${LinkPPC} -o TestFileSpecs.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestFileSpecs.cp.o.PPC}
+TestFileSpecs.SC : TestFileSpecs.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestFileSpecs.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestFileSpecs.cp GUSIConfig_MTINET.c}.o.SC
+TestFileSpecs.MrC : TestFileSpecs.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestFileSpecs.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestFileSpecs.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestHTGet]]>>=
-tests	::	TestHTGet.68K TestHTGet.PPC
+tests	::	TestHTGet.68K TestHTGet.PPC TestHTGet.SC TestHTGet.MrC
 
 TestHTGet.68K : TestHTGet.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestHTGet.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.68K
+	${Link68K} -o TestHTGet.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.68K
 TestHTGet.PPC : TestHTGet.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestHTGet.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.PPC
+	${LinkPPC} -o TestHTGet.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.PPC
+TestHTGet.SC : TestHTGet.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestHTGet.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.SC
+TestHTGet.MrC : TestHTGet.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestHTGet.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestHTGet.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestDuplicate]]>>=
-tests	::	TestDuplicate.68K TestDuplicate.PPC
+tests	::	TestDuplicate.68K TestDuplicate.PPC TestDuplicate.SC TestDuplicate.MrC
 
 TestDuplicate.68K : TestDuplicate.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestDuplicate.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.68K
+	${Link68K} -o TestDuplicate.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.68K
 TestDuplicate.PPC : TestDuplicate.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestDuplicate.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.PPC
+	${LinkPPC} -o TestDuplicate.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.PPC
+TestDuplicate.SC : TestDuplicate.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestDuplicate.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.SC
+TestDuplicate.MrC : TestDuplicate.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestDuplicate.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestDuplicate.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestMutex]]>>=
-tests	::	TestMutex.68K TestMutex.PPC
+tests	::	TestMutex.68K TestMutex.PPC TestMutex.SC TestMutex.MrC
 
 TestMutex.68K : TestMutex.cp.o.68K $(GUSICore68K)
-	${Link68K} -o TestMutex.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestMutex.cp.o.68K}
+	${Link68K} -o TestMutex.68K $(DCon68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMutex.cp.o.68K}
 TestMutex.PPC: TestMutex.cp.o.PPC $(GUSICorePPC)
-	${LinkPPC} -o TestMutex.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMutex.cp.o.PPC}
+	${LinkPPC} -o TestMutex.PPC $(DConPPC) $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMutex.cp.o.PPC}
+TestMutex.SC : TestMutex.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestMutex.SC $(DConSC) $(LibFilesSC) $(GUSICoreSC) :Obj:{TestMutex.cp GUSIConfig_MTINET.c}.o.SC
+TestMutex.MrC : TestMutex.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestMutex.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestMutex.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 \subsection{Low level (file descriptor) examples}
@@ -234,21 +291,29 @@ The next group works on the level of POSIX I/O.
 @
 
 <<Build rules for [[TestMPWFD]]>>=
-tests	::	TestMPWFD.68K TestMPWFD.PPC
+tests	::	TestMPWFD.68K TestMPWFD.PPC TestMPWFD.SC TestMPWFD.MrC
 
 TestMPWFD.68K : TestMPWFD.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestMPWFD.68K $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.68K
+	${Link68K} -o TestMPWFD.68K $(DCon68K) $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.68K
 TestMPWFD.PPC : TestMPWFD.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestMPWFD.PPC $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.PPC
+	${LinkPPC} -o TestMPWFD.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.PPC
+TestMPWFD.SC : TestMPWFD.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestMPWFD.SC $(DConSC) $(GUSIMPWSC) $(GUSICoreSC) $(LibFilesSC) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.SC
+TestMPWFD.MrC : TestMPWFD.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestMPWFD.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestMPWFD.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 <<Build rules for [[TestDaytime]]>>=
-tests	::	TestDaytime.68K TestDaytime.PPC
+tests	::	TestDaytime.68K TestDaytime.PPC TestDaytime.SC TestDaytime.MrC
 
 TestDaytime.68K : TestDaytime.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestDaytime.68K $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:{TestDaytime.cp GUSIConfig_MTINET.c}.o.68K
+	${Link68K} -o TestDaytime.68K $(DCon68K) $(GUSIMPW68K) $(GUSIForward) $(LibFiles68K) $(GUSICore68K) :Obj:{TestDaytime.cp GUSIConfig_MTINET.c}.o.68K
 TestDaytime.PPC : TestDaytime.cp.o.PPC $(GUSIPPC)
-	${LinkPPC} -o TestDaytime.PPC $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestDaytime.cp GUSIConfig_MTINET.c}.o.PPC
+	${LinkPPC} -o TestDaytime.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestDaytime.cp GUSIConfig_MTINET.c}.o.PPC
+TestDaytime.SC : TestDaytime.cp.o.SC $(GUSISC)
+	${LinkSC} -o TestDaytime.SC $(DConSC) $(GUSIMPWSC) $(GUSICoreSC) $(LibFilesSC) :Obj:{TestDaytime.cp GUSIConfig_MTINET.c}.o.SC
+TestDaytime.MrC : TestDaytime.cp.o.MrC $(GUSIMrC)
+	${LinkMrC} -o TestDaytime.MrC $(DConMrC) $(GUSIMPWMrC) $(GUSICoreMrC) $(LibFilesMrC) :Obj:{TestDaytime.cp GUSIConfig_MTINET.c}.o.MrC
 @
 
 \subsection{High level (stdio) examples}
@@ -263,20 +328,20 @@ Finally, we test the level of the various stdio libraries.
 tests	::	TestMSLTee.PPC TestMSLTee.68K 
 
 TestMSLTee.68K : TestMSLTee.cp.o.68K $(GUSI68K) $(GUSIMSL68K) 
-	${Link68K} -o TestMSLTee.68K  $(GUSIForward) $(GUSIMSL68K) $(LibFiles68K) $(GUSIMPW68K) $(GUSICore68K) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.68K
+	${Link68K} -o TestMSLTee.68K  $(DCon68K) $(GUSIForward) $(GUSIMSL68K) $(LibFiles68K) $(GUSIMPW68K) $(GUSICore68K) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.68K
 TestMSLTee.PPC : TestMSLTee.cp.o.PPC $(GUSIPPC) $(GUSIMSLPPC)
-	${LinkPPC} -o TestMSLTee.PPC $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.PPC
+	${LinkPPC} -o TestMSLTee.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestMSLTee.cp GUSIConfig_MTINET.c}.o.PPC
 @
 
 <<Build rules for [[TestHttpD]]>>=
 tests	::	 TestHttpD.PPC TestHttpD.68K TestHttpD_OT.PPC 
 
 TestHttpD.68K : TestHttpD.cp.o.68K $(GUSI68K)
-	${Link68K} -o TestHttpD.68K $(GUSIMPW68K) $(GUSIForward)  $(GUSIMSL68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.68K
+	${Link68K} -o TestHttpD.68K $(DCon68K) $(GUSIMPW68K) $(GUSIForward)  $(GUSIMSL68K) $(LibFiles68K) $(GUSICore68K) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.68K
 TestHttpD.PPC : TestHttpD.cp.o.PPC $(GUSIPPC) 
-	${LinkPPC} -o TestHttpD.PPC $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.PPC
+	${LinkPPC} -o TestHttpD.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp GUSIConfig_MTINET.c}.o.PPC
 TestHttpD_OT.PPC : TestHttpD.cp.o.PPC $(GUSIPPCOT) 
-	${LinkPPC} -o TestHttpD_OT.PPC $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp GUSIConfig_OTINET.c}.o.PPC
+	${LinkPPC} -o TestHttpD_OT.PPC $(DConPPC) $(GUSIMPWPPC) $(GUSIMSLPPC) $(GUSICorePPC) $(LibFilesPPC) :Obj:{TestHttpD.cp GUSIConfig_OTINET.c}.o.PPC
 @
 
 \subsection{Libraries used for examples}
@@ -284,8 +349,12 @@ TestHttpD_OT.PPC : TestHttpD.cp.o.PPC $(GUSIPPCOT)
 <<Libraries for GUSI tests>>=
 GUSICore68K	= ::Lib:GUSI_Core.68K.Lib
 GUSICorePPC	= ::Lib:GUSI_Core.PPC.Lib
+GUSICoreSC	= ::Lib:GUSI_Core.SC.Lib
+GUSICoreMrC	= ::Lib:GUSI_Core.MrC.Lib
 GUSIMPW68K	= ::Lib:GUSI_MPW.68K.Lib
 GUSIMPWPPC	= ::Lib:GUSI_MPW.PPC.Lib
+GUSIMPWSC	= ::Lib:GUSI_MPW.SC.Lib
+GUSIMPWMrC	= ::Lib:GUSI_MPW.MrC.Lib
 GUSIMSL68K	= ::Lib:GUSI_MSL.68K.Lib
 GUSIMSLPPC	= ::Lib:GUSI_MSL.PPC.Lib
 GUSIForward	= ::Lib:GUSI_Forward.68K.Lib
@@ -293,6 +362,10 @@ GUSI68K		= GUSIConfig_MTINET.c.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
 GUSIPPC		= GUSIConfig_MTINET.c.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
 GUSI68KOT	= GUSIConfig_OTINET.c.o.68K $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
 GUSIPPCOT	= GUSIConfig_OTINET.c.o.PPC $(GUSICorePPC) $(GUSIMPWPPC)
+GUSISC		= GUSIConfig_MTINET.c.o.SC $(GUSICore68K) $(GUSIMPW68K) $(GUSIForward)
+GUSIMrC		= GUSIConfig_MTINET.c.o.MrC $(GUSICoreMrC) $(GUSIMPWMrC)
+GUSISCOT	= GUSIConfig_OTINET.c.o.SC $(GUSICoreSC) $(GUSIMPWSC) 
+GUSIMrCOT	= GUSIConfig_OTINET.c.o.MrC $(GUSICoreMrC) $(GUSIMPWMrC)
 LibFiles68K	=	\
 	"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
 	"{{MW68KLibraries}}MSL Runtime68K.Lib"			\
@@ -304,8 +377,8 @@ LibFiles68K	=	\
 	"{{MW68KLibraries}}PLStringFuncs.glue.lib"		\
 	"{{MW68KLibraries}}OpenTransportApp.o"			\
 	"{{MW68KLibraries}}OpenTransport.o"				\
-	"{{MW68KLibraries}}OpenTptInet.o"				\
-	"::DCon:Libraries:DConCW68K (4i_8d).lib"
+	"{{MW68KLibraries}}OpenTptInet.o"
+DCon68K = "::DCon:Libraries:DConCW68K (4i_8d).lib"
 			
 LibFilesPPC	=	\
 	"{{MWPPCLibraries}}MSL MPWCRuntime.Lib"			\
@@ -320,8 +393,32 @@ LibFilesPPC	=	\
 	"{{SharedLibraries}}OpenTransportLib"			\
 	"{{SharedLibraries}}OpenTptInternetLib"			\
 	"{{MWPPCLibraries}}OpenTransportAppPPC.o"		\
-	"{{MWPPCLibraries}}OpenTptInetPPC.o"			\
-	"::DCon:Libraries:DConCWPPC.lib"
+	"{{MWPPCLibraries}}OpenTptInetPPC.o"
+DConPPC = "::DCon:Libraries:DConCWPPC.lib"
+
+LibFilesSC	=	\
+	"{{CLibraries}}CPlusLib.o"						\
+	"{{CLibraries}}StdCLib.o"						\
+	"{{Libraries}}MacRuntime.o"						\
+	"{{Libraries}}Interface.o"						\
+	"{{Libraries}}IntEnv.o"							\
+	"{{Libraries}}MathLib.o"						\
+	"{{Libraries}}ToolLibs.o"						\
+	"{{CLibraries}}IOStreams.far.o"
+DConSC = "::DCon:Libraries:DCon68K.o"
+
+LibFilesMrC	= 	\
+	"{{PPCLibraries}}MrCPlusLib.o"					\
+	"{{PPCLibraries}}PPCStdCLib.o"					\
+	"{{PPCLibraries}}StdCRuntime.o"					\
+	"{{PPCLibraries}}PPCCRuntime.o"					\
+	"{{PPCLibraries}}PowerMathLib"					\
+	"{{PPCLibraries}}PPCToolLibs.o"					\
+	"{{SharedLibraries}}InterfaceLib"				\
+	"{{SharedLibraries}}ThreadsLib"					\
+	"{{PPCLibraries}}MrCIOStreams.o"				\
+	"{{SharedLibraries}}StdCLib"
+DConMrC = "::DCon:Libraries:DConPPC.xcoff"
 @
 
 \end{document}

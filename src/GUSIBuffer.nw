@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.12  1999/03/17 09:05:05  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.11  1998/11/22 23:06:50  neeri
 % Releasing 2.0a4 in a hurry
 %
@@ -297,7 +300,7 @@ inline               GUSIScattGath::operator  void *() const
 inline int			 GUSIScattGath::Length() const		
 	{	return	fLen;		}
 inline int			 GUSIScattGath::SetLength(int len) const
-	{	return	fLen = len;	}
+	{	return	GUSI_MUTABLE(GUSIScattGath, fLen) = len;	}
 @
 
 The constructor of [[GUSIScattGath]]Êdoes a case distinction between an empty
@@ -352,15 +355,15 @@ be contiguous, so we allocate a scratch buffer and gather, if necessary.
 void * GUSIScattGath::Buffer() const
 {
 	if (!fScratch && fCount > 1) {
-		if (fScratch = NewHandle(fLen))	{
+		if (GUSI_MUTABLE(GUSIScattGath, fScratch) = NewHandle(fLen))	{
 			HLock(fScratch);
-			fBuf	=	(void *) *fScratch;
+			GUSI_MUTABLE(GUSIScattGath, fBuf)	=	(void *) *fScratch;
 			if (fGather) {
 				<<Gather [[fIo]] contents in [[fBuf]]>>
 			}
 		} else {
-			fCount	= 	0;
-			fBuf 	=	nil;
+			GUSI_MUTABLE(GUSIScattGath, fCount)	= 	0;
+			GUSI_MUTABLE(GUSIScattGath, fBuf) 	=	nil;
 		}
 	}
 	

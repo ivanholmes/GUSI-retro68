@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTNetDB.nw,v $
+% Revision 1.3  1999/03/17 09:05:08  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.2  1998/10/25 11:57:36  neeri
 % Ready to release 2.0a3
 %
@@ -26,9 +29,9 @@
 
 <<Definition of class [[GUSIMTNetDB]]>>
 
-#endif GUSI_INTERNAL
+#endif /* GUSI_INTERNAL */
 
-#endif _GUSIMTNetDB_
+#endif /* _GUSIMTNetDB_ */
 @
 
 <<GUSIMTNetDB.cp>>=
@@ -57,8 +60,8 @@ public:
 	
 	<<Overridden member functions for [[GUSIMTNetDB]]>>
 private:
-	GUSIMTNetDB()					{}
-	GUSISpecificData<GUSIhostent>	fHost;
+	GUSIMTNetDB()									{}
+	GUSISpecificData<GUSIhostent,GUSIKillHostEnt>	fHost;
 	static OSErr	sResolverState;
 };
 @ %def GUSIMTNetDB

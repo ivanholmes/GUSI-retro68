@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.7  1999/03/17 09:05:05  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.6  1999/02/25 03:34:24  neeri
 % Introduced GUSIContextFactory, simplified wakeup
 %
@@ -101,7 +104,9 @@ typedef struct GUSIContext GUSIContext;
 #include <QuickDraw.h>
 #include <Devices.h>
 
-#include <utility.h>
+#include <utility>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Implementation of completion handling>>
 @
@@ -222,6 +227,7 @@ public:
 	
 	static GUSIContextQueue::iterator	begin()	{	return sContexts.begin();	}
 	static GUSIContextQueue::iterator	end()	{	return sContexts.end();		}
+	static void	LiquidateAll()					{ 	sContexts.LiquidateAll(); 	}
 protected:
 	<<Friends of [[GUSIContext]]>>
 
@@ -331,6 +337,8 @@ inline bool				GUSIProcess::Threading()
 							{ return fTaskRef!=0;}
 @
 <<Implementation of completion handling>>=
+GUSI_NEEDS_QD
+
 GUSIProcess::GUSIProcess(bool threading)
 {
 	GetCurrentProcess(&fProcess);
@@ -429,14 +437,20 @@ bool						fWakeup;
 OSErr						fError;
 int							fErrno;
 int							fHostErrno;
+class Queue : public GUSIContextQueue {
+public:
+	void LiquidateAll();
+	
+	~Queue()			{ LiquidateAll(); }
+};
 
-static GUSIContextQueue		sContexts;
-static GUSIContext *		sCurrentContext;
-static bool					sHasThreading;
+static Queue			sContexts;
+static GUSIContext *	sCurrentContext;
+static bool				sHasThreading;
 <<Implementation of completion handling>>=
-GUSIContextQueue 	GUSIContext::sContexts;
-GUSIContext * 		GUSIContext::sCurrentContext;
-bool				GUSIContext::sHasThreading;
+GUSIContext::Queue 		GUSIContext::sContexts;
+GUSIContext * 			GUSIContext::sCurrentContext;
+bool					GUSIContext::sHasThreading;
 @
 
 The [[GUSIContext]] constructor links the context into the queue of existing
@@ -528,26 +542,16 @@ GUSIContext::~GUSIContext()
 
 Furthermore, at the end of an application, we need some global cleanup. This
 is especially true for MPW tools.
-<<Friends of [[GUSIContext]]>>=
-class liquidator;
-friend class liquidator;
-<<Privatissima of [[GUSIContext]]>>=
-class liquidator {
-public:
-	~liquidator();
-};
-static liquidator		sLiquidator;
 <<Implementation of completion handling>>=
-GUSIContext::liquidator	GUSIContext::sLiquidator;
-
-GUSIContext::liquidator::~liquidator()
+void GUSIContext::Queue::LiquidateAll()
 {
-	while (!GUSIContext::sContexts.empty())
-		GUSIContext::sContexts.front()->Liquidate();
+	while (!empty())
+		front()->Liquidate();
 }
 
 void GUSIContext::Liquidate()
 {
+	GUSI_MESSAGE4(("GUSIContext::Queue::Liquidate %08x\n", fThreadID));
 	switch (fThreadID) {
 	case kApplicationThreadID:	// Main thread, restore switchers
 		if (sHasThreading) {
@@ -904,14 +908,8 @@ static void GUSIIODone(IOParam * pb)
 	if (Context(pb)) 
 		Context(pb)->Wakeup();
 }
-#if !GENERATINGCFM
-static void GUSIIODoneEntry(IOParam * pb : __A0)  
-{ 
-	GUSIIODone(pb); 
-}
-#else
-#define GUSIIODoneEntry		GUSIIODone
-#endif
+
+GUSI_COMPLETION_PROC_A0(GUSIIODone, IOParam)
 @
 
 Since we (or at least I) never quite know when a call is executed synchronously,
