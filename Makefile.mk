@@ -1,52 +1,29 @@
 #######################################################################
-# 	$Id$
+# 	$Id: Makefile.mk,v 1.1.1.1 1996/11/03 02:43:32 neeri Exp $
 #
 #	Project	:	GUSI 2				-	Grand Unified Socket Interface
 #	File	:	Makefile			-	Build examples
 #	Author	:	Matthias Neeracher		Language	:	dmake
 #	
-#	$Log: Makefile,v $
-#######################################################################
-
-#######################################################################
-# Files
+#	$Log: Makefile.mk,v $
+# Revision 1.1.1.1  1996/11/03  02:43:32  neeri
+# Imported into CVS
 #
-
-HEADERS	=	GUSISocket.h	GUSIDiag.h		GUSIBasics.h	GUSIBuffer.h
-SOURCE	=	GUSISocket.cp	GUSIDiag.cp		GUSIBasics.cp	GUSIBuffer.cp
-OBJECTS	=	$(SOURCE:s/.cp/.68K.o/)
-HTML	=	$(SOURCE:s/.cp/.html/)
-
 #######################################################################
-# Directories
-#
-
-.SOURCE.nw	:	"::web"
-.SOURCE.h	:	"::include"
-.SOURCE.o	:	Obj
-.SOURCE.html:	"::HTML"
-
-#######################################################################
-# Pattern rules
-#
-
-%.h		: %.nw
-	nountangle '-c++' -t -R$*.h $< 		> $@
-%.cp	: %.nw
-	nountangle '-c++' -t -R$*.cp $<		> $@
-%.mk	: %.nw
-	nountangle -make -t -R$*.mk $<		> $@
-%.html	: %.nw
-	noweave -filter l2h -x -html -t4 $<	> $@
-%.68K.o	: %.cp
-	Set Src "{{Src}} $<"
 
 #######################################################################
 # Build rules
 #
-startsrc .PHONY	:
-	Set Src ""
-source .PHONY	:	Makefile.mk $(HEADERS) $(SOURCE)
-object .PHONY	:	startsrc $(OBJECTS) 
-	echo {{Src}}
-html .PHONY		:	$(HTML)
+all source tests .PHONY	: src html obj ":src:Makefile.mk"
+	Directory :src
+		Set OldEcho {Echo}
+		Set Echo 0
+		BuildProgram $@ 
+		Set Echo {OldEcho}
+	Directory ::
+
+":src:Makefile.mk" : ":web:Makefile.nw"   
+	nountangle -make -t -RMakefile.mk :web:Makefile.nw > :src:Makefile.mk
+
+src	html obj :
+	NewFolder $@
