@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.13  1999/08/02 07:02:44  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.12  1999/06/28 06:04:58  neeri
 % Support interrupted calls
 %
@@ -43,9 +46,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article} 
-\begin{document}
-\section{MacTCP TCP sockets}
+\chapter{MacTCP TCP sockets}
 
 A [[GUSIMTTcpSocket]]Êimplements the TCP socket class for MacTCP. All instances
 of [[GUSIMTTcpSocket]] are created by the [[GUSIMTTcpFactory]] singleton, so
@@ -97,7 +98,7 @@ __END_DECLS
 <<Member functions for class [[GUSIMTTcpFactory]]>>
 @
 
-\subsection{Definition of [[GUSIMTTcpFactory]]}
+\section{Definition of [[GUSIMTTcpFactory]]}
 
 [[GUSIMTTcpFactory]] is a singleton subclass of [[GUSISocketFactory]].
 <<Definition of [[GUSIwithMTTcpSockets]]>>=
@@ -113,7 +114,7 @@ private:
 };
 @ %def GUSIMTTcpFactory GUSIMTTcpFactory::socket GUSIMTTcpFactory::Instance
 
-\subsection{Implementation of [[GUSIMTTcpFactory]]}
+\section{Implementation of [[GUSIMTTcpFactory]]}
 
 <<Member functions for class [[GUSIMTTcpFactory]]>>=
 GUSISocketFactory * GUSIMTTcpFactory::instance = nil;
@@ -141,7 +142,7 @@ void GUSIwithMTTcpSockets()
 }
 @
 
-\subsection{Definition of [[GUSIMTTcpSocket]]}
+\section{Definition of [[GUSIMTTcpSocket]]}
 
 The only specfic data member, [[fSelf]], serves as the [[userDataPtr]]Êof
 the TCP notification procedure. Since [[accept()]] associates a different
@@ -159,14 +160,14 @@ private:
 };
 @ %def GUSIMTTcpSocket GUSIMTTcpSocket::fSelf
 
-\subsection{Implementation of [[GUSIMTTcpSocket]]}
+\section{Implementation of [[GUSIMTTcpSocket]]}
 
 The implementation of [[GUSIMTTcpSocket]] consists of a synchronous high level
 part which mostly deals with [[GUSIRingBuffers]] and an asynchronous low
 level part. The low level procedures in their single-mindedness are actually
 simpler to explain, so we start with them. 
 
-\subsubsection{Interrupt level routines for [[GUSIMTTcpSocket]]}
+\subsection{Interrupt level routines for [[GUSIMTTcpSocket]]}
 
 Both [[GUSIMTTSendDone()]] and [[GUSIMTTRecvDone()]] are always called with the 
 same [[TCPiopb]] in a  [[GUSIMTTcpSocket]] so they can easily find out the address 
@@ -307,7 +308,7 @@ void GUSIMTTRecvDone(TCPiopb * pb)
 
 [[GUSIMTTRecv()]] starts a tcp receive call if there is room left and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
-guaranteed to be called the next time there is free space in the buffer again.
+guaranteed to be called the next time there is free space in the buffer again).
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
 void GUSIMTTRecv(GUSIMTTcpSocket * sock)
 {
@@ -393,6 +394,9 @@ void GUSIMTTConnectDone(TCPiopb * pb)
 		sock->fPeerAddr.sin_addr.s_addr	= pb->csParam.open.remoteHost;
 		sock->fPeerAddr.sin_port 		= pb->csParam.open.remotePort;
 		sock->fState 					= GUSISMState::Connected;
+
+		GUSIMTTSend(sock);
+		GUSIMTTRecv(sock);
 	} else
 		sock->fState 					= GUSISMState::Unconnected;
 	GUSI_MESSAGE(("Connect %x\n", sock));
@@ -556,7 +560,7 @@ if (!sock->fSockAddr.sin_port)  {
 	PBControlAsync(ParmBlkPtr(&sock->fRecvPB));
 @
 
-\subsubsection{High level interface for [[GUSIMTTcpSocket]]}
+\subsection{High level interface for [[GUSIMTTcpSocket]]}
 
 The constructor has to initialize a rather large number of data fields, and as a 
 side effect opens the MacTCP driver if necessary. No other interesting activity
@@ -617,13 +621,7 @@ int GUSIMTTcpSocket::connect(void * address, socklen_t addrlen)
 		GUSIContext::Yield(true);
 	RemoveContext();
 
-	if (!GUSISetPosixError(GetAsyncError())) {
-		GUSIMTTSend(this);
-		GUSIMTTRecv(this);
-		
-		return 0;
-	} else
-		return -1;
+	return GUSISetPosixError(GetAsyncError());
 }
 @
 
@@ -858,7 +856,7 @@ case Connected:
 	break;
 }
 
-if (!fBlocking && !fOutputBuffer.Free())
+if (!fBlocking && (fState == Connecting || !fOutputBuffer.Free()))
 	return GUSISetPosixError(EWOULDBLOCK);
 @
 
@@ -944,8 +942,11 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 		<<Shut down listening [[GUSIMTTcpSocket]]>>
 	} else if (fStream) {
 		pb.tcpStream	= fStream;
-		if (fState == Connected)
+		switch (fState) {
+		case Connecting:
+		case Connected:
 			shutdown(2);
+		}
 		AddContext();
 		while (fState > Unconnected)
 			GUSIContext::Yield(true);
@@ -969,4 +970,3 @@ for (int i = 0; i<fNumListeners; i++) {
 }
 @
 
-\end{document}
