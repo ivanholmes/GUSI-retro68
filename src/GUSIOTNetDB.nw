@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.6  2000/03/06 06:10:01  neeri
+% Reorganize Yield()
+%
 % Revision 1.5  1999/12/14 06:27:47  neeri
 % initialize OT before opening resolver
 %
@@ -126,6 +129,7 @@ inline uint32_t CompleteMask(OTEventCode code)
 pascal void GUSIOTNetDBNotify(
 	GUSIOTNetDB * netdb, OTEventCode code, OTResult result, void *cookie)
 {
+	GUSI_MESSAGE(("GUSIOTNetDBNotify %08x %d\n", code, result));
 	GUSIContext *	context = netdb->fCreationContext;
 	
 	switch (code & 0x7F000000L) {
@@ -134,9 +138,6 @@ pascal void GUSIOTNetDBNotify(
 		result = 0;
 		break;
 	case kPRIVATEEVENT:
-		if (code != kOTProviderWillClose)
-			result = 0;
-		// Fall though
 	case kCOMPLETEEVENT:
 		if (!(code & 0x00FFFFE0))
 			netdb->fCompletion |= CompleteMask(code);
@@ -149,6 +150,10 @@ pascal void GUSIOTNetDBNotify(
 			context = static_cast<GUSIContext **>(cookie)[-1];
 			break;
 		}
+		break;
+	default:
+		if (code != kOTProviderWillClose)
+			result = 0;
 		break;
 	}
 	if (result)
@@ -174,13 +179,15 @@ bool GUSIOTNetDB::Resolver()
 		fCreationContext = GUSIContext::Current();
 		if (!GUSIOTFactory::Initialize())
 			return false;
-		fAsyncError = OTAsyncOpenInternetServices(
+		fAsyncError = 0;
+		OSStatus syncError = OTAsyncOpenInternetServices(
 			kDefaultInternetServicesPath, 
 			0,
 			reinterpret_cast<OTNotifyProcPtr>(GUSIOTNetDBNotify),
 			this);
-		while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE)))
-			GUSIContext::Yield(kGUSIBlock);
+		if (!syncError)
+			while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE)))
+				GUSIContext::Yield(kGUSIBlock);
 	}
 	return fSvc != 0;
 }
@@ -224,10 +231,12 @@ hostent * GUSIOTNetDB::gethostbyname(const char * name)
 	}
 	<<Declare and initialize [[otHost]] and [[unixHost]]>>
 	fCompletion &= ~CompleteMask(T_DNRSTRINGTOADDRCOMPLETE);
-	fAsyncError = OTInetStringToAddress(fSvc, const_cast<char *>(name), &otHost.fInfo);
+	fAsyncError = 0;
+	OSStatus syncError = OTInetStringToAddress(fSvc, const_cast<char *>(name), &otHost.fInfo);
+	if (syncError)
+		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_DNRSTRINGTOADDRCOMPLETE)))
 		GUSIContext::Yield(kGUSIBlock);
-
 	if (fAsyncError)
 		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 
@@ -260,7 +269,10 @@ hostent * GUSIOTNetDB::gethostbyaddr(const void * addrP, size_t len, int)
 		addr = static_cast<InetHost>(gethostid());
 	
 	fCompletion &= ~CompleteMask(T_DNRADDRTONAMECOMPLETE);
-	fAsyncError = OTInetAddressToName(fSvc, addr, otHost.fInfo.name);
+	fAsyncError = 0;
+	OSStatus syncError = OTInetAddressToName(fSvc, addr, otHost.fInfo.name);
+	if (syncError)
+		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_DNRADDRTONAMECOMPLETE)))
 		GUSIContext::Yield(kGUSIBlock);
 	if (fAsyncError)
