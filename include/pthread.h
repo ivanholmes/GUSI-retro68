@@ -73,13 +73,22 @@ int pthread_attr_setdetachstate(pthread_attr_t * attr, int state);
 // <Pthreads function declarations>=                                       
 int pthread_attr_getstacksize(const pthread_attr_t * attr, size_t * size);
 int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size);
+// \subsection{Creation and Destruction of PThreads}                       
+//                                                                         
+// First, we define wrapper to map the different calling conventions of Pthreads 
+// and Macintosh threads.                                                  
+//                                                                         
+// <Pthreads function declarations>=                                       
+extern "C" {
+typedef void * (*GUSIPThreadProc)(void *);
+}
 // [[pthread_create]] stuffs the arguments in a [[CreateArg]] and creates the
 // context.                                                                
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_create(
 		pthread_t * thread, 
-		const pthread_attr_t * attr, void *(*proc)(void *), void * arg);
+		const pthread_attr_t * attr, GUSIPThreadProc proc, void * arg);
 // A thread can either be detached, in which case it will just go away after it's 
 // done, or it can be joinable, in which case it will wait for [[pthread_join]]
 // to be called.                                                           
@@ -104,7 +113,11 @@ int pthread_exit(void *value);
 // process.                                                                
 //                                                                         
 // <Pthreads function declarations>=                                       
-int pthread_key_create(pthread_key_t * key, void (*destructor)(void *));
+extern "C" {
+typedef void (*GUSIPThreadKeyDestructor)(void *);
+}
+
+int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor);
 // [[pthread_key_delete]] deletes a key, but does not call any destructors.
 //                                                                         
 // <Pthreads function declarations>=                                       
@@ -183,7 +196,11 @@ int pthread_equal(pthread_t t1, pthread_t t2);
 // once per process.                                                       
 //                                                                         
 // <Pthreads function declarations>=                                       
-int pthread_once(pthread_once_t * once_block, void (*proc)(void));
+extern "C" {
+typedef void (*GUSIPThreadOnceProc)(void);
+}
+
+int pthread_once(pthread_once_t * once_block, GUSIPThreadOnceProc proc);
 __END_DECLS
 
 #endif _PTHREAD_H_
