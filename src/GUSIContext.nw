@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.2  1998/02/11 12:57:11  neeri
+% PowerPC Build
+%
 % Revision 1.1  1998/01/25 21:02:41  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -47,6 +50,7 @@ typedef struct GUSIContext	GUSIContext;
 #else
 #include "GUSISpecific.h"
 #include "GUSIBasics.h"
+#include "GUSIContextQueue.h"
 
 #include <Types.h>
 #include <Files.h>
@@ -109,8 +113,9 @@ by calling [[GetA5]] or simply by declaring a [[GUSIProcess::A5Saver]] in a scop
 <<Definition of class [[GUSIProcess]]>>=
 class GUSIProcess {
 public:
-	static GUSIProcess *	Instance(bool threading);
+	static GUSIProcess *	Instance();
 	void					GetPSN(ProcessSerialNumber * psn);
+	void					AcquireTaskRef();
 	ThreadTaskRef			GetTaskRef();
 	long					GetA5();
 	bool					Threading();
@@ -238,10 +243,10 @@ public:
 	void 					Wakeup()	{	CallGUSIWakeupProc(fWakeup, this); 	}
 	void					AddTimer(GUSITimer *);
 	void					RemoveTimer(GUSITimer *);
-	GUSIProcess *			Process()	{	return fProcess;						}
+	GUSIProcess *			Process()	{	return fProcess;					}
 	void 					Detach()	{	fFlags |= detached;					}
 	void 					Liquidate();
-	OSErr					Error()		{ 	return fError;							}
+	OSErr					Error()		{ 	return fError;						}
 	bool					Done(bool join);
 	void *					Result()	{   return fResult;						}
 	static GUSIContext *	Current()	{	return sCurrentContext;				}
@@ -249,36 +254,14 @@ public:
 	static void				Setup(bool threading);
 	static void				Yield(bool wait);
 	
-	<<Define [[iterator]] for [[GUSIContext]]>>
+	static GUSIContextQueue::iterator	begin()	{	return sContexts.begin();	}
+	static GUSIContextQueue::iterator	end()	{	return sContexts.end();		}
 protected:
 	<<Friends of [[GUSIContext]]>>
 
 	<<Privatissima of [[GUSIContext]]>>
 };
 @ %def GUSIContext
-
-To iterate through all contexts, we get the forward iterator 
-[[GUSIContext::iterator]].
-<<Friends of [[GUSIContext]]>>=
-friend class iterator;
-<<Define [[iterator]] for [[GUSIContext]]>>=
-class iterator {
-public:
-	iterator(GUSIContext * context = 0) : fContext(context) {}
-	iterator & operator++()			{ fContext = fContext->fNext; return *this; }
-	iterator operator++(int)
-				{ iterator old(*this); fContext = fContext->fNext; return old; 	}
-	bool operator==(const iterator other) const
-									{ return fContext==other.fContext; 			}
-	GUSIContext operator*()			{ return *fContext;							}
-	GUSIContext * operator->()		{ return fContext;							}
-private:
-	GUSIContext *		fContext;
-};
-
-static iterator &		begin()		{ return iterator(sFirstContext);	}
-static iterator &		end()		{ return iterator();				}
-@
 
 To main correct state, we have to remain informed which thread is active, so
 we install all sorts of hooks. Clients either have to call these hooks manually,
@@ -302,10 +285,10 @@ static GUSIProcess *	sInstance;
 GUSIProcess * GUSIProcess::sInstance;
 @
 <<Inline member functions for file GUSIContext>>=
-inline GUSIProcess * GUSIProcess::Instance(bool threading)
+inline GUSIProcess * GUSIProcess::Instance()
 {
 	if (!sInstance)
-		sInstance = new GUSIProcess(threading);
+		sInstance = new GUSIProcess(GUSIContext::sHasThreading);
 	return sInstance;
 }
 @
@@ -319,6 +302,8 @@ long				fA5;
 <<Inline member functions for file GUSIContext>>=
 inline void 			GUSIProcess::GetPSN(ProcessSerialNumber * psn)	
 							{ *psn = fProcess;	}
+inline void				GUSIProcess::AcquireTaskRef()
+							{ GetThreadCurrentTaskRef(&fTaskRef); }
 inline ThreadTaskRef	GUSIProcess::GetTaskRef()				
 							{ return fTaskRef;	}
 inline long				GUSIProcess::GetA5()								
@@ -332,7 +317,7 @@ GUSIProcess::GUSIProcess(bool threading)
 	GetCurrentProcess(&fProcess);
 	fA5 = (long) LMGetCurrentA5();
 	if (threading)
-		GetThreadCurrentTaskRef(&fTaskRef);
+		AcquireTaskRef();
 	else
 		fTaskRef = 0;
 	if (*(GrafPtr **) fA5 != &qd.thePort)
@@ -393,12 +378,31 @@ GUSITimer::~GUSITimer()
 <<Implementation of completion handling>>=
 void GUSIContext::Setup(bool threading)
 {
+	bool	wasThreading = sHasThreading;
+	if (threading)
+		sHasThreading = true;
 	if (!sDefaultWakeup)
 		sDefaultWakeup = NewGUSIWakeupProc(GUSIDefaultWakeup);
 	if (!sCurrentContext)
 		sCurrentContext = 
-			new GUSIContext(threading ? kApplicationThreadID : kNoThreadID);
+			new GUSIContext(kApplicationThreadID);
+	else if (!wasThreading && threading) {
+		<<Upgrade application context to threading>>
+	}
 }
+@
+
+Sometimes we only recognize that we need threading after the application context
+has already been created. Assuming a disciplined use of threads, we can assume
+that the current context is still the application context, so all we have to do
+is to set the thread switcher for it.
+<<Upgrade application context to threading>>=
+SetThreadSwitcher(
+	kApplicationThreadID, 
+	(ThreadSwitchProcPtr)GUSIThreadSwitcher,
+	sCurrentContext,
+	true);
+GUSIProcess::Instance()->AcquireTaskRef();
 @
 
 At this point, we need to introduce all the private data of a [[GUSIContext]].
@@ -408,8 +412,8 @@ At this point, we need to introduce all the private data of a [[GUSIContext]].
 \item [[fProcess]] keeps a pointer to the process structure, so completion 
 routines can get at it. 
 \item [[sCurrentContext]] always points at the current context.
-\item [[sFirstContext]] points to the start of the list of contexts, which is 
-linked through [[fNext]].
+\item [[sContexts]] contains a queue of all contexts.
+\item [[sHasThreads]] reminds us whether we are threading or not.
 \item [[fTimers]] contains the list of timers associated with the context, one of
 which, stored in [[fRetry]] is used internally for deferring wakeups in race
 conditions. 
@@ -446,12 +450,14 @@ int							fErrno;
 int							fHostErrno;
 
 static GUSIWakeupUPP		sDefaultWakeup;
-static GUSIContext *		sFirstContext;
+static GUSIContextQueue		sContexts;
 static GUSIContext *		sCurrentContext;
+static bool					sHasThreading;
 <<Implementation of completion handling>>=
-GUSIWakeupUPP GUSIContext::sDefaultWakeup;
-GUSIContext * GUSIContext::sFirstContext;
-GUSIContext * GUSIContext::sCurrentContext;
+GUSIWakeupUPP 		GUSIContext::sDefaultWakeup;
+GUSIContextQueue 	GUSIContext::sContexts;
+GUSIContext * 		GUSIContext::sCurrentContext;
+bool				GUSIContext::sHasThreading;
 @
 
 The [[GUSIContext]] constructor links the context into the queue of existing
@@ -462,7 +468,6 @@ routines: [[StartSetup()]] does static setup before the thread id is determined,
 void StartSetup();
 void FinishSetup();
 <<Implementation of completion handling>>=
-extern int errno;
 extern int h_errno;
 
 void GUSIContext::StartSetup()
@@ -480,11 +485,10 @@ void GUSIContext::StartSetup()
 
 void GUSIContext::FinishSetup()
 {
-	fProcess		= GUSIProcess::Instance(fThreadID != kNoThreadID);
-	fNext			= sFirstContext;
-	sFirstContext	= this;
+	fProcess		= GUSIProcess::Instance();
+	sContexts.push(this);
 	fRetry 			= new GUSITimer(this);
-	if (fThreadID != kNoThreadID) {
+	if (sHasThreading) {
 		SetThreadSwitcher(fThreadID, (ThreadSwitchProcPtr)GUSIThreadSwitcher, this, true);
 		if (fThreadID != kApplicationThreadID)
 			SetThreadTerminator(fThreadID, (ThreadTerminationProcPtr)GUSIThreadTerminator, this);
@@ -533,14 +537,7 @@ Destruction of a [[GUSIContext]] requires some cleanup.
 GUSIContext::~GUSIContext()
 {
 	delete fRetry;
-	if (sFirstContext == this)
-		sFirstContext = fNext;
-	else 
-		for (GUSIContext::iterator context = begin(); context != end(); ++context)
-			if (context->fNext == this) {
-				context->fNext = fNext;
-				break;
-			}
+	sContexts.remove(this);
 	while (fTimers)
 		delete fTimers;
 }
@@ -562,17 +559,16 @@ GUSIContext::liquidator	GUSIContext::sLiquidator;
 
 GUSIContext::liquidator::~liquidator()
 {
-	while (GUSIContext::sFirstContext)
-		GUSIContext::sFirstContext->Liquidate();
+	while (!GUSIContext::sContexts.empty())
+		GUSIContext::sContexts.front()->Liquidate();
 }
 
 void GUSIContext::Liquidate()
 {
 	switch (fThreadID) {
-	case kNoThreadID:			// Not threading, nothing special
-		break;
 	case kApplicationThreadID:	// Main thread, restore switchers
-		SetThreadSwitcher(fThreadID, fSwitchInProc, fSwitchInParam, true);
+		if (sHasThreading)
+			SetThreadSwitcher(fThreadID, fSwitchInProc, fSwitchInParam, true);
 		break;
 	default:					// Other thread, terminate
 		if (!(fFlags & done))
@@ -777,13 +773,13 @@ both in threading and non-threading contexts, everyone gets their fair turn.
 void GUSIContext::Yield(bool wait)
 {
 	// Handle Event if desired
-	switch (sCurrentContext->fThreadID) {
-	case kNoThreadID:
-	case kApplicationThreadID:
+	if (sCurrentContext->fThreadID == kApplicationThreadID) {
 		GUSIHandleNextEvent(wait ? 60 : 0);
+		wait = false; 	// Main thread never blocks
 	}
+
 	// Now handle threading
-	if (sCurrentContext->fThreadID != kNoThreadID)
+	if (sHasThreading)
 		SetThreadState(
 			kCurrentThreadID, 
 			wait ? kStoppedThreadState : kReadyThreadState,
