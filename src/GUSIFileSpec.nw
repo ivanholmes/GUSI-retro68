@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.16  2001/03/09 09:20:53  neeri
+% Fixed major bugs in relative path generation
+%
 % Revision 1.15  2001/01/17 08:46:45  neeri
 % Get rid of excess directory seperators when name is empty
 %
@@ -398,8 +401,11 @@ GUSIFileSpec &	operator+=(const char * name);
 
 [[operator+]] provides a non-destructive variant of [[operator+=]].
 <<Manipulating a [[GUSIFileSpec]]>>=
-friend GUSIFileSpec operator+(const FSSpec & spec, ConstStr31Param name);
-friend GUSIFileSpec operator+(const FSSpec & spec, const char * name);
+//
+// These don't need access to the GUSIFileSpec internals
+//
+// friend GUSIFileSpec operator+(const FSSpec & spec, ConstStr31Param name);
+// friend GUSIFileSpec operator+(const FSSpec & spec, const char * name);
 @
 
 Array access replaces the file specification with the [[index]]th object in the
