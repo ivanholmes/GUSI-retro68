@@ -27,6 +27,168 @@ the current time zone and DST flag.
 
 =back
 
+=head2 Signal manipulation routines
+
+GUSI makes some attempt to provide a reasonable emulation of UNIX 98 signal handling
+behavior, specifically:
+
+=over 4
+
+=item *
+
+Most of the signal handling API is supported.
+
+=item *
+
+GUSI will generate C<SIGALRM> when the C<alarm()> timer runs out, C<SIGPIPE> when writing to
+a closed socket, and C<SIGINT> when the interrupt key (C<Cmd-.>) is pressed.
+
+=item * 
+
+In a significant departure from UNIX 98 behavior, signals are not delivered asynchronously, 
+but are checked only when a thread is about to yield control by calling a blocking system
+call or C<sched_yield()>.
+
+=back
+
+All signal functionality is defined in the F<signal.h> header. The central data structures
+for signal handling are the signal handling function type and the C<sigaction> structure:
+
+	typedef void (*__sig_handler)(int);
+
+	struct	sigaction {
+		__sig_handler 	sa_handler;	/* signal handler */
+		sigset_t 		sa_mask;	/* signal mask to apply */
+		int				sa_flags;	/* see signal options below */
+	};
+
+When a signal is raised, the following happens:
+
+=over 4
+
+=item *
+
+The signals specified in C<sa_mask> are blocked. Furthermore, the siganl currently
+raised is also blocked unless C<SA_RESETHAND> or C<SA_NODEFER> are set in C<sa_flags>.
+
+=item *
+
+The signal handler specified in C<sa_handler> is executed, and if C<SA_RESETHAND> is set
+in C<sa_flags>, the signal handler is reset to C<SIG_DFL> just before executing the
+handler.
+
+=item * 
+
+If a "slow" system call, i.e., a call that can take an indefinite time to complete, such
+as a read call on a socket, is executing, that call is interrupted unless C<SA_RESTART>
+is set in C<sa_flags>.
+
+=back
+
+The following functions are supported:
+
+=over 4
+
+=item C<int	sigaddset(sigset_t * set, int signo)>
+
+Adds a signal to a signal set.
+
+=item C<int	sigdelset(sigset_t * set, int signo)>
+
+Deletes a signal from a signal set.
+
+=item C<int	sigemptyset(sigset_t * set)>
+
+Sets a signal set to the empty set.
+
+=item C<int	sigfillset(sigset_t * set)>
+
+Sets a signal set to the set containing all signals.
+
+=item C<int	sigismember(const sigset_t * set, int signo)>
+
+Tests if a signal is a member of the set.
+
+=item C<int	sigaction(int signo, const struct sigaction * act, struct sigaction * oact)>
+
+Gets and/or sets handling behavior for a signal. If C<act> is not C<NULL>, sets the new
+behavior. If C<oact> is not C<NULL>, returns the previous behavior. 
+
+=item C<__sig_handler signal(int signo, __sig_handler handler)>
+
+The historical interface to signal handling, equivalent to C<sigaction> with an empty 
+C<sa_mask> and C<SA_RESETHAND> set.
+
+=item C<int raise(int signo)>
+
+Sends a signal to a process. It will be delivered to the first thread that hasn't blocked it.
+
+=item C<int	sigpending(sigset_t * set)>
+
+Returns the set of signals pending in the process or the calling thread that are blocked from
+delivery.
+
+=item C<int	sigprocmask(int how, const sigset_t * set, sigset_t * oset)>
+
+Manipulates the mask of signals to be blocked from delivery in the process. If C<set> is
+not C<NULL>, the mask is changed depending on the C<how> parameter:
+
+=over 4
+
+=item C<SIG_BLOCK> 
+
+The mask is set to the union of its current value and C<set>.
+
+=item C<SIG_SETMASK>
+
+The mask is set to C<set>.
+
+=item C<SIG_UNBLOCK>
+
+The mask is set to the intersection of its current value and the complement of C<set>.
+
+=back
+
+If C<oset> is not null, it is set to the previous value of the process mask. In a 
+multithreaded program, the behavior of C<sigprocmask> is undefined in UNIX 98. GUSI
+defines this case to do the same as C<pthread_sigmask>.
+
+=item C<int	sigsuspend(const sigset_t * set)>
+
+Temporarily replace the signal mask by C<set> and then suspend execution until a signal is 
+delivered.
+
+=item C<int sigwait(const sigset_t * set, int * signo)>
+
+Waits for a signal in C<set> to become pending, then clears it and returns its 
+number in C<signo>. All signals in C<set> have to be blocked in the calling thread.
+
+=item C<int pthread_kill(pthread_t thread, int signo)>
+
+Sends a signal to a specific thread (waking it up if it was asleep).
+
+=item C<int pthread_sigmask(int how, const sigset_t * set, sigset_t * oset)>
+
+Manipulates the signal mask for a thread similar to the way that C<sigprocset> manipulates 
+signal masks in the singlethreaded case.
+
+=item C<void abort()>
+
+Raises C<SIGABRT> and quits the process.
+
+=item C<unsigned int alarm(unsigned int delay)>
+
+If C<delay> is not C<0>, arranges to have C<SIGALRM> generated after the number of seconds
+specified. Returns the number of seconds that would have remained in the previous call
+to C<alarm>.
+
+=item C<useconds_t ualarm(useconds_t delay, useconds_t interval)>
+
+Similar to C<alarm>, but manipulates times specified in microseconds. If C<interval> is
+not C<0>, generates regular instances of C<SIGALRM> spaced at C<interval> microseconds.
+
+=back
+
 =head2 BSD memory routines
 
 These are implemented as macros if you 
