@@ -104,6 +104,11 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.7		15Apr01
+
+ - Path resolution of absolute paths with embedded aliases was broken.
+ - GUSIFSpGetCatInfo returned garbage in the ioNamePtr field [Alan Fry].
+
 Version 2.1.6		08Apr01
 
  - Fix handling of error codes in select() [Jean-Pierre Stierlin].
