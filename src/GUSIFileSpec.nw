@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.9  2000/03/06 06:34:11  neeri
+% Added C FSSpec convenience calls
+%
 % Revision 1.8  1999/08/26 05:45:02  neeri
 % Fixes for literate edition of source code
 %
@@ -57,8 +60,18 @@ __END_DECLS
 #include "GUSIBasics.h"
 #include "GUSIContext.h"
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSICatInfo]]>>
 <<Definition of class [[GUSIFileSpec]]>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 <<Inline member functions for class [[GUSICatInfo]]>>
 <<Inline member functions for class [[GUSIFileSpec]]>>
@@ -375,6 +388,7 @@ interface.
 void SetVRef(short vref);
 void SetParID(long parid);
 void SetName(ConstStr63Param nam);
+void SetName(const char * nam);
 @
 
 For some modifications to propagate quickly, the surrounding folder needs to 
@@ -647,10 +661,14 @@ GUSIFileSpec::GUSIFileSpec(const char * path, bool useAlias)
 			}
 		}
 	}
-	if (!fError && !fullSpec)
-		--(*this);
-	if (!fError && !useAlias)
-		Resolve();
+	if (!fError) {
+		if (!fullSpec)
+			--(*this);
+		if (!useAlias)
+			Resolve();
+	} else if (*path && fError == fnfErr) {
+		fError = dirNFErr;
+	}
 }
 @
 
@@ -930,6 +948,12 @@ void GUSIFileSpec::SetName(ConstStr63Param nam)
 	PLstrcpy(name, nam);
 	fValidInfo	= false;
 }
+
+void GUSIFileSpec::SetName(const char * nam)
+{
+	memcpy(name+1, nam, *name = strlen(nam));
+	fValidInfo	= false;
+}
 @
 
 <<Member functions for class [[GUSIFileSpec]]>>=
@@ -1113,6 +1137,8 @@ OSErr GUSIFileSpec::Resolve(bool gently)
 
 	Boolean		isFolder;
 	Boolean		wasAlias;
+	
+	fValidInfo	=	false;
 	
 	return fError = ResolveAliasFile(this, true, &isFolder, &wasAlias);
 }
@@ -1323,9 +1349,9 @@ int GUSITempFileSpec::sID = 0;
 void GUSITempFileSpec::TempName()
 {
 	for (;;) {
-		Str31	name;
+		char	name[8];
 
-		sprintf((char *)name, (char *)"\ptmp%04d", sID++);
+		sprintf(name, "tmp%04d", sID++);		
 		SetName(name);
 		
 		sID 		%= 10000;
