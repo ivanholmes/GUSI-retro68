@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.16  2000/06/01 06:31:10  neeri
+% Reset shutdown flags on connect, refine test for data available, fix memory leak in UDP sendto
+%
 % Revision 1.15  2000/05/23 07:13:19  neeri
 % Improve formatting, implement immediate close and sorrect linger handling
 %
@@ -110,6 +113,8 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 
 #include <algorithm>
 #include <memory>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Asynchronous notifier function for Open Transport>>
 <<Member functions for class [[GUSIOTFactory]]>>
@@ -390,13 +395,7 @@ pascal void GUSIOTNotify(
 		if (code != kOTProviderWillClose)
 			result = 0;
 	}
-	switch (result) {
-	case kOTLookErr:
-		sock->SetAsyncPosixError(kOTLookErr);
-		break;
-	default:
-		sock->SetAsyncMacError(result);
-	}
+	sock->SetAsyncMacError(result);
 	sock->Wakeup();
 }
 @
@@ -1045,10 +1044,8 @@ candidate.
 virtual GUSISocket * accept(void * address, socklen_t * addrlen);
 <<Privatissima of [[GUSIOTStreamSocket]]>>=
 GUSIOTStreamSocket *	fNextListener;
-GUSIOTStreamSocket *	fLastListener;
 <<Initialize fields of [[GUSIOTStreamSocket]]>>=
 fNextListener	= nil;
-fLastListener	= nil;
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
 GUSISocket * GUSIOTStreamSocket::accept(void * address, socklen_t * addrlen)
 {
@@ -1085,11 +1082,9 @@ RemoveContext();
 <<[[return]] an appropriate error if [[GUSIOTSocket::accept]] failed>>
 GUSIOTStreamSocket * candidate = dynamic_cast<GUSIOTStreamSocket *>(Clone());
 candidate->fPeerName = call;
-if (!fNextListener)
-	fNextListener = candidate;
-else
-	fLastListener->fNextListener = candidate;
-fLastListener = candidate;
+candidate->fNextListener = fNextListener;
+fNextListener = candidate;
+GUSI_MESSAGE(("GUSIOTStreamSocket::accept queued %08x\n", candidate));
 <<[[return]] an appropriate error if [[GUSIOTSocket::accept]] failed>>=
 if (signal)
 	return GUSISetPosixError(EINTR), static_cast<GUSISocket *>(0);
@@ -1116,27 +1111,32 @@ while (!fAsyncError && !(fCompletion & CompleteMask(T_ACCEPTCOMPLETE))) {
 	MopupEvents();
 }
 RemoveContext();
-switch (GetAsyncError()) {
-case kOTLookErr:
+switch (int error = GetAsyncError()) {
+case ELOOK:
 	switch (OTLook(fEndpoint)) {
 	case T_LISTEN:				// Another connection has arrived
 		mustListen = true;	
+		GUSI_MESSAGE(("GUSIOTStreamSocket::accept T_LISTEN\n"));
 		continue;	
 	case T_DISCONNECT:			// Peer disconnected already
+		GUSI_MESSAGE(("GUSIOTStreamSocket::accept T_DISCONNECT\n"));
 		goto deleteCandidate;
 	}
 	break;
 case 0:
+	GUSI_MESSAGE(("GUSIOTStreamSocket::accept accepted %08x\n", fNextListener));
 	fNextListener = fNextListener->fNextListener;
 	
 	sock->getpeername(address, addrlen);
 	sock->fSockName = new (fEndpoint) GUSIOTTBind;
 	if (sock->fSockName && !fSockName->Copy(fStrategy, sock->fSockName))
 		return sock;
-	
-	// Fall through
+	else
+		delete sock;
+	break;
 default:
 deleteCandidate:
+	GUSI_MESSAGE(("GUSIOTStreamSocket::accept async error %d\n", error));
 	fNextListener = fNextListener->fNextListener;
 	
 	delete sock;
