@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.6  1999/08/26 05:45:06  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.5  1999/08/02 07:02:45  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -54,6 +57,7 @@ __END_DECLS
 #include <stdlib.h>
 #include <errno.h>
 #include <netinet/in.h>
+#include <net/if.h>
 
 <<Definition of class [[GUSIOTTcpFactory]]>>
 <<Definition of class [[GUSIOTUdpFactory]]>>
@@ -147,12 +151,13 @@ The options common to TCP and UDP sockets are implemented in the mixin class
 <<Definition of class [[GUSIOTMInetOptions]]>>=
 class GUSIOTMInetOptions {
 protected:
-	bool 		DoGetSockOpt(
+	bool	DoGetSockOpt(
 						int * result, EndpointRef endpoint, int level, int optname, 
 						void *optval, socklen_t * optlen);
-	bool 		DoSetSockOpt(
+	bool	DoSetSockOpt(
 						int * result, EndpointRef endpoint, int level, int optname, 
 						void *optval, socklen_t optlen);		
+	bool	DoIoctl(int * result, unsigned int request, va_list arg);
 };
 @ %def GUSIOTMInetOptions
 
@@ -456,6 +461,122 @@ notSupported:
 }
 @
 
+Internet sockets have to support a fairly complex set of [[ioctl]] options to
+obtain information about hwardware interfaces. We don't support changing any
+of the information.
+
+[[SetInterface]] fills in an [[ifreq]] structure. The name is synthesized, encoding 
+the interface index and secondary IP address for fast lookup.
+<<Member functions for class [[GUSIOTMInetOptions]]>>=
+static void	SetAddress(sockaddr_in * sa, InetHost addr)
+{
+	sa->sin_family 		= AF_INET;
+	sa->sin_port		= 0;
+	sa->sin_addr.s_addr	= addr;
+}
+
+static void SetInterface(ifreq * ifr, int ifNum, int aliasNum, InetHost addr)
+{
+	sprintf(ifr->ifr_name, (aliasNum ? "ot%d:%d" : "ot%d"), ifNum, aliasNum);
+	SetAddress(reinterpret_cast<sockaddr_in *>(&ifr->ifr_addr), addr);
+}
+@
+
+[[GetInterfaceList]] gets a list of all IP addresses. 
+<<Member functions for class [[GUSIOTMInetOptions]]>>=
+static int GetInterfaceList(ifconf * conf)
+{
+	InetInterfaceInfo	info;
+	int					maxInterfaces 	= conf->ifc_len / sizeof(ifreq);
+	int					numInterfaces	= 0;
+	SInt32				interface 		= 0;
+	ifreq *				ifr = conf->ifc_req;
+	
+	if (!maxInterfaces)
+		return GUSISetPosixError(EINVAL);
+	
+	while (!OTInetGetInterfaceInfo(&info, numInterfaces)) {
+		SetInterface(ifr++, numInterfaces, 0, info.fAddress);
+		if (++interface == maxInterfaces)
+			goto bufferFull;
+		if (info.fIPSecondaryCount) {
+			InetHost * secondaries = new InetHost[info.fIPSecondaryCount];
+			OTInetGetSecondaryAddresses(secondaries, &info.fIPSecondaryCount, numInterfaces);
+			for (int i = 0; i < info.fIPSecondaryCount; ++i) {
+				SetInterface(ifr++, numInterfaces, i+1, secondaries[i]);
+				if (++interface == maxInterfaces)
+					goto bufferFull;
+			}
+			delete secondaries;
+		}
+		++numInterfaces;
+	}
+bufferFull:
+	conf->ifc_len = interface * sizeof(ifreq);
+	
+	return 0;
+}
+@
+
+[[GetInterfaceParam]] gets a parameter for an interface. Secondary IP addresses are only 
+retrieved for [[SIOCGIFADDR]].
+<<Member functions for class [[GUSIOTMInetOptions]]>>=
+static int GetInterfaceParam(ifreq * ifr, unsigned int request)
+{
+	int ifnum = atoi(ifr->ifr_name+2);
+	int ifalias = 0;
+	char * alias = strchr(ifr->ifr_name, ':');
+	if (alias)
+		ifalias = atoi(alias+1);
+		
+	InetInterfaceInfo	info;
+	if (OTInetGetInterfaceInfo(&info, ifnum) || ifalias > info.fIPSecondaryCount)
+		return GUSISetPosixError(ENOENT);
+	if (ifalias && request == SIOCGIFADDR) {
+		InetHost * secondaries = new InetHost[info.fIPSecondaryCount];
+		OTInetGetSecondaryAddresses(secondaries, &info.fIPSecondaryCount, ifnum);
+		info.fAddress = secondaries[ifalias-1];
+		delete secondaries;
+	}
+	switch (request) {
+	case SIOCGIFADDR:
+		SetAddress(reinterpret_cast<sockaddr_in *>(&ifr->ifr_addr), info.fAddress);
+		break;
+	case SIOCGIFFLAGS:
+		ifr->ifr_flags = IFF_UP | IFF_BROADCAST | IFF_MULTICAST;
+		break;
+	case SIOCGIFBRDADDR:
+		SetAddress(reinterpret_cast<sockaddr_in *>(&ifr->ifr_addr), info.fBroadcastAddr);
+		break;
+	case SIOCGIFNETMASK:
+		SetAddress(reinterpret_cast<sockaddr_in *>(&ifr->ifr_addr), info.fNetmask);
+		break;
+	}
+	
+	return 0;
+}
+
+<<Member functions for class [[GUSIOTMInetOptions]]>>=
+bool GUSIOTMInetOptions::DoIoctl(int * result, unsigned int request, va_list arg)
+{
+	switch (request) {
+	case SIOCGIFCONF:
+		*result = GetInterfaceList(va_arg(arg, ifconf *));
+		
+		return true;
+	case SIOCGIFADDR:
+	case SIOCGIFFLAGS:
+	case SIOCGIFBRDADDR:
+	case SIOCGIFNETMASK:
+		*result = GetInterfaceParam(va_arg(arg, ifreq *), request);
+
+		return true;
+	}
+	
+	return false;
+}
+@
+
 \section{Implementation of [[GUSIOTTcpStrategy]]}
 
 [[GUSIOTTcpStrategy]] merely needs to define the creation options.
@@ -567,6 +688,21 @@ notSupported:
 	GUSI_ASSERT_CLIENT(false, ("setsockopt: illegal request %d\n", optname));
 	
 	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[ioctl()]] deals with interface access.
+<<Overridden member functions for [[GUSIOTTcpSocket]]>>=
+virtual int ioctl(unsigned int request, va_list arg);
+<<Member functions for class [[GUSIOTTcpSocket]]>>=
+int GUSIOTTcpSocket::ioctl(unsigned int request, va_list arg)
+{
+	int	result;
+	
+	if (GUSIOTMInetOptions::DoIoctl(&result, request, arg))
+		return result;
+	else	
+		return GUSIOTSocket::ioctl(request, arg);
 }
 @
 
@@ -707,6 +843,21 @@ notSupported:
 	GUSI_ASSERT_CLIENT(false, ("setsockopt: illegal request %d\n", optname));
 	
 	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[ioctl()]] deals with interface access.
+<<Overridden member functions for [[GUSIOTUdpSocket]]>>=
+virtual int ioctl(unsigned int request, va_list arg);
+<<Member functions for class [[GUSIOTUdpSocket]]>>=
+int GUSIOTUdpSocket::ioctl(unsigned int request, va_list arg)
+{
+	int	result;
+	
+	if (GUSIOTMInetOptions::DoIoctl(&result, request, arg))
+		return result;
+	else	
+		return GUSIOTSocket::ioctl(request, arg);
 }
 @
 
