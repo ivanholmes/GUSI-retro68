@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.16  2000/05/23 07:04:20  neeri
+% Improve formatting, fix hang on close
+%
 % Revision 1.15  2000/03/06 06:10:02  neeri
 % Reorganize Yield()
 %
@@ -91,12 +94,15 @@ __END_DECLS
 #include "GUSIMTNetDB.h"
 #include "GUSIInet.h"
 #include "GUSIDiag.h"
+#include "GUSISocketMixins.h"
 
 #include <errno.h>
 
 #include <Devices.h>
 
 #include <algorithm>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Definition of class [[GUSIMTTcpSocket]]>>
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>
@@ -155,7 +161,7 @@ the TCP notification procedure. Since [[accept]] associates a different
 [[GUSIMTTcpSocket]] with the same TCP [[StreamPtr]], passing [[this]]Êfor this
 purpose would be fatal.
 <<Definition of class [[GUSIMTTcpSocket]]>>=
-class GUSIMTTcpSocket : public GUSIMTInetSocket {
+class GUSIMTTcpSocket : public GUSIMTInetSocket, public GUSISMProcess {
 public:
 	GUSIMTTcpSocket();
 	~GUSIMTTcpSocket();
@@ -219,6 +225,7 @@ void GUSIMTTSendDone(TCPiopb * pb)
 {
 	GUSIMTTcpSocket * sock = 
 		reinterpret_cast<GUSIMTTcpSocket *>((char *)pb-offsetof(GUSIMTTcpSocket, fSendPB));
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTSendDone), pb);
 	else {
@@ -288,6 +295,7 @@ void GUSIMTTRecvDone(TCPiopb * pb)
 {
 	GUSIMTTcpSocket * sock = 
 		reinterpret_cast<GUSIMTTcpSocket *>((char *)pb-offsetof(GUSIMTTcpSocket, fRecvPB));
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTRecvDone), pb);
 	else {
@@ -392,6 +400,7 @@ void GUSIMTTConnectDone(TCPiopb * pb)
 {
 	GUSIMTTcpSocket * sock = 
 		(GUSIMTTcpSocket *)((char *)pb-offsetof(GUSIMTTcpSocket, fSendPB));
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (!sock->SetAsyncMacError(pb->ioResult)) {
 		sock->fSockAddr.sin_family		= AF_INET;
 		sock->fSockAddr.sin_addr.s_addr = pb->csParam.open.localHost;
@@ -493,6 +502,7 @@ void GUSIMTTListenDone(TCPiopb * pb)
 	bool allowRestart = true;
 	GUSIMTTcpSocket * sock = 
 		(GUSIMTTcpSocket *)((char *)pb-offsetof(GUSIMTTcpSocket, fRecvPB));
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	switch (pb->ioResult) {
 		case commandTimeout:
 		case openFailed:

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.21  2000/05/23 07:07:05  neeri
+% Improve formatting, fix lseek for readonly files
+%
 % Revision 1.20  2000/03/15 07:17:11  neeri
 % Fix rename for existing targets
 %
@@ -112,6 +115,8 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 #include <TextUtils.h>
 #include <Resources.h>
 
+GUSI_USING_STD_NAMESPACE
+
 <<Prototypes for [[GUSIMacFileSocket]] interrupt level routines>>
 <<Definition of class [[GUSIMacFileSocket]]>>
 <<Definition of class [[GUSIMacDirectory]]>>
@@ -150,7 +155,8 @@ protected:
 
 <<Definition of class [[GUSIMacFileSocket]]>>=
 class GUSIMacFileSocket : 
-	public GUSISocket,
+	public 		GUSISocket,
+	public 		GUSISMProcess,
 	protected	GUSISMAsyncError,
 	protected 	GUSISMBlocking,
 	protected	GUSISMState,
@@ -335,7 +341,7 @@ int GUSIMacFileDevice::remove(GUSIFileToken & file)
 	case noErr:
 		return 0;
 	case fBsyErr:
-		return MarkTemporary(static_cast<const FSSpec &>(file));
+		return MarkTemporary(file);
 	default:
 		return GUSISetMacError(err);
 	}
@@ -359,7 +365,7 @@ int GUSIMacFileDevice::MarkTemporary(const FSSpec & file)
 		return GUSISetMacError(err);
 	TempQueue * q 	= new TempQueue;
 	q->fNext 		= fTemporaries;
-	q->fSpec 		= static_cast<const FSSpec &>(temp);
+	q->fSpec 		= temp;
 	fTemporaries 	= q;
 	
 	return 0;
@@ -708,7 +714,7 @@ virtual GUSIDirectory * opendir(GUSIFileToken & file);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 GUSIDirectory * GUSIMacFileDevice::opendir(GUSIFileToken & file)
 {
-	return new GUSIMacDirectory(static_cast<FSSpec &>(++file));
+	return new GUSIMacDirectory(++file);
 }
 @
 
@@ -1628,6 +1634,7 @@ static void GUSIMFWriteDone(ParamBlockRec * pb)
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWriteDone), pb);
 	else {
@@ -1695,6 +1702,7 @@ static void GUSIMFReadDone(ParamBlockRec * pb)
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFReadDone), pb);
 	else {
@@ -1768,7 +1776,7 @@ GUSI_CASSERT_INTERNAL(sock->fFileRef == pb->ioParam.ioRefNum);
 
 <<Privatissima of [[GUSIMacDirectory]]>>=
 GUSIFileSpec	fDir;
-long			fPos;
+short			fPos;
 dirent          fEnt;
 @
 

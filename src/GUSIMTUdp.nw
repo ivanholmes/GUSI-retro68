@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.10  2000/05/23 07:05:16  neeri
+% Improve formatting
+%
 % Revision 1.9  2000/03/06 06:10:01  neeri
 % Reorganize Yield()
 %
@@ -73,12 +76,15 @@ __END_DECLS
 #include "GUSIMTNetDB.h"
 #include "GUSIInet.h"
 #include "GUSIDiag.h"
+#include "GUSISocketMixins.h"
 
 #include <errno.h>
 
 #include <algorithm>
 
 #include <Devices.h>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Definition of class [[GUSIMTUdpSocket]]>>
 <<Interrupt level routines for [[GUSIMTUdpSocket]]>>
@@ -134,7 +140,7 @@ void GUSIwithMTUdpSockets()
 
 [[GUSIMTUdpSocket]] have no interesting data of their own.
 <<Definition of class [[GUSIMTUdpSocket]]>>=
-class GUSIMTUdpSocket : public GUSIMTInetSocket {
+class GUSIMTUdpSocket : public GUSIMTInetSocket, public GUSISMProcess {
 public:
 	GUSIMTUdpSocket();
 	~GUSIMTUdpSocket();
@@ -196,6 +202,7 @@ void GUSIMTUSendDone(UDPiopb * pb)
 {
 	GUSIMTUdpSocket * sock = 
 		reinterpret_cast<GUSIMTUdpSocket *>((char *)pb-offsetof(GUSIMTUdpSocket, fSendPB));
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTUSendDone), pb);
 	else {
@@ -289,6 +296,7 @@ void GUSIMTURecvDone(UDPiopb * pb)
 {
 	GUSIMTUdpSocket * sock = 
 		reinterpret_cast<GUSIMTUdpSocket *>((char *)pb-offsetof(GUSIMTUdpSocket, fRecvPB));
+	GUSIProcess::A5Saver saveA5(sock->Process());	
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTURecvDone), pb);
 	else {
