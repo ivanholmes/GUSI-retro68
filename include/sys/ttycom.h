@@ -43,6 +43,11 @@
 #ifndef	_SYS_TTYCOM_H_
 #define	_SYS_TTYCOM_H_
 
+/* MPW specific codes */
+#define FIOINTERACTIVE (('f'<<8)|0x02)	 /* If device is interactive */
+#define FIOREFNUM		(('f'<<8)|0x05)	 /* Return fs refnum */
+#define FIOSETEOF		(('f'<<8)|0x06)	 /* Set file length */
+
 #include <sys/ioccom.h>
 
 /*
