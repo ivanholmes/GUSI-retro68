@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.8  1998/08/02 11:20:06  neeri
+% Fixed some typos
+%
 % Revision 1.7  1998/01/25 20:53:51  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -334,7 +337,7 @@ GUSIScattGath::~GUSIScattGath()
 {
 	if (fScratch) {
 		if (!fGather) {
-			<<Scatter [[fBuf]] contents to [[fIo]>>
+			<<Scatter [[fBuf]] contents to [[fIo]]>>
 		}
 		DisposeHandle(fScratch);
 	}
@@ -381,7 +384,7 @@ for (int count = fCount; count--; ++io)	{
 }
 @
 
-<<Scatter [[fBuf]] contents to [[fIo]>>=
+<<Scatter [[fBuf]] contents to [[fIo]]>>=
 char *			buffer = reinterpret_cast<char *>(fBuf);
 const iovec *	io 	   = fIo;
 int				length = fLen;
