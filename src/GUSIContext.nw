@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.17  2000/05/23 06:56:19  neeri
+% Improve formatting, add socket closing queue, tune scheduling
+%
 % Revision 1.16  2000/03/15 07:11:50  neeri
 % Fix detached delete (again), switcher restore
 %
@@ -678,6 +681,8 @@ Destruction of a [[GUSIContext]] requires some cleanup.
 GUSIContext::~GUSIContext()
 {
 	sContexts.remove(this);
+	
+	delete fSigContext;
 }
 @
 
