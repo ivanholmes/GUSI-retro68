@@ -3,11 +3,21 @@ MANIFEST					This file
 Makefile.mk					Top level make file
 MacDistr					Distribution tool
 GUSIConfig/GUSIConfig		Configuration tool
+doc/GUSI.pdf				Documentation in PDF form
+doc/pod/GUSI.pod				... and in the original pod form.
+doc/pod/GUSI_Common.pod
+doc/pod/GUSI_Files.pod
+doc/pod/GUSI_Install.pod
+doc/pod/GUSI_Misc.pod
+doc/pod/GUSI_Sockets.pod
+doc/pod/GUSI_Threads.pod
+doc/pod/GUSI.cmd
 include/GUSIBasics.h		GUSI include files, automatically generated...
 include/GUSIBuffer.h		   ... from noweb (.nw) sources.
 include/GUSIConfig.h
 include/GUSIContext.h
 include/GUSIContextQueue.h
+include/GUSIDCon.h
 include/GUSIDescriptor.h
 include/GUSIDevice.h
 include/GUSIDiag.h
@@ -21,15 +31,22 @@ include/GUSIMSL.h
 include/GUSIMTInet.h
 include/GUSIMTNetDB.h
 include/GUSIMTTcp.h
+include/GUSIMTUdp.h
 include/GUSIMacFile.h
 include/GUSINetDB.h
 include/GUSINull.h
+include/GUSIOpenTransport.h
+include/GUSIOTInet.h
+include/GUSIOTNetDB.h
 include/GUSIPOSIX.h
 include/GUSIPThread.h
 include/GUSIPipe.h
+include/GUSIPPC.h
+include/GUSISIOUX.h
 include/GUSISocket.h
 include/GUSISocketMixins.h
 include/GUSISpecific.h
+include/GUSITimer.h
 include/arpa/inet.h
 include/compat.h			Compatibility macros
 include/dirent.h			Directory operations
@@ -43,11 +60,10 @@ include/netdb.h
 include/netinet/in.h
 include/netinet/tcp.h
 include/pthread.h
+include/sched.h
 include/signal.h
 include/sys/cdefs.h
-include/sys/dirent.h
 include/sys/errno.h
-include/sys/fcntl.h
 include/sys/filio.h
 include/sys/ioccom.h
 include/sys/ioctl.h
@@ -71,6 +87,8 @@ lib/GUSI_MPW.68K.Lib			GUSI MPW support
 lib/GUSI_MPW.PPC.Lib
 lib/GUSI_MSL.68K.Lib			GUSI support for Metrowerks standard library
 lib/GUSI_MSL.PPC.Lib
+lib/GUSI_SIOUX.68K.Lib
+lib/GUSI_SIOUX.PPC.Lib
 scripts/EzDepend				Tool to create makefile dependences
 scripts/update-source			Conditional file duplication & locking
 scripts/weavem					Noweb Weaving script
@@ -108,6 +126,7 @@ src/GUSISIOUX.nw
 src/GUSISocket.nw
 src/GUSISocketMixins.nw
 src/GUSISpecific.nw
+src/GUSITimer.nw
 src/Makefile.mk
 src/Makefile.nw
 src/tangled/GUSIBasics.cp			C++ source files, automatically generated...
