@@ -585,8 +585,8 @@ Set descriptor status flags to C<arg>.
 
 =back
 
-The only status flag implemented is C<FNDELAY> which is true if the socket is
-nonblocking.
+The only status flag implemented is C<O_NONBLOCK> (Also known under its older name C<FNDELAY>)
+which is true if the socket is nonblocking.
 
 Error codes:
 
@@ -656,7 +656,7 @@ allow local address reuse.
 
 =back
 
-=item Level C<SOL_SOCKET>:
+=item Level C<IPPROTO_IP>:
 
 =over 4
 
@@ -690,7 +690,7 @@ leave a multicast group.
 
 =back
 
-=item Level C<SOL_SOCKET>:
+=item Level C<IPPROTO_TCP>:
 
 =over 4
 

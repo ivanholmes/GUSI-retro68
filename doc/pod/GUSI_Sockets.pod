@@ -20,7 +20,7 @@ Internet socket addresses have the following format:
        char     sin_zero[8];
     };
 
-There are several routines to convert between numeric and symbolic addresses.
+There are many routines to convert between numeric and symbolic addresses.
 
 =over 4
 
@@ -56,7 +56,9 @@ C<0x8184023C> is converted to C<"129.132.2.60">)
 
 =item C<in_addr_t inet_addr(char *address)> 
 
-converts a numeric string into an internet address (If C<x> is a valid address, 
+=item C<int inet_aton(const char * addr, struct in_addr * ina)>
+
+convert a numeric string into an internet address (If C<x> is a valid address, 
 C<inet_addr(inet_ntoa(x)) == x>).
 
 =item C<int gethostname(char *machname, long buflen)> 
@@ -127,6 +129,38 @@ finds a named protocol. This call is rather unexciting.
 =item C<struct protoent * getprotobynumber(int number)> 
 
 does the reverse lookup. This call is even less exciting.
+
+=back
+
+For OpenTransport TCP/IP sockets, there are a number of C<ioctl> calls to
+obtain information about the available interfaces.
+
+=over 4
+
+=item C<SIOCGIFCONF>
+
+stores the list of interfaces in the C<struct ifconf> pointed to by the third
+parameter. Note that an entry is created for each alias address.
+
+=item C<SIOCGIFADDR>
+
+Return the address of the interface named by the C<struct ifreq> pointed to 
+by the third parameter in that structure.
+
+=item C<SIOCGIFFLAGS>
+
+Return the flags for the interface named by the C<struct ifreq> pointed to 
+by the third parameter in that structure.
+
+=item C<SIOCGIFBRDADDR>
+
+Return the broadcast address of the interface named by the C<struct ifreq> 
+pointed to by the third parameter in that structure.
+
+=item C<SIOCGIFNETMASK>
+
+Return the subnet mask of the interface named by the C<struct ifreq> 
+pointed to by the third parameter in that structure.
 
 =back
 

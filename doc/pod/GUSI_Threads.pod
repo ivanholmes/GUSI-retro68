@@ -172,8 +172,6 @@ with the declaration:
 
 	pthread_mutex_t	mut = PTHREAD_MUTEX_INITIALIZER;
 
-No non-default mutex attribute objects are implemented at the moment.
-
 =item C<int pthread_mutex_destroy(pthread_mutex_t * mutex)>
 
 Destroy a mutex.
@@ -192,13 +190,19 @@ If the mutex is unlocked, lock it. If it is locked, return C<EBUSY>.
 Unlock the mutex and if any other threads were blocking for it, lock it for the first of 
 them.
 
+=item C<int pthread_mutexattr_init(pthread_mutexattr_t * attr)>
+
+Create a default mutex attribute object. Currently, none of the attributes may be changed.
+
+=item C<int pthread_mutexattr_destroy(pthread_mutexattr_t * attr)>
+
+Destroy a mutex attribute object.
+
 =item C<int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t * attr)>
 
 Initialize a condition variable. Static initialization is available as
 
 	pthread_cond_t cond = PTHREAD_COND_INITIALIZER;
-
-No non-default condition variable attribute objects are implemented at the moment.
 
 =item C<int pthread_cond_destroy(pthread_cond_t * cond)>
 
@@ -221,6 +225,14 @@ Sends an event to the first thread waiting on the condition variable.
 =item C<int pthread_cond_broadcast(pthread_cond_t * cond)>
 
 Sends an event to all threads waiting on the condition variable.
+
+=item C<int pthread_condattr_init(pthread_condattr_t * attr)>
+
+Create a default condition attribute object. Currently, none of the attributes may be changed.
+
+=item C<int pthread_condattr_destroy(pthread_condattr_t * attr)>
+
+Destroy a condition attribute object.
 
 =item C<int pthread_once(pthread_once_t * once_block, void (*proc)(void))>
 

@@ -191,9 +191,11 @@ not C<0>, generates regular instances of C<SIGALRM> spaced at C<interval> micros
 
 =head2 BSD memory routines
 
-These are implemented as macros if you 
+If you 
 
    #include <compat.h>
+
+the following routines will be available as macros:
 
 =over 4
 
