@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.3  1998/10/11 16:45:13  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.2  1998/08/01 21:28:57  neeri
 % Add directory operations
 %
@@ -47,6 +50,8 @@ around in a [[GUSIFileToken]].
 <<Definition of class [[GUSIDeviceRegistry]]>>
 <<Definition of class [[GUSIDevice]]>>
 
+<<Definition of [[GUSISetupDevices]] hook>>
+
 <<Inline member functions for class [[GUSIDeviceRegistry]]>>
 
 #endif /* GUSI_SOURCE */
@@ -58,6 +63,7 @@ around in a [[GUSIFileToken]].
 #include "GUSIInternal.h"
 #include "GUSIDevice.h"
 #include "GUSIMacFile.h"
+#include "GUSINull.h"
 #include "GUSIDiag.h"
 
 #include <sys/fcntl.h>
@@ -96,6 +102,15 @@ public:
 	const char *	Path()			const { return fPath;			}
 	
 	static bool		StrFragEqual(const char * name, const char * frag);
+	enum StdStream {
+		kStdin,
+		kStdout,
+		kStderr,
+		kConsole,
+		kNoStdStream = -2
+	};				
+	static StdStream StrStdStream(const char * name);
+	
 private:
 	GUSIDevice * 	fDevice;
 	const char *	fPath;
@@ -346,6 +361,24 @@ treatAsFile:
 }
 @
 
+Some names need to be detected frequently. We've already established that the
+name starts with [["dev:"]].
+<<Member functions for class [[GUSIFileToken]]>>=
+GUSIFileToken::StdStream GUSIFileToken::StrStdStream(const char * name)
+{
+	if (StrFragEqual(name+4, "console") && !name[11])
+		return kConsole;
+	if (StrFragEqual(name+4, "std"))
+		if (StrFragEqual(name+7, "in") && !name[9])
+			return kStdin;
+		else if (StrFragEqual(name+7, "out") && !name[10])
+			return kStdout;
+		else if (StrFragEqual(name+7, "err") && !name[10])
+			return kStderr;
+	return kNoStdStream;
+}
+@
+
 The other constructors of [[GUSIFileToken]] are always called for real files
 and thus present no ambiguities.
 <<Member functions for class [[GUSIFileToken]]>>=
@@ -432,6 +465,9 @@ int GUSIDevice::faccess(GUSIFileToken &, unsigned *, void *)
 
 \subsection{Implementation of [[GUSIDeviceRegistry]]}
 
+<<Definition of [[GUSISetupDevices]] hook>>=
+extern "C" void GUSISetupDevices();
+@ %def GUSISetupDevices
 <<Privatissima of [[GUSIDeviceRegistry]]>>=
 static GUSIDeviceRegistry *	sInstance;
 <<Member functions for class [[GUSIDeviceRegistry]]>>=
@@ -439,8 +475,11 @@ GUSIDeviceRegistry *	GUSIDeviceRegistry::sInstance;
 <<Inline member functions for class [[GUSIDeviceRegistry]]>>=
 inline GUSIDeviceRegistry * GUSIDeviceRegistry::Instance()
 {
-	if (!sInstance)
+	if (!sInstance) {
 		sInstance = new GUSIDeviceRegistry();
+		GUSISetupDevices();
+	}
+	
 	return sInstance;
 }
 @
@@ -457,6 +496,14 @@ GUSIDeviceRegistry::GUSIDeviceRegistry()
 	: fFirstDevice(nil)
 {
 	AddDevice(GUSIMacFileDevice::Instance());
+}
+@
+
+By default, [[GUSISetupDevices]] supports [["Dev:Null"]].
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+void GUSISetupDevices()
+{
+	GUSIDeviceRegistry::Instance()->AddDevice(GUSINullDevice::Instance());
 }
 @
 
