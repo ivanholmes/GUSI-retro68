@@ -166,19 +166,22 @@ struct ip_opts {
  * Options for use with [gs]etsockopt at the IP level.
  * First word of comment is data type; bool is stored in int.
  */
-#define	IP_OPTIONS		1    /* buf/ip_opts; set/get IP options */
-#define	IP_HDRINCL		2    /* int; header is included with data */
-#define	IP_TOS			3    /* int; IP type of service and preced. */
-#define	IP_TTL			4    /* int; IP time to live */
-#define	IP_RECVOPTS		5    /* bool; receive all IP opts w/dgram */
-#define	IP_RECVRETOPTS		6    /* bool; receive IP opts for response */
-#define	IP_RECVDSTADDR		7    /* bool; receive IP dst addr w/dgram */
-#define	IP_RETOPTS		8    /* ip_opts; set/get IP options */
-#define	IP_MULTICAST_IF		9    /* u_char; set/get IP multicast i/f  */
-#define	IP_MULTICAST_TTL	10   /* u_char; set/get IP multicast ttl */
-#define	IP_MULTICAST_LOOP	11   /* u_char; set/get IP multicast loopback */
-#define	IP_ADD_MEMBERSHIP	12   /* ip_mreq; add an IP group membership */
-#define	IP_DROP_MEMBERSHIP	13   /* ip_mreq; drop an IP group membership */
+#define	IP_OPTIONS			 0x01
+#define	IP_TOS				 0x02
+#define	IP_TTL				 0x03
+#define	IP_REUSEADDR		 0x04
+#define	IP_DONTROUTE		 0x10
+#define	IP_BROADCAST		 0x20
+#define	IP_HDRINCL			 0x1002	
+#define 	IP_RCVOPTS			 0x1005
+#define 	IP_RCVDSTADDR		 0x1007
+#define	IP_MULTICAST_IF	 0x1010		/* set/get IP multicast interface	*/
+#define	IP_MULTICAST_TTL	 0x1011		/* set/get IP multicast timetolive	*/
+#define	IP_MULTICAST_LOOP	 0x1012		/* set/get IP multicast loopback	*/
+#define	IP_ADD_MEMBERSHIP	 0x1013		/* add an IP group membership		*/
+#define	IP_DROP_MEMBERSHIP 0x1014		/* drop an IP group membership		*/
+#define	IP_BROADCAST_IF	 0x1015		/* Set interface for broadcasts 	*/
+#define	IP_RCVIFADDR		 0x1016		/* Set interface for broadcasts 	*/
 
 /*
  * Defaults and limits for options
