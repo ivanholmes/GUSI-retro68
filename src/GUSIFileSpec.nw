@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.4  1999/03/17 09:05:07  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.3  1998/10/11 16:45:15  neeri
 % Ready to release 2.0a2
 %
@@ -49,7 +52,7 @@ in GUSI 1.
 
 #endif /* GUSI_SOURCE */
 
-#endif // GUSIFileSpec
+#endif /* GUSIFileSpec */
 @
 
 <<GUSIFileSpec.cp>>=
@@ -74,9 +77,11 @@ in GUSI 1.
 
 \subsection{Definition of [[GUSICatInfo]]}
 
-[[GUSICatInfo]] is a wrapper for [[CInfoPBRec]].
+[[GUSICatInfo]] is a wrapper for [[CInfoPBRec]]. Since the latter is a [[union]], we cannot
+inherit from it.
 <<Definition of class [[GUSICatInfo]]>>=
-class GUSICatInfo : public CInfoPBRec {
+class GUSICatInfo {
+	CInfoPBRec	fInfo;
 public:
 	bool		IsFile() const;
 	bool		IsAlias() const;
@@ -86,6 +91,20 @@ public:
 	bool	 	HasRdPerm() const;
 	bool 		HasWrPerm() const;
 	bool 		Locked() const;
+	
+	CInfoPBRec &					Info()				{	return fInfo; 									}
+	operator CInfoPBRec &()								{	return fInfo; 									}
+	struct HFileInfo &			FileInfo()			{	return fInfo.hFileInfo;						}
+	struct DirInfo &				DirInfo()			{	return fInfo.dirInfo;						}
+	struct FInfo &					FInfo()				{	return fInfo.hFileInfo.ioFlFndrInfo;	}
+	struct FXInfo &				FXInfo()				{	return fInfo.hFileInfo.ioFlXFndrInfo;	}
+	
+	const CInfoPBRec &			Info() const		{	return fInfo; 									}
+	operator const CInfoPBRec &()	const				{	return fInfo; 									}
+	const struct HFileInfo &	FileInfo() const	{	return fInfo.hFileInfo;						}
+	const struct DirInfo &		DirInfo() const	{	return fInfo.dirInfo;						}
+	const struct FInfo &			FInfo() const		{	return fInfo.hFileInfo.ioFlFndrInfo;	}
+	const struct FXInfo &		FXInfo()	const		{	return fInfo.hFileInfo.ioFlXFndrInfo;	}
 };
 @ %def GUSICatInfo
 
@@ -333,44 +352,44 @@ All of the member functions for [[GUSICatInfo]] are inline.
 <<Inline member functions for class [[GUSICatInfo]]>>=
 inline bool GUSICatInfo::IsFile() const
 {
-	return !(dirInfo.ioFlAttrib & 0x10);
+	return !(DirInfo().ioFlAttrib & 0x10);
 }
 
 inline bool GUSICatInfo::IsAlias() const
 {
 	return
-		!(hFileInfo.ioFlAttrib & 0x10) &&
-		(hFileInfo.ioFlFndrInfo.fdFlags & (1 << 15));
+		!(FileInfo().ioFlAttrib & 0x10) &&
+		(FInfo().fdFlags & (1 << 15));
 }
 
 inline bool GUSICatInfo::DirIsExported() const
 {
-	return (hFileInfo.ioFlAttrib & 0x20) != 0;
+	return (FileInfo().ioFlAttrib & 0x20) != 0;
 }
 
 inline bool GUSICatInfo::DirIsMounted() const
 {
-	return (hFileInfo.ioFlAttrib & 0x08) != 0;
+	return (FileInfo().ioFlAttrib & 0x08) != 0;
 }
 
 inline bool GUSICatInfo::DirIsShared() const
 {
-	return (hFileInfo.ioFlAttrib & 0x04) != 0;
+	return (FileInfo().ioFlAttrib & 0x04) != 0;
 }
 
 inline bool GUSICatInfo::HasRdPerm() const
 {
-	return !(dirInfo.ioACUser & 0x02) != 0;
+	return !(DirInfo().ioACUser & 0x02) != 0;
 }
 
 inline bool GUSICatInfo::HasWrPerm() const
 {
-	return !(dirInfo.ioACUser & 0x04) != 0;
+	return !(DirInfo().ioACUser & 0x04) != 0;
 }
 
 inline bool GUSICatInfo::Locked() const
 {
-	return (hFileInfo.ioFlAttrib & 0x11) == 0x01;
+	return (FileInfo().ioFlAttrib & 0x11) == 0x01;
 }
 @
 
@@ -746,7 +765,7 @@ GUSIFileSpec & GUSIFileSpec::operator++()
 		goto punt;
 	}
 	
-	parID		= fInfo->dirInfo.ioDrDirID;
+	parID		= fInfo->DirInfo().ioDrDirID;
 	name[0] 	= 0;
 	fValidInfo	= false;
 
@@ -846,8 +865,8 @@ OSErr GUSIFileSpec::TouchFolder()
 	if (!folder.DirInfo())
 		return fError = folder.Error();
 	
-	GetDateTime(&folder.fInfo->dirInfo.ioDrMdDat);
-	folder.fInfo->dirInfo.ioDrDirID = folder.fInfo->dirInfo.ioDrParID;
+	GetDateTime(&folder.fInfo->DirInfo().ioDrMdDat);
+	folder.fInfo->DirInfo().ioDrDirID = folder.fInfo->DirInfo().ioDrParID;
 	
 	return fError = GUSIFSSetCatInfo(&folder.fInfo);
 }
@@ -860,11 +879,11 @@ const GUSICatInfo * GUSIFileSpec::CatInfo(short index)
 	if (fValidInfo && !index)	// Valid already
 		return &fInfo.fPB;
 		
-	fInfo->dirInfo.ioVRefNum 	= vRefNum;
-	fInfo->dirInfo.ioDrDirID 	= parID;
-	fInfo->dirInfo.ioNamePtr 	= (StringPtr) name;
-	fInfo->dirInfo.ioFDirIndex 	= index;
-	fInfo->dirInfo.ioACUser 	= 0;
+	fInfo->DirInfo().ioVRefNum 	= vRefNum;
+	fInfo->DirInfo().ioDrDirID 	= parID;
+	fInfo->DirInfo().ioNamePtr 	= (StringPtr) name;
+	fInfo->DirInfo().ioFDirIndex 	= index;
+	fInfo->DirInfo().ioACUser 	= 0;
 		
 	fValidInfo = !(fError = GUSIFSGetCatInfo(&fInfo)) && index>=0;
 		
@@ -882,7 +901,7 @@ inline const GUSICatInfo * GUSIFileSpec::CatInfo() const
 inline const GUSICatInfo * GUSIFileSpec::DirInfo()
 {
 	if (CatInfo(-1)) {
-		parID 		= fInfo->dirInfo.ioDrParID;
+		parID 		= fInfo->DirInfo().ioDrParID;
 		fValidInfo	= true;
 		
 		return &fInfo.fPB;
@@ -934,7 +953,7 @@ OSErr GUSIFileSpec::PrependPathComponent(char *&path, ConstStr63Param component,
 	if (path-sScratch < *component+1) {
 		long length = sScratch+sScratchSize-path;
 		if (!CScratch(true))
-			return fError = -108;
+			return GUSI_MUTABLE(GUSIFileSpec, fError) = -108;
 		path = sScratch+sScratchSize-length;
 	}
 	memcpy(path -= *component, component+1, *component);
@@ -963,7 +982,7 @@ char *	GUSIFileSpec::RelativePath(const FSSpec & dir) const
 
 	if (!path) 
 		return nil;
-	if (directory && info->dirInfo.ioDrDirID == relDirID)
+	if (directory && info->DirInfo().ioDrDirID == relDirID)
 		return strcpy(path, ":");
 	*(path += sScratchSize-1) = 0;
 	
@@ -1030,7 +1049,7 @@ whether the target is a file or a directory.
 char * GUSIFileSpec::AliasPath() const
 {
 	const GUSICatInfo * info = CatInfo();
-	if (!info || (!info->IsAlias() && (fError = resFNotFound)))
+	if (!info || (!info->IsAlias() && (GUSI_MUTABLE(GUSIFileSpec, fError) = resFNotFound)))
 		return nil;
 
 	char * 			path 		= CScratch();
@@ -1047,13 +1066,13 @@ char * GUSIFileSpec::AliasPath() const
 	/*
 		Build path from target up to root.  Separate with colons.
 	*/
-	for (short index = 0; !(fError = GetAliasInfo(alias, index, component)); ++index)
+	for (short index = 0; !(GUSI_MUTABLE(GUSIFileSpec, fError) = GetAliasInfo(alias, index, component)); ++index)
 		if (!*component || PrependPathComponent(path, component, directory)) 
 			break;
 		else
 			directory = true;
 	
-	if (!fError && !(fError = GetAliasInfo(alias, asiVolumeName, component)))
+	if (!fError && !(GUSI_MUTABLE(GUSIFileSpec, fError) = GetAliasInfo(alias, asiVolumeName, component)))
 		PrependPathComponent(path, component, true);
 
 	DisposeHandle((Handle) alias);
@@ -1066,13 +1085,13 @@ char * GUSIFileSpec::AliasPath() const
 short	oldRes	=	CurResFile();
 short	res 	= 	FSpOpenResFile(this, fsRdPerm);
 if (res == -1) {
-	fError 	= 	ResError();
+	GUSI_MUTABLE(GUSIFileSpec, fError) 	= 	ResError();
 	alias	=	nil;
 } else {
 	if (alias = (AliasHandle) Get1Resource('alis', 0))
 		DetachResource((Handle) alias);
 	else
-		fError = ResError();
+		GUSI_MUTABLE(GUSIFileSpec, fError) = ResError();
 	
 	CloseResFile(res);
 }
@@ -1087,8 +1106,8 @@ was constructed by GUSI or by the Finder, this guess should be correct (though n
 necessarily up to date).
 <<Find out if alias points at a file or a directory>>=
 directory = false;
-if (info->hFileInfo.ioFlFndrInfo.fdCreator == 'MACS') 
-	switch (info->hFileInfo.ioFlFndrInfo.fdType) {
+if (info->FInfo().fdCreator == 'MACS') 
+	switch (info->FInfo().fdType) {
 	case 'srvr':
 	case 'fadr':
 	case 'faet':
@@ -1123,7 +1142,7 @@ bool operator==(const GUSIFileSpec & one, const GUSIFileSpec & other)
 <<Member functions for class [[GUSIFileSpec]]>>=
 bool	GUSIFileSpec::IsParentOf(const GUSIFileSpec & other) const
 {
-	for (GUSIFileSpec current = other; (void *)--current;)
+	for (GUSIFileSpec current(other); !(--current).Error();)
 		if (current == *this)
 			return true;
 	
@@ -1193,8 +1212,8 @@ GUSITempFileSpec::GUSITempFileSpec(short vRefNum)
 }
 GUSITempFileSpec::GUSITempFileSpec(short vRefNum, long parID)
 {
-	this->vRefNum = vRefNum;
-	this->parID   = parID;
+	SetVRef(vRefNum);
+	SetParID(parID);
 	
 	TempName();
 }
@@ -1207,7 +1226,10 @@ long GUSITempFileSpec::sID = 0;
 void GUSITempFileSpec::TempName()
 {
 	for (;;) {
+		Str31	name;
 		sprintf((char *)name, (char *)"\ptmp%04d", sID++);
+		SetName(name);
+		
 		sID 		%= 10000;
 		fValidInfo   = false;
 		if (!Exists()) {

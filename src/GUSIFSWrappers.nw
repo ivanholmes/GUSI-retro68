@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIFileSpec.nw,v $
+% $Log: GUSIFSWrappers.nw,v $
+% Revision 1.1  1998/10/11 16:45:14  neeri
+% Ready to release 2.0a2
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -36,7 +39,7 @@ __END_DECLS
 
 #endif /* GUSI_SOURCE */
 
-#endif // GUSIFSWrappers
+#endif /* GUSIFSWrappers */
 @
 
 <<GUSIFSWrappers.cp>>=
@@ -58,14 +61,14 @@ OSErr GUSIFSSetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info);
 OSErr GUSIFSGetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info)
 {
 	info->StartIO();
-	PBGetCatInfoAsync(&info->fPB);
+	PBGetCatInfoAsync(&info->fPB.Info());
 	return info->FinishIO();
 }
 
 OSErr GUSIFSSetCatInfo(GUSIIOPBWrapper<GUSICatInfo> * info)
 {
 	info->StartIO();
-	PBSetCatInfoAsync(&info->fPB);
+	PBSetCatInfoAsync(&info->fPB.Info());
 	return info->FinishIO();
 }
 @ %def GUSIFSGetCatInfo GUSIFSSetCatInfo
@@ -266,20 +269,20 @@ OSErr GUSIFSCreate(const FSSpec * spec, OSType creator, OSType type, ScriptCode 
 		return err;
 	
 	GUSIIOPBWrapper<GUSICatInfo>	info;
-	info->hFileInfo.ioVRefNum	=	spec->vRefNum;
-	info->hFileInfo.ioDirID		=	spec->parID;
-	info->hFileInfo.ioNamePtr	=	const_cast<StringPtr>(spec->name);
+	info->FileInfo().ioVRefNum	=	spec->vRefNum;
+	info->FileInfo().ioDirID		=	spec->parID;
+	info->FileInfo().ioNamePtr	=	const_cast<StringPtr>(spec->name);
 	
 	if (err = GUSIFSGetCatInfo(&info))
 		goto nuke;
 	
-	info->hFileInfo.ioFlFndrInfo.fdCreator	=	creator;
-	info->hFileInfo.ioFlFndrInfo.fdType		=	type;
+	info->FInfo().fdCreator		=	creator;
+	info->FInfo().fdType		=	type;
 	
 	if (script == smSystemScript) 
-		info->hFileInfo.ioFlXFndrInfo.fdScript	=	0;
+		info->FXInfo().fdScript	=	0;
 	else
-		info->hFileInfo.ioFlXFndrInfo.fdScript	=	script | 0x80;
+		info->FXInfo().fdScript	=	script | 0x80;
 
 	if (err = GUSIFSSetCatInfo(&info))
 		goto nuke;
