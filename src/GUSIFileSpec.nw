@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.8  1999/08/26 05:45:02  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.7  1999/07/19 06:21:02  neeri
 % Add mkdir/rmdir, fix various file manager related bugs
 %
@@ -43,8 +46,11 @@ in GUSI 1.
 #include <Folders.h>
 
 #include <string.h>
+#include <sys/cdefs.h>
 
-// @<<Plain C declarations for [[GUSIFileSpec]]@>>
+__BEGIN_DECLS
+<<Plain C interfaces to [[GUSIFileSpec]]>>
+__END_DECLS
 
 #ifdef GUSI_SOURCE
 
@@ -80,7 +86,55 @@ in GUSI 1.
 
 <<Auxiliary functions for class [[GUSIFileSpec]]>>
 <<Member functions for class [[GUSIFileSpec]]>>
+<<C API functions for [[GUSIFileSpec]]>>
 @
+
+\section{C Interfaces to [[GUSIFileSpec]]}
+
+Many of the API routines defined here are useful to C code and not too hard to make accessible,
+even though I prefer the C++ versions. As opposed to GUSI 1, we stick to our namespace now.
+<<Plain C interfaces to [[GUSIFileSpec]]>>=
+/*
+ * Construct a FSSpec from...
+ */
+/* ... the refNum of an open file. 		*/
+OSErr GUSIFRefNum2FSp(short fRefNum, FSSpec * desc);
+/* ... a working directory & file name. */
+OSErr GUSIWD2FSp(short wd, ConstStr31Param name, FSSpec * desc);
+/* ... a path name.						*/
+OSErr GUSIPath2FSp(const char * path, FSSpec * desc);	
+/* ... a special object. 				*/
+OSErr GUSISpecial2FSp(OSType object, short vol, FSSpec * desc);	
+
+/*
+ * Convert a FSSpec into...
+ */
+/* ... a full path name.								*/
+char * GUSIFSp2FullPath(const FSSpec * desc);
+/* ... a relative path name if possible, full if not 	*/
+char * GUSIFSp2RelPath(const FSSpec * desc);	
+/* ... a path relative to the specified directory 		*/
+char * GUSIFSp2DirRelPath(const FSSpec * desc, const FSSpec * dir);
+/* ... an GUSI-=specific ASCII encoding. 				*/
+char * GUSIFSp2Encoding(const FSSpec * desc);
+
+/*
+ * Construct FSSpec of...
+ */
+/* ... (vRefNum, parID) */
+OSErr GUSIFSpUp(FSSpec * desc);
+/* ... file (name) in directory denoted by desc */
+OSErr GUSIFSpDown(FSSpec * desc, ConstStr31Param name);
+/* ... of nth file in directory denoted by (vRefNum, parID) */
+OSErr GUSIFSpIndex(FSSpec * desc, short n);
+
+/* Resolve if alias file */
+OSErr GUSIFSpResolve(FSSpec * spec);
+
+/* Touch folder containing the object */
+OSErr GUSIFSpTouchFolder(const FSSpec * spec);
+@ %def GUSIFRefNum2FSp GUSIWD2FSp GUSIPath2FSp GUSISpecial2FSp GUSIFSp2FullPath GUSIFSp2RelPath 
+@ %def GUSIFSp2DirRelPath GUSIFSp2Encoding GUSIFSpUp GUSIFSpDown GUSIFSpIndex GUSIFSpResolve GUSIFSpTouchFolder
 
 \section{Definition of [[GUSICatInfo]]}
 
@@ -181,7 +235,7 @@ GUSIFileSpec(OSType object, short vol = kOnSystemDisk);
 All [[GUSIFileSpecs]] have an error variable from which the last error
 is available.
 <<Error handling in [[GUSIFileSpec]]>>=
-OSErr		Error();
+OSErr		Error() const;
 			operator void*() const;
 bool		operator!() const;
 @
@@ -267,7 +321,7 @@ The encoding is defined as:
 char *	EncodedPath() const;
 @
 
-Most aliases are resolved implicitely, but occasionally you may want to do
+Most aliases are resolved implicitly, but occasionally you may want to do
 explicit resolution. [[Resolve]] resolves an alias. If [[gently]] is set, 
 nonexistent target files of aliases don't cause an error to be returned.
 <<Alias resolution for a [[GUSIFileSpec]]>>=
@@ -411,7 +465,7 @@ inline bool GUSICatInfo::Locked() const
 <<Privatissima of [[GUSIFileSpec]]>>=
 mutable OSErr	fError;
 <<Inline member functions for class [[GUSIFileSpec]]>>=
-inline OSErr GUSIFileSpec::Error()
+inline OSErr GUSIFileSpec::Error() const
 {
 	return fError;
 }
@@ -575,10 +629,10 @@ GUSIFileSpec::GUSIFileSpec(const char * path, bool useAlias)
 	parID	= 0;
 	
 	<<Try decoding the path as an encoded [[FSSpec]]>>
-	<<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>	
-	
+	<<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>
 	<<Determine the starting directory of the path>>
 
+	fError = noErr;
 	while (*path && !fError) {
 		if (*path == ':')	{
 			<<Walk directories upwards>>
@@ -611,7 +665,7 @@ bool ReadHex(const char * path, int bytes, char * result)
 	while (bytes--) {
 		hexbyte[0] = *path++; hexbyte[1] = *path++;
 		if (isxdigit(hexbyte[0]) && isxdigit(hexbyte[1]))
-			*result = (char) strtol(hexbyte, nil, 16);
+			*result++ = (char) strtol(hexbyte, nil, 16);
 		else
 			return false;
 	}
@@ -629,10 +683,15 @@ if (*path == 0x11 && path[13] == ':')			// Magic DC1 character
 @
 
 <<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>=
+if (!vRefNum && !parID)
+	GetDefaultDirectory();
 int 		pathLen = (int)strlen(path);
 StringPtr	ppath  	= PScratch();
 if (pathLen < 256 && ppath) {
 	memcpy(ppath+1, path, ppath[0] = pathLen);
+	
+	short 	saveVRefNum	=	vRefNum;
+	long	saveParID	=	parID;
 	
 	switch (fError = FSMakeFSSpec(vRefNum, parID, ppath, this)) {
 	case fnfErr:
@@ -651,19 +710,19 @@ if (pathLen < 256 && ppath) {
 		
 		return;
 	default:
+		vRefNum	=	saveVRefNum;
+		parID	= 	saveParID;
 		break;
 	}
 }
 @
 
+For relative paths, we now skip a leading colon. For absolute paths, we get 
+the volume information. 
 <<Determine the starting directory of the path>>=
-if (path[0] == ':' || !(nextPath = strchr(path, ':'))) {
-	if (!vRefNum && !parID)
-		GetDefaultDirectory();
-	
-	if (*path == ':')
-		++path;
-} else {
+if (path[0] == ':') {
+	++path;
+} else if (nextPath = strchr(path, ':')) {
 	if (nextPath - (char *) path > 62) {
 		fError = bdNamErr;
 		
@@ -1329,5 +1388,75 @@ if (!id) {
 	memcpy(name+1, basename+1, prelen);
 	sprintf(reinterpret_cast<char *>(name+1+prelen), ".%d", id);
 	memcpy(name+1+prelen+len, period, *basename-prelen);
+}
+@
+
+\section{Implementation of C APIs to {{GUSIFileSpec]]}
+
+The C API is fairly easy to implement. We move the common parts of the [[FSSpec]] constructors
+into an auxiliary procedure
+<<C API functions for [[GUSIFileSpec]]>>=
+static OSErr GUSIFileSpec2FSp(const GUSIFileSpec & spec, FSSpec * desc)
+{
+	if (!spec.Error())
+		*desc = static_cast<const FSSpec &>(spec);
+	
+	return spec.Error();
+}
+@
+
+The constructors now turn into one liners.
+<<C API functions for [[GUSIFileSpec]]>>=
+OSErr GUSIFRefNum2FSp(short fRefNum, FSSpec * desc)	
+	{ return GUSIFileSpec2FSp(GUSIFileSpec(fRefNum), desc); 		}
+OSErr GUSIWD2FSp(short wd, ConstStr31Param name, FSSpec * desc)
+	{ return GUSIFileSpec2FSp(GUSIFileSpec(wd, name, true), desc); 	}
+OSErr GUSIPath2FSp(const char * path, FSSpec * desc)
+	{ return GUSIFileSpec2FSp(GUSIFileSpec(path, true), desc); 		}
+OSErr GUSISpecial2FSp(OSType object, short vol, FSSpec * desc)
+	{ return GUSIFileSpec2FSp(GUSIFileSpec(object, vol), desc); 	}
+@
+
+The manipulators look a bit like constructors.
+
+<<C API functions for [[GUSIFileSpec]]>>=
+OSErr GUSIFSpUp(FSSpec * desc)
+	{ return GUSIFileSpec2FSp(--GUSIFileSpec(*desc, true), desc); 			}
+OSErr GUSIFSpDown(FSSpec * desc, ConstStr31Param name)
+	{ return GUSIFileSpec2FSp(*desc+name, desc); 							}			
+OSErr GUSIFSpIndex(FSSpec * desc, short n)
+	{ GUSIFileSpec spec(*desc);  return GUSIFileSpec2FSp(spec[n], desc);	}
+OSErr GUSIFSpResolve(FSSpec * desc)
+	{ return GUSIFileSpec2FSp(GUSIFileSpec(*desc), desc); 					}
+@
+
+The deconstructors are two liners anyway.
+<<C API functions for [[GUSIFileSpec]]>>=
+char * GUSIFSp2FullPath(const FSSpec * desc)
+{
+	GUSIFileSpec spec(*desc, true);
+	
+	return spec.FullPath();
+}
+
+char * GUSIFSp2RelPath(const FSSpec * desc)
+{
+	GUSIFileSpec spec(*desc, true);
+	
+	return spec.RelativePath();
+}
+
+char * GUSIFSp2DirRelPath(const FSSpec * desc, const FSSpec * dir)
+{
+	GUSIFileSpec spec(*desc, true);
+	
+	return spec.RelativePath(*dir);
+}
+
+char * GUSIFSp2Encoding(const FSSpec * desc)
+{
+	GUSIFileSpec spec(*desc, true);
+	
+	return spec.EncodedPath();
 }
 @
