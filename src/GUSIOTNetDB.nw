@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.4  1999/08/26 05:45:06  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.3  1999/06/30 07:42:06  neeri
 % Getting ready to release 2.0b3
 %
@@ -125,9 +128,13 @@ pascal void GUSIOTNetDBNotify(
 	switch (code & 0x7F000000L) {
 	case 0:
 		netdb->fEvent |= code;
+		result = 0;
 		break;
-	case kCOMPLETEEVENT:
 	case kPRIVATEEVENT:
+		if (code != kOTProviderWillClose)
+			result = 0;
+		// Fall though
+	case kCOMPLETEEVENT:
 		if (!(code & 0x00FFFFE0))
 			netdb->fCompletion |= CompleteMask(code);
 		switch (code) {
@@ -162,6 +169,8 @@ bool GUSIOTNetDB::Resolver()
 {
 	if (!fCreationContext) {
 		fCreationContext = GUSIContext::Current();
+		if (!GUSIOTFactory::Initialize())
+			return false;
 		fAsyncError = OTAsyncOpenInternetServices(
 			kDefaultInternetServicesPath, 
 			0,
