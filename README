@@ -104,6 +104,15 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.4		22Dec00
+
+ - Using a GUSIFSxxx call before any POSIX calls could cause programs to hang
+ 	because the default context was not initialized yet.
+ - GUSIForeignThreads was unable to open ThreadsLib [Max Horn].
+ - GUSI diagnostic messages were sometimes emitted at A5 unsafe times 
+ 	[Jean-Pierre Stierlin].
+ - Added ssh entry in hard coded services table [Jean-Pierre Stierlin].
+ 
 Version 2.1.3		29Oct00
 
  - More CW 6 fixes, especially for massive problems with time related functions
