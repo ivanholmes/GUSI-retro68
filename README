@@ -103,6 +103,11 @@ KNOWN BUGS
  - hstrerror() is not yet implemented [Darrell Walisser].
  
 RELEASE NOTES
+	
+Version 2.2.2		06Mar02
+
+ - OpenTransport based sockets would often return spurious errors when closed by peer
+ 	[Chris Nandor, MacPerl Bug #523717].
 
 Version 2.2.1		06Jan02
 
