@@ -4,7 +4,10 @@
 // % Author	:	Matthias Neeracher                                           
 // % Language	:	C++                                                        
 // %                                                                       
-// % $Log: GUSIFactory.nw,v $                                              
+// % $Log: GUSIPThread.nw,v $                                              
+// % Revision 1.1  1998/01/25 21:02:51  neeri                              
+// % Engine implemented, except for signals & scheduling                   
+// %                                                                       
 // %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%  
 //                                                                         
 // \documentstyle[noweb]{article}                                          

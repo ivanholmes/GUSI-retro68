@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMTTcp.nw,v $
+% $Log: GUSIMacFile.nw,v $
+% Revision 1.1  1998/01/25 21:02:48  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article} 
@@ -518,7 +521,7 @@ static void GUSIMFWakeupEntry(ParamBlockRec * pb : __A0)
 #else
 #define GUSIMFReadDoneEntry		GUSIMFReadDone
 #define GUSIMFWriteDoneEntry	GUSIMFWriteDone
-#define GUSIMFWakeupEntry		GUSIMFWakeupDone
+#define GUSIMFWakeupEntry		GUSIMFWakeup
 #endif
 @
 

@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIBasics.nw,v $
+% $Log: GUSIContext.nw,v $
+% Revision 1.1  1998/01/25 21:02:41  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -539,7 +542,7 @@ GUSIContext::~GUSIContext()
 				break;
 			}
 	while (fTimers)
-		RemoveTimer(fTimers);
+		delete fTimers;
 }
 @
 

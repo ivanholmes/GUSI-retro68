@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.6 1997/11/13 21:12:13 neeri Exp $
+% $Id: Makefile.nw,v 1.7 1998/01/25 20:54:00 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
-% File		:	Makefile			-	Build examples
+% File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.7  1998/01/25 20:54:00  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.6  1997/11/13 21:12:13  neeri
 % Fall 1997
 %
@@ -32,12 +35,11 @@
 
 <<Makefile.mk>>=
 <<Compiler options for GUSI>>
-<<Libraries for GUSI tests>>
 <<Source files for GUSI>>
 <<Directory locations for GUSI>>
 <<Pattern rules for GUSI>>
 <<Top level rules for GUSI>>
-<<Test build rules for GUSI>>
+<<Library build rules for GUSI>>
 <<Additional dependences for GUSI>>
 <<Object build rules for GUSI>>
 <<Bulk build rules for GUSI>>
@@ -57,11 +59,11 @@ LinkPPC		=	MWLinkPPC ${LOpt}
 @
 
 <<Top level rules for GUSI>>=
-all		:	source html
-.PHONY 	:	source html tests
-source 	:	$(SOURCES)
-html 	:	$(HTMLS)
-tests 	::	source Objects68K
+all		:	lib
+.PHONY 	:	source lib
+source 	:	tangled $(SOURCES)
+	Echo > source
+lib		:	source GUSI_Core.68K.Lib GUSI_Core.PPC.Lib
 @
 
 Almost all GUSI source files are built from nowebs.
@@ -72,31 +74,28 @@ SRCWEBS		=	\
 	GUSIMTInet.nw		GUSISocketMixins.nw	GUSIMTTcp.nw		GUSIFileSpec.nw		\
 	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw	\
 	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw
-TESTWEBS	=	\
-	TestTimers.nw		TestPipes.nw		TestMTTcp.nw		TestFileSpecs.nw	\
-	TestHTGet.nw		TestDuplicate.nw	TestMutex.nw
 BUILDWEBS	=	Makefile.nw
-WEBS		=	$(SRCWEBS) $(BUILDWEBS) $(TESTWEBS)
+WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/) pthread.h GUSIInternal.h
 WEBSOURCES	=	$(SRCWEBS:s/.nw/.cp/)
-TESTSOURCES = 	$(TESTWEBS:s/.nw/.cp/)
-SOURCES		=	$(WEBHEADERS) $(WEBSOURCES) $(TESTSOURCES)
+SOURCES		=	$(WEBHEADERS) $(WEBSOURCES) 
 BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
 OBJ68K		=	{$(WEBSOURCES)}.68K.o
+OBJPPC		=	{$(WEBSOURCES)}.PPC.o
 HTMLS		=	$(WEBS:s/.nw/.html/)
 @
 
-All files in the {\tt web} subdirectory are original. All files in {\tt src} and
+All files in the {\tt web} subdirectory are original. All files in {\tt tangled} and
 {\tt obj} are derived from nowebs. {\tt include} contains both GUSI headers, which
 are built from nowebs, and BSD 4.4 headers which are included as is.
 <<Directory locations for GUSI>>=
-.SOURCE.nw	:	"::web"
+.SOURCE.nw	:	":"
 .SOURCE.h	:	"::include"
-.SOURCE.c	:	:
-.SOURCE.cp	:	:
-.SOURCE.o	:	":Obj"
-.SOURCE.68K	:	":Obj"
-.SOURCE.html:	"::HTML"
+.SOURCE.c	:	":tangled"
+.SOURCE.cp	:	":tangled"
+.SOURCE.o	:	":obj"
+.SOURCE.68K	:	":obj"
+.SOURCE.Lib	:	"::lib"
 @
 
 Most targets can be defined by a pattern rules, combined with a directory rule.
@@ -107,8 +106,6 @@ Most targets can be defined by a pattern rules, combined with a directory rule.
 	notangle '-c++' -L -t -R$*.cp 		$<	> $@
 %.mk	: %.nw
 	nountangle -make -t -R$*.mk 		$<	> $@
-%.html	: %.nw
-	noweave -filter l2h -x -html -t4 	$<	> $@
 %.68K.o		:	%
 	Set Echo 0
 	Set Src68K "{{Src68K}} $<"
@@ -122,10 +119,25 @@ Most targets can be defined by a pattern rules, combined with a directory rule.
 @
 
 <<Object build rules for GUSI>>=
-Obj :
-	NewFolder	Obj
+obj :
+	NewFolder	obj
+
+"::lib" :
+	NewFolder	::lib
+
+tangled :
+	NewFolder	tangled
 @
 
+<<Library build rules for GUSI>>=
+GUSI_Core.68K.Lib	:	Objects68K
+	$(Lib68K) -o $@ :obj:{$(OBJ68K)}
+GUSI_Core.PPC.Lib	:	ObjectsPPC
+	$(LibPPC) -o $@ :obj:{$(OBJPPC)}
+@
+
+The [[pthread.h]] header file is a standard C library header, but generated from
+a noweb file. [[GUSIInternal.h]] is too small to merit its own noweb file.
 <<Additional dependences for GUSI>>=
 pthread.h		:	GUSIPThread.nw
 	nountangle '-c++' -t -Rpthread.h 		$<	> $@
@@ -134,90 +146,19 @@ GUSIInternal.h	:	GUSIBasics.nw
 @
 
 <<Bulk build rules for GUSI>>=
-Objects68K	:	Obj $(OBJ68K) 
+Objects68K	:	obj "::lib" $(OBJ68K) 
 	Set Echo 1
 	If "{{Src68K}}" != "" 
 		${C68K} -t -fatext {{Src68K}} -o :Obj:
 	End
 	echo > Objects68K
 	
-ObjectsPPC	:	Obj $(OBJPPC) 	
+ObjectsPPC	:	obj "::lib" $(OBJPPC) 	
 	Set Echo 1
 	If "{{SrcPPC}}" != "" 
 		${CPPC} -t -fatext {{SrcPPC}} -o :Obj:
 	End
 	echo > ObjectsPPC
-@
-
-<<Test build rules for GUSI>>=
-<<Build rules for [[TestMutex]]>>
-<<Build rules for [[TestTimers]]>>
-<<Build rules for [[TestPipes]]>>
-<<Build rules for [[TestMTTcp]]>>
-<<Build rules for [[TestFileSpecs]]>>
-<<Build rules for [[TestHTGet]]>>
-<<Build rules for [[TestDuplicate]]>>
-@
-
-<<Build rules for [[TestTimers]]>>=
-tests	::	TestTimers
-
-TestTimers : Objects68K TestTimers.cp.o.68K
-	${Link68K} -o TestTimers $(LibFiles68K) :Obj:{TestTimers.cp.o.68K $(OBJ68K)}
-@
-
-<<Build rules for [[TestPipes]]>>=
-tests	::	TestPipes
-
-TestPipes : Objects68K TestPipes.cp.o.68K
-	${Link68K} -o TestPipes $(LibFiles68K) :Obj:{TestPipes.cp.o.68K $(OBJ68K)}
-@
-
-<<Build rules for [[TestMTTcp]]>>=
-tests	::	TestMTTcp
-
-TestMTTcp : Objects68K TestMTTcp.cp.o.68K
-	${Link68K} -o TestMTTcp $(LibFiles68K) :Obj:{TestMTTcp.cp.o.68K $(OBJ68K)}
-@
-
-<<Build rules for [[TestFileSpecs]]>>=
-tests	::	TestFileSpecs
-
-TestFileSpecs : Objects68K TestFileSpecs.cp.o.68K
-	${Link68K} -o TestFileSpecs $(LibFiles68K) :Obj:{TestFileSpecs.cp.o.68K $(OBJ68K)}
-@
-
-<<Build rules for [[TestHTGet]]>>=
-tests	::	TestHTGet
-
-TestHTGet : Objects68K TestHTGet.cp.o.68K
-	${Link68K} -o TestHTGet $(LibFiles68K) :Obj:{TestHTGet.cp.o.68K $(OBJ68K)}
-@
-
-<<Build rules for [[TestDuplicate]]>>=
-tests	::	TestDuplicate
-
-TestDuplicate : Objects68K TestDuplicate.cp.o.68K
-	${Link68K} -o TestDuplicate $(LibFiles68K) :Obj:{TestDuplicate.cp.o.68K $(OBJ68K)}
-@
-
-<<Build rules for [[TestMutex]]>>=
-tests	::	TestMutex
-
-TestMutex : Objects68K TestMutex.cp.o.68K
-	${Link68K} -o TestMutex $(LibFiles68K) :Obj:{TestMutex.cp.o.68K $(OBJ68K)}
-@
-
-<<Libraries for GUSI tests>>=
-LibFiles68K	=	\
-			"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
-			"{{MW68KLibraries}}MSL Runtime68K.Lib"			\
-			"{{MW68KLibraries}}MacOS.Lib"					\
-			"{{MW68KLibraries}}MSL C.68K MPW(NL_4i_8d).Lib"	\
-			"{{MW68KLibraries}}MSL C++.68K (4i_8d).Lib"		\
-			"{{MW68KLibraries}}MathLib68K (4i_8d).Lib"		\
-			"{{MW68KLibraries}}ToolLibs.o"					\
-			"{{MW68KLibraries}}PLStringFuncs.glue.lib"
 @
 
 \end{document}

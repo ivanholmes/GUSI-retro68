@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.6 1997/11/13 21:12:13 neeri Exp $
+% $Id: Makefile.nw,v 1.7 1998/01/25 20:54:00 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.7  1998/01/25 20:54:00  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.6  1997/11/13 21:12:13  neeri
 % Fall 1997
 %
@@ -28,7 +31,7 @@
 
 \documentstyle[noweb]{article}
 \begin{document}
-\section{Build rules for GUSI}
+\section{Build rules for GUSI Examples}
 
 <<Makefile.mk>>=
 <<Compiler options for GUSI>>
@@ -38,9 +41,7 @@
 <<Pattern rules for GUSI>>
 <<Top level rules for GUSI>>
 <<Test build rules for GUSI>>
-<<Additional dependences for GUSI>>
 <<Object build rules for GUSI>>
-<<Bulk build rules for GUSI>>
 @
 
 Our build target for development is the Metrowerks C/C++ compiler.
@@ -57,46 +58,34 @@ LinkPPC		=	MWLinkPPC ${LOpt}
 @
 
 <<Top level rules for GUSI>>=
-all		:	source html
-.PHONY 	:	source html tests
-source 	:	$(SOURCES)
-html 	:	$(HTMLS)
-tests 	::	source Objects68K
+all		:	tests 
+.PHONY 	:	source tests
+source 	:	tangled $(SOURCES)
+	Echo > source
+tests 	::	source Obj
 @
 
 Almost all GUSI source files are built from nowebs.
 <<Source files for GUSI>>=
-SRCWEBS		=	\
-	GUSIDiag.nw			GUSIBasics.nw		GUSIContext.nw		GUSISpecific.nw		\
-	GUSISocket.nw		GUSIBuffer.nw		GUSIPipe.nw			GUSIFactory.nw		\
-	GUSIMTInet.nw		GUSISocketMixins.nw	GUSIMTTcp.nw		GUSIFileSpec.nw		\
-	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw	\
-	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw
 TESTWEBS	=	\
 	TestTimers.nw		TestPipes.nw		TestMTTcp.nw		TestFileSpecs.nw	\
 	TestHTGet.nw		TestDuplicate.nw	TestMutex.nw
-BUILDWEBS	=	Makefile.nw
-WEBS		=	$(SRCWEBS) $(BUILDWEBS) $(TESTWEBS)
-WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/) pthread.h GUSIInternal.h
-WEBSOURCES	=	$(SRCWEBS:s/.nw/.cp/)
+WEBS		=	$(TESTWEBS)
 TESTSOURCES = 	$(TESTWEBS:s/.nw/.cp/)
-SOURCES		=	$(WEBHEADERS) $(WEBSOURCES) $(TESTSOURCES)
-BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
-OBJ68K		=	{$(WEBSOURCES)}.68K.o
-HTMLS		=	$(WEBS:s/.nw/.html/)
+SOURCES		=	$(TESTSOURCES)
 @
 
 All files in the {\tt web} subdirectory are original. All files in {\tt src} and
 {\tt obj} are derived from nowebs. {\tt include} contains both GUSI headers, which
 are built from nowebs, and BSD 4.4 headers which are included as is.
 <<Directory locations for GUSI>>=
-.SOURCE.nw	:	"::web"
+.SOURCE.nw	:	":"
 .SOURCE.h	:	"::include"
-.SOURCE.c	:	:
-.SOURCE.cp	:	:
-.SOURCE.o	:	":Obj"
-.SOURCE.68K	:	":Obj"
-.SOURCE.html:	"::HTML"
+.SOURCE.c	:	":tangled"
+.SOURCE.cp	:	":tangled"
+.SOURCE.o	:	":obj"
+.SOURCE.68K	:	":obj"
+.SOURCE.Lib	:	"::lib"
 @
 
 Most targets can be defined by a pattern rules, combined with a directory rule.
@@ -124,29 +113,9 @@ Most targets can be defined by a pattern rules, combined with a directory rule.
 <<Object build rules for GUSI>>=
 Obj :
 	NewFolder	Obj
-@
 
-<<Additional dependences for GUSI>>=
-pthread.h		:	GUSIPThread.nw
-	nountangle '-c++' -t -Rpthread.h 		$<	> $@
-GUSIInternal.h	:	GUSIBasics.nw
-	notangle '-c++' -L -t -RGUSIInternal.h 	$<	> $@
-@
-
-<<Bulk build rules for GUSI>>=
-Objects68K	:	Obj $(OBJ68K) 
-	Set Echo 1
-	If "{{Src68K}}" != "" 
-		${C68K} -t -fatext {{Src68K}} -o :Obj:
-	End
-	echo > Objects68K
-	
-ObjectsPPC	:	Obj $(OBJPPC) 	
-	Set Echo 1
-	If "{{SrcPPC}}" != "" 
-		${CPPC} -t -fatext {{SrcPPC}} -o :Obj:
-	End
-	echo > ObjectsPPC
+tangled :
+	NewFolder	tangled
 @
 
 <<Test build rules for GUSI>>=
@@ -160,55 +129,71 @@ ObjectsPPC	:	Obj $(OBJPPC)
 @
 
 <<Build rules for [[TestTimers]]>>=
-tests	::	TestTimers
+tests	::	TestTimers.68K TestTimers.PPC
 
-TestTimers : Objects68K TestTimers.cp.o.68K
-	${Link68K} -o TestTimers $(LibFiles68K) :Obj:{TestTimers.cp.o.68K $(OBJ68K)}
+TestTimers.68K : TestTimers.cp.o.68K
+	${Link68K} -o TestTimers.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestTimers.cp.o.68K}
+TestTimers.PPC : TestTimers.cp.o.PPC
+	${LinkPPC} -o TestTimers.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestTimers.cp.o.PPC}
 @
 
 <<Build rules for [[TestPipes]]>>=
-tests	::	TestPipes
+tests	::	TestPipes.68K TestPipes.PPC
 
-TestPipes : Objects68K TestPipes.cp.o.68K
-	${Link68K} -o TestPipes $(LibFiles68K) :Obj:{TestPipes.cp.o.68K $(OBJ68K)}
+TestPipes.68K : TestPipes.cp.o.68K
+	${Link68K} -o TestPipes.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestPipes.cp.o.68K}
+TestPipes.PPC : TestPipes.cp.o.PPC
+	${LinkPPC} -o TestPipes.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestPipes.cp.o.PPC}
 @
 
 <<Build rules for [[TestMTTcp]]>>=
-tests	::	TestMTTcp
+tests	::	TestMTTcp.68K TestMTTcp.PPC
 
-TestMTTcp : Objects68K TestMTTcp.cp.o.68K
-	${Link68K} -o TestMTTcp $(LibFiles68K) :Obj:{TestMTTcp.cp.o.68K $(OBJ68K)}
+TestMTTcp.68K : TestMTTcp.cp.o.68K
+	${Link68K} -o TestMTTcp.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestMTTcp.cp.o.68K}
+TestMTTcp.PPC : TestMTTcp.cp.o.PPC
+	${LinkPPC} -o TestMTTcp.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMTTcp.cp.o.PPC}
 @
 
 <<Build rules for [[TestFileSpecs]]>>=
-tests	::	TestFileSpecs
+tests	::	TestFileSpecs.68K TestFileSpecs.PPC
 
-TestFileSpecs : Objects68K TestFileSpecs.cp.o.68K
-	${Link68K} -o TestFileSpecs $(LibFiles68K) :Obj:{TestFileSpecs.cp.o.68K $(OBJ68K)}
+TestFileSpecs.68K : TestFileSpecs.cp.o.68K
+	${Link68K} -o TestFileSpecs.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestFileSpecs.cp.o.68K}
+TestFileSpecs.PPC : TestFileSpecs.cp.o.PPC
+	${LinkPPC} -o TestFileSpecs.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestFileSpecs.cp.o.PPC}
 @
 
 <<Build rules for [[TestHTGet]]>>=
-tests	::	TestHTGet
+tests	::	TestHTGet.68K TestHTGet.PPC
 
-TestHTGet : Objects68K TestHTGet.cp.o.68K
-	${Link68K} -o TestHTGet $(LibFiles68K) :Obj:{TestHTGet.cp.o.68K $(OBJ68K)}
+TestHTGet.68K : TestHTGet.cp.o.68K
+	${Link68K} -o TestHTGet.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestHTGet.cp.o.68K}
+TestHTGet.PPC : TestHTGet.cp.o.PPC
+	${LinkPPC} -o TestHTGet.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestHTGet.cp.o.PPC}
 @
 
 <<Build rules for [[TestDuplicate]]>>=
-tests	::	TestDuplicate
+tests	::	TestDuplicate.68K TestDuplicate.PPC
 
-TestDuplicate : Objects68K TestDuplicate.cp.o.68K
-	${Link68K} -o TestDuplicate $(LibFiles68K) :Obj:{TestDuplicate.cp.o.68K $(OBJ68K)}
+TestDuplicate.68K : TestDuplicate.cp.o.68K
+	${Link68K} -o TestDuplicate.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestDuplicate.cp.o.68K}
+TestDuplicate.PPC : TestDuplicate.cp.o.PPC
+	${LinkPPC} -o TestDuplicate.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestDuplicate.cp.o.PPC}
 @
 
 <<Build rules for [[TestMutex]]>>=
-tests	::	TestMutex
+tests	::	TestMutex.68K TestMutex.PPC
 
-TestMutex : Objects68K TestMutex.cp.o.68K
-	${Link68K} -o TestMutex $(LibFiles68K) :Obj:{TestMutex.cp.o.68K $(OBJ68K)}
+TestMutex.68K : TestMutex.cp.o.68K
+	${Link68K} -o TestMutex.68K $(LibFiles68K) $(GUSICore68K) :Obj:{TestMutex.cp.o.68K}
+TestMutex.PPC: TestMutex.cp.o.PPC
+	${LinkPPC} -o TestMutex.PPC $(LibFilesPPC) $(GUSICorePPC) :Obj:{TestMutex.cp.o.PPC}
 @
 
 <<Libraries for GUSI tests>>=
+GUSICore68K	= ::Lib:GUSI_Core.68K.Lib
+GUSICorePPC	= ::Lib:GUSI_Core.PPC.Lib
 LibFiles68K	=	\
 			"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
 			"{{MW68KLibraries}}MSL Runtime68K.Lib"			\
@@ -218,6 +203,16 @@ LibFiles68K	=	\
 			"{{MW68KLibraries}}MathLib68K (4i_8d).Lib"		\
 			"{{MW68KLibraries}}ToolLibs.o"					\
 			"{{MW68KLibraries}}PLStringFuncs.glue.lib"
+LibFilesPPC	=	\
+			"{{MWPPCLibraries}}MSL MPWCRuntime.Lib"		\
+			"{{MWPPCLibraries}}MSL RuntimePPC.Lib"			\
+			"{{MWPPCLibraries}}InterfaceLib"					\
+			"{{MWPPCLibraries}}MSL C.PPC MPW(NL).Lib"	\
+			"{{MWPPCLibraries}}MSL C++.PPC (NL).Lib"		\
+			"{{MWPPCLibraries}}MathLib"		\
+			"{{MWPPCLibraries}}ThreadsLib"		\
+			"{{MWPPCLibraries}}PPCToolLibs.o"					\
+			"{{MWPPCLibraries}}PLStringFuncsPPC.lib"
 @
 
 \end{document}

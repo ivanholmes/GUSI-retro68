@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.3  1998/01/25 20:53:55  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.2  1996/12/22 19:57:56  neeri
 % TCP streams work
 %
@@ -88,6 +91,9 @@ OSErr		fAsyncError;
 MacTCP I/O calls communicate by means of read and write data structures,
 of which we need only the most primitive variants. 
 <<Definition of class [[MiniRWDS]]>>=
+#if PRAGMA_STRUCT_ALIGN
+	#pragma options align=mac68k
+#endif
 class MiniRWDS {
 public:
 	u_short	fLength;
@@ -97,6 +103,9 @@ public:
 	MiniRWDS() : fZero(0)		{}
 	Ptr operator &()			{	return (Ptr)this;	}
 };
+#if PRAGMA_STRUCT_ALIGN
+	#pragma options align=reset
+#endif
 @ %def MiniRWDS
 
 The only other interesting bit in the interface is the driver management, which
