@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.15  2000/03/06 08:10:09  neeri
+% Fix sleep in main thread
+%
 % Revision 1.14  2000/03/06 06:13:46  neeri
 % Speed up thread/process switching through minimal quotas
 %
@@ -98,11 +101,21 @@ typedef struct GUSIContext GUSIContext;
 
 <<Name dropping for file GUSIContext>>
 
+#include <ConditionalMacros.h>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=native
+#endif
+
 <<Definition of class [[GUSIThreadManagerProxy]]>>
 <<Definition of class [[GUSIProcess]]>>
 <<Definition of class [[GUSIContext]]>>
 <<Definition of class [[GUSIContextFactory]]>>
 <<Definition of IO wrappers>>
+
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=reset
+#endif
 
 <<Inline member functions for file GUSIContext>>
 
@@ -630,7 +643,7 @@ void GUSIContext::Liquidate()
 	case kApplicationThreadID:	// Main thread, restore switchers
 		if (sHasThreading) {
 			SetThreadSwitcher(fThreadID, fSwitchInProc,  fSwitchInParam,  true);
-			SetThreadSwitcher(fThreadID, fSwitchOutProc, fSwitchOutParam, true);
+			SetThreadSwitcher(fThreadID, fSwitchOutProc, fSwitchOutParam, false);
 		}
 		break;
 	default:					// Other thread, terminate
@@ -641,7 +654,7 @@ void GUSIContext::Liquidate()
 			if (state != kStoppedThreadState)
 				--fProcess->fReadyThreads;
 			
-			fFlags |= detached;	// Will destroy context ourselves
+			fFlags &= ~detached;	// Will destroy context ourselves
 			DisposeThread(fThreadID, nil, false);
 		}
 		break;
