@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.15  2000/03/15 07:10:29  neeri
+% Fix suffix searching code
+%
 % Revision 1.14  2000/03/06 06:24:34  neeri
 % Fix plausibility tests for A5
 %
@@ -105,7 +108,7 @@ hook.
 \section{Definition of configuration settings}
 
 The GUSIConfiguration has a single instance with read only access, accessible
-with the static [[Instance()]] member function.
+with the static [[Instance]] member function.
 <<Definition of class [[GUSIConfiguration]]>>=
 class GUSIConfiguration {
 public:
@@ -140,7 +143,7 @@ void ConfigureSuffices(short numSuffices, FileSuffix * suffices);
 @ %def GUSIConfiguration::FileSuffix GUSIConfiguration::ConfigureSuffices
 
 If none of the suffices matches, we apply the default type and creator. These
-rules are applied with [[SetDefaultFType()]].
+rules are applied with [[SetDefaultFType]].
 <<Type and creator rules for newly created files>>=
 OSType		fDefaultType;
 OSType		fDefaultCreator;
@@ -151,7 +154,7 @@ void SetDefaultFType(const GUSIFileSpec & name) const;
 
 To simplify Macintosh friendly ports of simple, I/O bound programs it is 
 possible to specify automatic yielding on read() and write() calls. 
-[[AutoSpin()]] will spin a cursor and/or yield the CPU if desired.
+[[AutoSpin]] will spin a cursor and/or yield the CPU if desired.
 <<Automatic cursor spin>>=
 bool fAutoSpin;
 
@@ -172,7 +175,7 @@ Due to the organization of a UNIX filesystem, it is fairly easy to find
 out how many subdirectories a given directory has, since the [[nlink]] field of 
 its inode will automatically contain the number of subdirectories[[+2]]. Therefore,
 some UNIX derived code depends on this behaviour. When [[fAccurateStat]] is set, 
-GUSI emulates this behaviour, but be warned that this makes [[stat()]] on
+GUSI emulates this behaviour, but be warned that this makes [[stat]] on
 directories a much more expensive operation. If [[fAccurateStat]] is not set,
 stat() gives the total number of entries in the directory[[+2]] as a conservative 
 estimate.
@@ -216,7 +219,7 @@ void ConfigureHandleAppleEvents(bool handleAppleEvents);
 @
 
 To create the sole instance of [[GUSIConfiguration]], we call [[GUSISetupConfig]]
-which has to call [[GUSIConfiguration::CreateInstance()]].
+which has to call [[GUSIConfiguration::CreateInstance]].
 <<Definition of [[GUSISetupConfig]] hook>>=
 extern "C" void GUSISetupConfig();
 @ %def GUSISetupConfig
@@ -311,7 +314,7 @@ We show all fields with their three initialization methods tracks:
 
 After that, we show how they are used.
 
-[[ConfigureDefaultTypeCreator()]] sets the default type and creator.
+[[ConfigureDefaultTypeCreator]] sets the default type and creator.
 <<Set defaults for [[GUSIConfiguration]] members>>=
 fDefaultType	=	'TEXT';
 fDefaultCreator	=	'MPS ';
@@ -328,7 +331,7 @@ inline void GUSIConfiguration::ConfigureDefaultTypeCreator(OSType defaultType, O
 }
 @
 
-[[ConfigureSuffices()]] sets up the suffix table.
+[[ConfigureSuffices]] sets up the suffix table.
 <<Privatissima of [[GUSIConfiguration]]>>=
 bool fWeOwnSuffices;
 <<Set defaults for [[GUSIConfiguration]] members>>=
@@ -358,7 +361,7 @@ void GUSIConfiguration::ConfigureSuffices(short numSuffices, FileSuffix * suffic
 }
 @
 
-[[SetDefaultFType()]] assigns the preferred file type to a file.
+[[SetDefaultFType]] assigns the preferred file type to a file.
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
 {
@@ -390,7 +393,7 @@ if (dot && (name->name[0] - (dot-Ptr(name->name))) <= 4) {
 }
 @
 
-[[ConfigureAutoSpin()]] sets the autospin flag, which is enabled by default.
+[[ConfigureAutoSpin]] sets the autospin flag, which is enabled by default.
 <<Set defaults for [[GUSIConfiguration]] members>>=
 fAutoSpin = true;
 <<Read configuration resource into [[GUSIConfiguration]]>>=
@@ -403,7 +406,7 @@ inline void GUSIConfiguration::ConfigureAutoSpin(bool autoSpin)
 }
 @
 
-[[AutoSpin()]] tests the flag inline, but performs the actual spinning out of
+[[AutoSpin]] tests the flag inline, but performs the actual spinning out of
 line.
 <<Privatissima of [[GUSIConfiguration]]>>=
 void DoAutoSpin() const;
@@ -420,7 +423,7 @@ void GUSIConfiguration::DoAutoSpin() const
 }
 @
 
-[[ConfigureAutoInitGraf()]] controls automatic initialization of QuickDraw.
+[[ConfigureAutoInitGraf]] controls automatic initialization of QuickDraw.
 <<Set defaults for [[GUSIConfiguration]] members>>=
 fAutoInitGraf		= true;
 <<Read configuration resource into [[GUSIConfiguration]]>>=
@@ -432,7 +435,7 @@ inline void GUSIConfiguration::ConfigureAutoInitGraf(bool autoInitGraf)
 }
 @
 
-[[AutoInitGraf()]] works rather similarly to [[AutoSpin]].
+[[AutoInitGraf]] works rather similarly to [[AutoSpin]].
 <<Privatissima of [[GUSIConfiguration]]>>=
 void DoAutoInitGraf();
 <<Inline member functions for class [[GUSIConfiguration]]>>=
@@ -473,7 +476,7 @@ inline void GUSIConfiguration::ConfigureSigPipe(bool sigPipe)
 }
 @
 
-[[BrokenPipe()]] raises a [[SIGPIPE]] signal if desired.
+[[BrokenPipe]] raises a [[SIGPIPE]] signal if desired.
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::BrokenPipe()
 {
@@ -494,7 +497,7 @@ inline void GUSIConfiguration::ConfigureSigInt(bool sigInt)
 }
 @
 
-[[CheckInterrupt()]] raises a [[SIGINT]] signal if desired.
+[[CheckInterrupt]] raises a [[SIGINT]] signal if desired.
 <<Privatissima of [[GUSIConfiguration]]>>=
 bool CmdPeriod(const EventRecord * event);
 <<Member functions for class [[GUSIConfiguration]]>>=
@@ -559,7 +562,7 @@ if (!KCHRPtr) {
 }
 short	keyInfo;
 if (KCHRPtr) {
-	keyInfo = KeyTrans(KCHRPtr, keyCode, &state);
+	keyInfo = KeyTranslate(KCHRPtr, keyCode, &state);
 	if (hKCHR)
 		ReleaseResource(hKCHR);
 } else
