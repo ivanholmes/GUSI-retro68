@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.18.4.3  2002/02/18 04:03:40  aubonbeurre
+% Bug of alignment. Carbon targets are PPC struct aligned.
+%
 % Revision 1.18.4.2  2002/01/09 16:32:12  aubonbeurre
 % For MacOSX, the file socket now doesn't use async op anymore. Thus it stops crashing.
 %
@@ -69,7 +72,7 @@
 
 \chapter{GUSI Configuration settings}
 
-GUSI stores its global configuration settings in the [[GUSIConfiguration]]Ê
+GUSI stores its global configuration settings in the [[GUSIConfiguration]] 
 singleton class. To create the instance, GUSI calls the [[GUSISetupConfig]]
 hook.
 <<GUSIConfig.h>>=
@@ -298,13 +301,12 @@ void GUSISetupConfig()
 #endif
 @
 
-#if PRAGMA_STRUCT_ALIGN
-#pragma options align=mac68k
-#endif
-
 The configuration resource format of GUSI is quite old by now and has grown 
 over the years. We have to be careful to keep it compatible across versions.
 <<Definition of struct [[GUSIConfigRsrc]]>>=
+#if PRAGMA_STRUCT_ALIGN
+#pragma options align=mac68k
+#endif
 struct GUSIConfigRsrc {
 	OSType			fDefaultType;
 	OSType			fDefaultCreator;
@@ -317,11 +319,9 @@ struct GUSIConfigRsrc {
 	short							fNumSuffices;
 	GUSIConfiguration::FileSuffix 	fSuffices[1];
 };
-
 #if PRAGMA_STRUCT_ALIGN
-#pragma options align=reset
+	#pragma options align=reset
 #endif
-
 @ %def GUSIConfigRsrc
 
 The [[GUSIConfiguration]] constructor initializes all fields to reasonable defaults
@@ -335,7 +335,7 @@ GUSIConfiguration::GUSIConfiguration(short resourceID)
 		return;
 	
 	GUSIConfigRsrc ** 	rsrc = 
-		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU·I', resourceID));
+		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU‡I', resourceID));
 	long				size = GetHandleSize(Handle(rsrc));
 	
 	if (!rsrc || !size)
@@ -371,7 +371,7 @@ fMacOSX = sysVersion >= 0x1000;
 if (size >= 4 && rsrc[0]->fDefaultType)
 	fDefaultType = rsrc[0]->fDefaultType;
 if (size >= 8 && rsrc[0]->fDefaultCreator)
-	fDefaultType = rsrc[0]->fDefaultCreator;
+	fDefaultCreator = rsrc[0]->fDefaultCreator;
 <<Inline member functions for class [[GUSIConfiguration]]>>=
 inline void GUSIConfiguration::ConfigureDefaultTypeCreator(OSType defaultType, OSType defaultCreator)
 {

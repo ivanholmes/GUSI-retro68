@@ -10,11 +10,7 @@
 #define _ERRNO_H
 
 #ifdef __MWERKS__
-#if __MSL__ >= 0x7000
-#include <MSL_Common/Include/errno.h>
-#else
 #include <cerrno>
-#endif
 /*
  * Undef error codes defined by MSL. We are overriding the MSL implementations, so
  * these versions of the codes should never be generated anyway.
@@ -35,10 +31,8 @@
 #undef ENOMEM
 #undef ENOSYS
 #undef ENAMETOOLONG
-#if __MSL__ >= 0x7000
 #undef EDEADLK
 #undef EAGAIN
-#endif
 #else
 #include <mpw/errno.h>
 #endif

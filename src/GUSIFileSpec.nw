@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.19.2.1  2001/11/07 06:28:50  aubonbeurre
+% Port to Carbon and CW7. Mostly the work done for MacPython and MacCvs.
+%
 % Revision 1.19  2001/04/16 01:50:02  neeri
 % Fix GUSIFSpGetCatInfo (MacPerl bug #232702); Fix parsing of absolute paths with embedded aliases.
 %
@@ -668,6 +671,10 @@ and [[parID]] are valid.
 GUSIFileSpec::GUSIFileSpec(const char * path, bool useAlias)
 	: fValidInfo(false)
 {
+	if (!*path) {
+		fError = dirNFErr;
+		return;
+	}
 	const char *	nextPath;
 	bool			fullSpec	= 	false;
 	

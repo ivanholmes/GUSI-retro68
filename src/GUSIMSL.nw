@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMSL.nw,v $
+% Revision 1.8.4.1  2001/11/07 06:28:50  aubonbeurre
+% Port to Carbon and CW7. Mostly the work done for MacPython and MacCvs.
+%
 % Revision 1.8  2000/10/29 19:17:04  neeri
 % Accommodate MSL's non-compliant fopen signature
 %
@@ -286,7 +289,8 @@ int __close_console(__file_handle handle)
 
 \section{Implementation of ANSI library specific public GUSI functions}
 
-[[fdopen]] is an operation inherently tied to the ANSI library used.
+[[fdopen]] is an operation inherently tied to the ANSI library used. The implementation
+of fdopen in MSL changed from CodeWarrior Pro 5 to 6, and again to 7.
 <<Prototypes for internal MSL functions>>=
 FILE * __find_unopened_file();
 // __handle_reopen is declared in <stdio.h>
@@ -294,12 +298,12 @@ FILE * __find_unopened_file();
 #if __MSL__ >= 0x6000 && __MSL__ < 0x7000
 #define fdopen _fdopen
 #endif
-
-#if !defined (__MWERKS__) || __MWERKS__ < 0x2401 // should be MSL, but which one (alex) ?
-FILE * fdopen(int fildes, char *type)
+#if __MSL__ >= 0x7000
+#define FDOPEN_TYPE_CONST const
 #else
-FILE * fdopen(int fildes, const char *type)
+#define FDOPEN_TYPE_CONST 
 #endif
+FILE * fdopen(int fildes, FDOPEN_TYPE_CONST char *type)
 {
 	FILE			*str;
 

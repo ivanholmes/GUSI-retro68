@@ -15,7 +15,7 @@
  * 2. Redistributions in binary form must reproduce the above copyright
  *    notice, this list of conditions and the following disclaimer in the
  *    documentation and/or other materials provided with the distribution.
- * [¤3 Deleted as of 22Jul99, see
+ * [§3 Deleted as of 22Jul99, see
  *     ftp://ftp.cs.berkeley.edu/pub/4bsd/README.Impt.License.Change
  *	   for details]
  * 4. Neither the name of the University nor the names of its contributors
@@ -120,13 +120,18 @@ int	creat __P((const char *, ...));
 int	fcntl __P((int, int, ...));
 
 /* This properly belongs into stdio.h, but that header is outside of
-   GUSI's control
+   GUSI's control.
+   
+   Metrowerks switched to a POSIX compliant declaration in CW Pro 7
 */
-#if defined(__MSL__) && __MSL__ < 0x7000 && !defined(_SFSTDIO_H)
+#ifndef _SFSTDIO_H
+#if defined(__MWERKS__) && __MSL__ < 0x7000
 FILE * fdopen(int fildes, char *type);
 #else
 FILE * fdopen(int fildes, const char *type);
 #endif
+#endif
+
 __END_DECLS
 
 #endif /* !_FCNTL_H_ */

@@ -4,7 +4,10 @@ File		:	GUSIThreadTest	-	Testthread related features
 Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
-$Log: GUSIFileTest.c,v $
+$Log: GUSIThreadTest.c,v $
+Revision 1.1  2000/10/29 20:31:53  neeri
+Releasing 2.1.3
+
 *********************************************************************/
 
 #include "GUSITest.h"
@@ -111,8 +114,12 @@ void Sleep(char ch1, char ch2, const char * cmd)
 void Times(char ch1, char ch2, const char * cmd)
 {
 	time_t		lmk, gmk;
-	time_t 		now = time(NULL);
-	struct tm *	t	= localtime(&now);
+	time_t 		now;
+	struct tm *	t;
+	
+	if (sscanf(cmd, "%u", &now) != 1) 
+		 now = time(NULL);
+	t	= localtime(&now);
 	printf("Localtime %d/%d/%d %d:%02d:%02d %s\n", 
 		t->tm_year+1900, t->tm_mon+1, t->tm_mday,
 		t->tm_hour, t->tm_min, t->tm_sec, t->tm_isdst ? "DST" : "");
@@ -123,6 +130,9 @@ void Times(char ch1, char ch2, const char * cmd)
 		t->tm_year+1900, t->tm_mon+1, t->tm_mday,
 		t->tm_hour, t->tm_min, t->tm_sec, t->tm_isdst ? "DST" : "");
 	gmk = mktime(t);
+	
+	printf("CTime: ");
+	puts(ctime(&now));
 	
 	printf("Now %u Local %u GM %u\n", now, lmk, gmk);
 }
@@ -135,7 +145,7 @@ main(int argc, char ** argv)
 	COMMAND('y', 'p', MutexPerformance,  "#loops #threads", "Test yield performance");
 	COMMAND('n', 'p', MutexPerformance,  "#loops #threads", "Test noyield performance");
 	COMMAND('s', 'l', Sleep,  			 "seconds", "sleep");
-	COMMAND('t', 'm', Times,  			 "", "Test time related functions");
+	COMMAND('t', 'm', Times,  			 "[seconds]", "Test time related functions");
 	
 	RunTest(argc, argv);
 }
