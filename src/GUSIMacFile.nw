@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.20  2000/03/15 07:17:11  neeri
+% Fix rename for existing targets
+%
 % Revision 1.19  2000/03/06 08:12:27  neeri
 % New Yield system; fix readdir at end of directory
 %
@@ -1139,7 +1142,6 @@ if (fReadPB.ioParam.ioResult == 1) {
 If there was data in the buffer, we need to move the file position back by
 the amount of data. 
 <<Discard data in input buffer of [[GUSIMacFileSocket]]>>=
-fPosition += fInputBuffer.Valid();
 size_t consume = 0x7F000000;
 fInputBuffer.Consume(nil, consume);
 @
@@ -1267,7 +1269,8 @@ do {
 			offset		+= fReadPB.ioParam.ioActCount;
 		} else {
 			fInputBuffer.ValidBuffer(fReadPB.ioParam.ioBuffer, fReadPB.ioParam.ioActCount);
-			fInputBuffer.Consume(buffer, *reinterpret_cast<size_t *>(&fReadPB.ioParam.ioActCount), offset);
+			fInputBuffer.Consume(
+				buffer, *reinterpret_cast<size_t *>(&fReadPB.ioParam.ioActCount), offset);
 		}
 		if (rest && len == fReadPB.ioParam.ioActCount)
 			continue;
@@ -1357,7 +1360,9 @@ bool GUSIMacFileSocket::select(bool * canRead, bool * canWrite, bool *)
 {
 	bool cond = false;
 	if (canRead)
-		if (*canRead = fBeyondEOF || fAsyncError || fReadAhead || fReadShutdown || fInputBuffer.Valid())
+		if (*canRead = fBeyondEOF || fAsyncError || fReadAhead || fReadShutdown 
+		 || fInputBuffer.Valid()
+		)
 			cond = true;
 	if (canWrite)
 		if (*canWrite = fBeyondEOF || fAsyncError || fWriteShutdown || fOutputBuffer.Free())
@@ -1380,7 +1385,7 @@ int GUSIMacFileSocket::fsync()
 }
 @
 
-[[fcntl()]] handles the blocking support.
+[[fcntl]] handles the blocking support.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual int fcntl(int cmd, va_list arg);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
@@ -1397,7 +1402,7 @@ int GUSIMacFileSocket::fcntl(int cmd, va_list arg)
 }
 @
 
-[[ioctl()]] deals with blocking support and with [[FIONREAD]].
+[[ioctl]] deals with blocking support and with [[FIONREAD]].
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual int ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
@@ -1458,7 +1463,7 @@ virtual off_t lseek(off_t offset, int whence);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 off_t GUSIMacFileSocket::lseek(off_t offset, int whence)
 {
-	if (!fReadShutdown)
+	if (!fReadShutdown || fInputBuffer.Valid())
 		SyncRead();
 	else if (!fWriteShutdown)
 		SyncWrite();
@@ -1614,7 +1619,7 @@ if (!fWriteShutdown) {
 }
 @
 
-[[GUSIMFWriteDone()]] does all its work between [[fWritePB]] and [[fOutputBuffer]].
+[[GUSIMFWriteDone]] does all its work between [[fWritePB]] and [[fOutputBuffer]].
 If a write fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFWriteDone(ParamBlockRec * pb)
@@ -1640,7 +1645,7 @@ static void GUSIMFWriteDone(ParamBlockRec * pb)
 }
 @
 
-[[GUSIMFWrite()]] starts a file write call if there is data to write and otherwise
+[[GUSIMFWrite]] starts a file write call if there is data to write and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
 guaranteed to be called the next time data is deposited in the buffer again).
 If all data has been delivered and a shutdown is requested, terminate.
@@ -1681,7 +1686,7 @@ sock->fWritePB.ioParam.ioPosMode = fsAtMark +
 	(sock->fWriteBehind && valid >= sock->fBlockSize) ? 0x0020 : 0;
 @
 
-[[GUSIMFReadDone()]] does all its work between [[fReadPB]] and [[fInputBuffer]].
+[[GUSIMFReadDone]] does all its work between [[fReadPB]] and [[fInputBuffer]].
 If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFReadDone(ParamBlockRec * pb)
@@ -1705,7 +1710,7 @@ static void GUSIMFReadDone(ParamBlockRec * pb)
 }
 @
 
-[[GUSIMFRead()]] starts a file read call.
+[[GUSIMFRead]] starts a file read call.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFRead(GUSIMacFileSocket * sock)
 {
@@ -1742,7 +1747,7 @@ else if (free > sock->fBlockSize)
 	free -= free % sock->fBlockSize;
 @
 
-[[GUSIMFWakeup()]] simply wakes up its socket.
+[[GUSIMFWakeup]] simply wakes up its socket.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFWakeup(ParamBlockRec * pb)
 {
@@ -1778,7 +1783,7 @@ GUSIMacDirectory::GUSIMacDirectory(const FSSpec & spec)
 <<Overridden member functions for [[GUSIMacDirectory]]>>=
 virtual dirent    *	readdir();
 <<Member functions for class [[GUSIMacDirectory]]>>=
-dirent *	GUSIMacDirectory::readdir()
+dirent * GUSIMacDirectory::readdir()
 {
 	fDir[fPos];
 	if (OSErr err = fDir.Error())
