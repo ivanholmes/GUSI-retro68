@@ -43,7 +43,7 @@
 #include <pthread.h>
 
 #if !defined(_ANSI_SOURCE) && !defined(_POSIX_SOURCE)
-extern __const char *__const sys_signame[NSIG];
+extern const char *const sys_signame[NSIG];
 #endif
 
 __BEGIN_DECLS
