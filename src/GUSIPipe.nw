@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.9  1999/08/26 05:45:07  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.8  1999/06/28 06:05:00  neeri
 % Support interrupted calls
 %
@@ -83,6 +86,16 @@ private:
 @ %def GUSIPipeFactory GUSIPipeFactory::socketpair GUSIPipeFactory::Instance
 
 \section{Implementation of [[GUSIPipeFactory]]}
+
+Normally, you use [[GUSIPipeFactory]] only via [[pipe()]], in which case you don't
+need to initialize anything. If you want to use it via [[socketpair()]], however,
+you need to call [[GUSIwithLocalSockets()]] from your [[GUSISetupFactories]] routine.
+<<Member functions for class [[GUSIPipeFactory]]>>=
+extern "C" void GUSIwithLocalSockets()
+{
+	GUSISocketDomainRegistry::Instance()->AddFactory(AF_LOCAL, GUSIPipeFactory::Instance());
+}
+@
 
 <<Member functions for class [[GUSIPipeFactory]]>>=
 GUSISocketFactory * GUSIPipeFactory::sInstance = nil;
