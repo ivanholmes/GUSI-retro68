@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.18  2001/04/01 07:40:15  neeri
+% Fix :::paths (MacPerl Bug #409940)
+%
 % Revision 1.17  2001/03/20 02:34:22  neeri
 % Commented out false friends
 %
@@ -173,8 +176,8 @@ OSErr GUSIFSpResolve(FSSpec * spec);
 /* Touch folder containing the object */
 OSErr GUSIFSpTouchFolder(const FSSpec * spec);
 
-/* Get catalog information */
-OSErr GUSIFSpGetCatInfo(const FSSpec * spec, CInfoPBRec * info);
+/* Get catalog information (after resolving leaf aliases) */
+OSErr GUSIFSpGetCatInfo(FSSpec * spec, CInfoPBRec * info);
 @ %def GUSIFRefNum2FSp GUSIWD2FSp GUSIPath2FSp GUSISpecial2FSp GUSIFSp2FullPath GUSIFSp2RelPath 
 @ %def GUSIFSp2DirRelPath GUSIFSp2Encoding GUSIFSpUp GUSIFSpDown GUSIFSpIndex GUSIFSpResolve
 @ %def GUSIFSpTouchFolder GUSIFSpGetCatInfo
@@ -763,7 +766,8 @@ if (pathLen < 256 && ppath) {
 @
 
 For relative paths, we now skip a leading colon. For absolute paths, we get 
-the volume information. 
+the volume information. [[fullSpec]] is true for absolute paths, but not for 
+relative paths. 
 <<Determine the starting directory of the path>>=
 if (path[0] == ':') {
 	++path;
@@ -779,7 +783,8 @@ if (path[0] == ':') {
 	if (GetVolume())
 		return;
 	
-	path = nextPath + 1;
+	path 		= nextPath + 1;
+	fullSpec	= true;
 }
 @
 
@@ -1540,13 +1545,16 @@ OSErr GUSIFSpTouchFolder(const FSSpec * desc)
 	return spec.TouchFolder();
 }
 
-OSErr GUSIFSpGetCatInfo(const FSSpec * desc, CInfoPBRec * info)
+OSErr GUSIFSpGetCatInfo(FSSpec * desc, CInfoPBRec * info)
 {
 	GUSIFileSpec 		spec(*desc);
 	const GUSICatInfo *	gci = spec.CatInfo();
 	
-	if (gci)
-		*info = gci->Info();
+	if (gci) {
+		*info						= gci->Info();
+		*desc 						= spec;
+		info->hFileInfo.ioNamePtr 	= desc->name;
+	}
 		
 	return spec.Error();
 }
