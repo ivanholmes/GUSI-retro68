@@ -6,6 +6,9 @@
 % Language	:	C++
 % 
 % $Log: TestDaytime.nw,v $
+% Revision 1.2  1999/03/17 09:05:15  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.1  1998/10/25 11:57:41  neeri
 % Ready to release 2.0a3
 %
@@ -24,12 +27,14 @@ practice, we simply assume that the request won't get lost.
 #include <iostream.h>
 #include <iomanip.h>
 #include <string.h>
+#include <stdlib.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <netdb.h>
 #include <sys/socket.h>
+#include <sys/time.h>
 
 <<Main program for [[TestDaytime]]>>
 @
@@ -57,6 +62,19 @@ void main(int, char ** argv)
 		exit(1);
 	}
 
+	fd_set fd_daytime;
+	FD_ZERO(&fd_daytime);
+	FD_SET(daytime, &fd_daytime);
+	timeval	tv;
+	tv.tv_sec = 10;
+	tv.tv_usec= 0;
+	
+	if (select(32, &fd_daytime, NULL, NULL, &tv) < 1) {
+		cout << "Select Error: " << errno << "\n";
+		
+		exit(1);
+	}
+	
 	char 	buffer[120];
 
 	if (recv(daytime, buffer, 120, 0) < 0) {
