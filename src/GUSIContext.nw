@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.19  2000/10/16 04:34:22  neeri
+% Releasing 2.1.2
+%
 % Revision 1.18  2000/06/01 06:31:09  neeri
 % Delete SigContext
 %
@@ -1173,7 +1176,7 @@ void GUSIStartIO(IOParam * pb)
 
 OSErr GUSIFinishIO(IOParam * pb)
 {
-	Context(pb) 		= GUSIContext::Current();
+	Context(pb) 		= GUSIContext::CreateCurrent();
 	while (pb->ioResult > 0)
 		GUSIContext::Yield(kGUSIBlock);
 	return pb->ioResult;
