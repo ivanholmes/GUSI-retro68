@@ -1,0 +1,75 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% $Id$
+%
+% Project	:	GUSI 2				-	Grand Unified Socket Interface
+% File		:	Makefile			-	Build examples
+% Author	:	Matthias Neeracher		Language	:	dmake
+%	
+% $Log: Makefile,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Build rules for GUSI}
+
+<<Makefile.mk>>=
+<<Source files for GUSI>>
+<<Directory locations for GUSI>>
+<<Pattern rules for GUSI>>
+<<Top level rules for GUSI>>
+<<Object build rules for GUSI>>
+@
+
+<<Top level rules for GUSI>>=
+all		:	source html
+.PHONY 	:	source html
+source 	:	$(BUILDS) $(HEADERS) $(SOURCES)
+html 	:	$(HTMLS)
+@
+
+Almost all GUSI source files are built from nowebs.
+<<Source files for GUSI>>=
+SRCWEBS		=	GUSISocket.nw	GUSIDiag.nw		GUSIBasics.nw	GUSIBuffer.nw
+BUILDWEBS	=	Makefile.nw
+WEBS		=	$(SRCWEBS) $(BUILDWEBS)
+WEBHEADERS	=	$(SRCWEBS:s/.nw/.h/)
+WEBSOURCES	=	$(SRCWEBS:s/.nw/.cp/)
+SOURCES		=	$(WEBSOURCES)
+BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
+OBJ68K		=	$(SOURCES:s/.cp/.68K.o/)
+OBJPPC		=	$(SOURCES:s/.cp/.68K.o/)
+HTMLS		=	$(WEBS:s/.nw/.html/)
+@
+
+All files in the {\tt web} subdirectory are original. All files in {\tt src} and
+{\tt obj} are derived from nowebs. {\tt include} contains both GUSI headers, which
+are built from nowebs, and BSD 4.4 headers which are included as is.
+<<Directory locations for GUSI>>=
+.SOURCE.nw	:	"::web"
+.SOURCE.h	:	"::include"
+.SOURCE.o	:	obj
+.SOURCE.html:	"::HTML"
+@
+
+Most targets can be defined by a pattern rules, combined with a directory rule.
+<<Pattern rules for GUSI>>=
+%.h		: %.nw
+	nountangle '-c++' -t -R$*.h 		$<	> $@
+%.cp	: %.nw
+	nountangle '-c++' -t -R$*.cp 		$<	> $@
+%.mk	: %.nw
+	nountangle -make -t -R$*.mk 		$<	> $@
+%.html	: %.nw
+	noweave -filter l2h -x -html -t4 	$<	> $@
+%.68K.o	: %.cp
+	Set Src "{{Src}} $<"
+@
+
+<<Object build rules for GUSI>>=
+startsrc .PHONY	:
+	Set Src ""
+object .PHONY	:	startsrc $(OBJECTS) 
+	echo {{Src}}
+@
+
+\end{document}

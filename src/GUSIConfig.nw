@@ -1,0 +1,185 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIConfig.nw		-	Configuration settings
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSITCP.cp,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{GUSI Configuration settings}
+
+GUSI stores its global configuration settings in the [[GUSIConfiguration]]Ê
+singleton class. 
+
+<<GUSIConfig.h>>=
+#ifndef _GUSIConfig_
+#define _GUSIConfig_
+<<Definition of class [[GUSIConfiguration]]>>
+<<Inline member functions for class [[GUSIConfiguration]]>>
+#endif // _GUSIConfig_
+@
+
+<<GUSIConfig.cp>>=
+#include "GUSIConfig.h"
+#include "GUSIDiag.h"
+
+<<Member functions for class [[GUSIConfig]]>>
+@
+
+\subsection{Definition of configuration settings}
+
+The GUSIConfiguration has a single instance with read only access, accessible
+with the static [[Instance()]] member function.
+<<Definition of class [[GUSIConfiguration]]>>=
+struct GUSIConfiguration {
+	static const GUSIConfiguration & Instance();
+	
+	<<Type and creator rules for newly created files>>
+	<<Automatic cursor spin>>
+	<<[[chdir]] behaviour>>
+	<<Various flags>>
+protected:
+	GUSIConfiguration();
+private:
+	<<Privatissima of [[GUSIConfiguration]]>>
+};
+@ %def GUSIConfiguration
+
+To determine the file type and creator of a newly created file, we first try 
+to match one of the [[FileSuffix]] suffices.
+<<Type and creator rules for newly created files>>=
+	struct FileSuffix {
+		char 	suffix[4];
+		OSType	suffType;
+		OSType	suffCreator;
+	};
+	short			numSuffices;
+	FileSuffix *	suffices;
+@ %def GUSIConfiguration::FileSuffix
+
+If none of the suffices matches, we apply the default type and creator. These
+rules are applied with [[SetDefaultFType()]].
+<<Type and creator rules for newly created files>>=
+	OSType		defaultType;
+	OSType		defaultCreator;
+
+	void SetDefaultFType(const TFileSpec & name) const;
+@ %def GUSIConfiguration::SetDefaultFType
+
+To simplify Macintosh friendly ports of simple, I/O bound programs it is 
+possible to specify automatic yielding on read() and write() calls. 
+[[AutoSpin()]] will spin a cursor and/or yield the CPU if desired.
+<<Automatic cursor spin>>=
+	char		autoSpin;
+
+	void AutoSpin() const;
+@ %def 	GUSIConfiguration::AutoSpin
+
+In GUSI version 1, GUSI maintained a separate notion of a current directory. In 
+GUSI 2, the default behaviour is for the current directory to follow HSetVol calls.
+The old behaviour may be specified by setting [[oldChdir]]. The default behaviour
+of [[oldChdir]] is to establish the current directory fairly early in the program,
+but this can be suppressed with the by now rather obscure [[noChdir]] flag.
+<<[[chdir]] behaviour>>=
+	Boolean	 	noChdir;
+	Boolean		oldChdir;
+@
+
+Due to the organization of a UNIX filesystem, it is fairly easy to find
+out how many subdirectories a given directory has, since the [[nlink]] field of 
+its inode will automatically contain the number of subdirectories[[+2]]. Therefore,
+some UNIX derived code depends on this behaviour. When [[accurStat]] is set, 
+GUSI emulates this behaviour, but be warned that this makes [[stat()]] on
+directories a much more expensive operation. If [[accurStat]] is not set,
+stat() gives the total number of entries in the directory[[+2]] as a conservative 
+estimate.
+
+The [[hasConsole]]Êflag should be set if you implement your own replacement for
+[["Dev:Console"]].
+<<Various flags>>=
+	Boolean 	accurStat;
+	Boolean	 	hasConsole;
+@
+
+\subsection{Implementation of configuration settings}
+
+The sole instance of [[GUSIConfiguration]] is created on demand.
+<<Privatissima of [[GUSIConfiguration]]>>=
+static GUSIConfiguration * instance;
+@
+<<Member functions for class [[GUSIConfig]]>>=
+GUSIConfiguration * GUSIConfiguration::instance = nil;
+@
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline const GUSIConfiguration & GUSIConfiguration::Instance()
+{
+	if (!instance)
+		instance = new GUSIConfiguration();
+	
+	return instance;
+}
+@
+
+[[SetDefaultFType()]] assigns the preferred file type to a file.
+<<Member functions for class [[GUSIConfig]]>>=
+void GUSIConfiguration::SetDefaultFType(const TFileSpec & name) const
+{
+	FInfo	info;	
+
+	if (HGetFInfo(name.vRefNum, name.parID, name.name, &info))
+		return;
+	info.fdType 	=	defaultType;
+	info.fdCreator	=	defaultCreator;
+
+	<<Try matching file suffix rules>>
+
+determined:	
+	HSetFInfo(name.vRefNum, name.parID, name.name, &info);
+}
+@
+
+<<Try matching file suffix rules>>=
+Ptr dot = PLstrrchr(name.name, '.');
+if (dot && (name.name[0] - (dot-Ptr(name.name))) <= 4) {
+	char searchsuffix[5];
+	strncpy(searchsuffix, dot+1, name.name[0] - (dot-Ptr(name.name)));
+	
+	for (int i = 0; i<numSuffices; i++)
+		if (!strncmp(suffices[i].suffix, searchsuffix, 4)) {
+			info.fdType 	=	suffices[i].suffType;
+			info.fdCreator	=	suffices[i].suffCreator;
+			
+			break;
+		}
+}
+@
+
+[[AutoSpin()]] tests the flag inline, but performs the actual spinning out of
+line.
+<<Privatissima of [[GUSIConfiguration]]>>=
+void DoAutoSpin() const;
+@
+
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::AutoSpin() const
+{
+	if (autoSpin)
+		DoAutoSpin();
+}
+@
+
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSIConfiguration::DoAutoSpin() const
+{
+	SAFESPIN(0, SP_AUTO_SPIN, autoSpin);
+}
+@
+
+<<Member functions for class [[GUSIConfiguration]]>>=
+GUSIConfiguration::GUSIConfiguration()
+{
+}
+@

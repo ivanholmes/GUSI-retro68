@@ -1,0 +1,365 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIBasics.nw		-	Common routines for GUSI
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSITCP.cp,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Common routines for GUSI}
+
+This section defines various services used by all parts of GUSI:
+
+\begin{itemize}
+\item Various hooks to customize GUSI.
+\item The propagation of {\bf errors} to the [[errno]] global variable.
+\item Waiting for completion of asynchronous calls.
+\end{itemize}
+
+<<GUSIBasics.h>>=
+#ifndef _GUSIBasics_
+#define _GUSIBasics_
+
+#include <errno.h>
+#include <sys/cdefs.h>
+
+#include <Types.h>
+#include <Threads.h>
+#include <OSUtils.h>
+
+<<Name dropping for file GUSIBasics>>
+
+<<Definition of hook handling>>
+<<Definition of error handling>>
+<<Definition of completion handling>>
+
+<<Inline member functions for file GUSIBasics>>
+#endif /* _GUSIBasics_ */
+@
+
+<<GUSIBasics.cp>>=
+#include "GUSIBasics.h"
+#include "GUSIDiag.h"
+
+<<Implementation of hook handling>>
+<<Implementation of error handling>>
+<<Implementation of completion handling>>
+@
+
+{\tt GUSIBasics} is heavily circular both with classes declared herein and
+in other files. Therefore, we start by declaring a few class names.
+<<Name dropping for file GUSIBasics>>=
+class GUSISocket;
+class GUSIContext;
+class GUSIProcess;
+@ 
+
+\subsection{Definition of hook handling}
+
+GUSI supports a number of hooks. Every one of them has a different prototype, 
+but is passed as a [[GUSIHook]]. Hooks are encoded with an [[OSType]].
+<<Definition of hook handling>>=
+typedef void (*GUSIHook)(void);
+void GUSISetHook(OSType code, GUSIHook hook);
+GUSIHook GUSIGetHook(OSType code);
+@ %def GUSIHook GUSIGetHook GUSISetHook
+
+Currently, three hooks are supported: [[GUSI_SpinHook]] defines a function to 
+be called when GUSI waits on an event and the thread manager is not active.
+[[GUSI_ExecHook]] defines a function that determines whether a file is to be 
+considered ``executable''. [[GUSI_EventHook]] defines a routine that is called
+when a certain event happens. To install an event hook, pass [[GUSI_EventHook]]
+plus the event code.
+<<Definition of hook handling>>=
+typedef Boolean	(*GUSISpinFn)(long msec);
+#define GUSI_SpinHook	'spin'
+typedef Boolean	(*GUSIExecFn)(const FSSpec * file);
+#define GUSI_ExecHook	'exec'
+typedef void (*GUSIEventFn)(EventRecord * ev);
+#define GUSI_EventHook	'evnt'
+@ %def GUSISpinFn GUSI_SpinHook GUSIExecFn GUSI_ExecHook
+
+For the purposes of the functions who actually call the hooks, here's the direct
+interface.
+<<Definition of hook handling>>=
+#ifdef GUSI_INTERNAL
+extern GUSISpinFn	gGUSISpinHook;
+extern GUSIExecFn	gGUSIExecHook;
+extern GUSIEventFn	gGUSIEventHook[16];
+extern short		gGUSISpinEventMask;
+#endif /* GUSI_INTERNAL */
+@ %def gGUSISpinHook gGUSIExecHook gGUSIEventHook
+
+\subsection{Definition of error handling}
+
+Like a good POSIX citizen, GUSI reports all errors in the [[errno]] global
+variable. This happens either through the [[GUSISetPosixError]] routine, which
+stores its argument untranslated, or through the [[GUSISetMacError]]Êroutine,
+which translates MacOS error codes into the correct POSIX codes. The mapping
+of [[GUSISetMacError]] is not always appropriate, so some routines will have to
+preprocess some error codes. Both routines return 0 if 0 was passed and -1
+otherwise.
+<<Definition of error handling>>=
+int GUSISetPosixError(int error);
+int GUSISetMacError(OSErr error);
+@ %def GUSISetPosixError GUSISetMacError
+
+\subsection{Definition of completion handling}
+
+In some execution environments, completion routines execute at interrupt level.
+GUSI therefore is designed so all information needed to operate from interrupt
+level is accessible from a [[GUSISocket]]. This information is separated into
+pre-process data, collected in [[GUSIProcess]], and per-thread data, collected 
+in [[GUSIContext]]. [[GUSIProcess]] is always a singleton, while [[GUSIContext]]
+is a singleton if threading is disabled, and has multiple instances if threading
+is enabled.
+
+As soon as GUSI has started an asynchronous call, it calls the [[Wait()]] member
+function of its context. [[msec]] will set a time limit after which the call will 
+return in any case. Exceptional events may also cause [[GUSIWait]]Êto return, so 
+it is not safe to assume that the call will have completed upon return.
+<<Definition of completion handling>>=
+<<Definition of class [[GUSIProcess]]>>
+<<Definition of class [[GUSIContext]]>>
+@ %def GUSIWait
+
+A [[GUSIProcess]]Êcontains all the data needed to wake up a process:
+
+\begin{itemize}
+\item The [[ProcessSerialNumber]] of the process.
+\item The [[ThreadTaskRef]] if threads are enabled.
+\item The contents of the A5 register.
+\end{itemize}
+
+The sole instance of [[GUSIProcess]] is obtained by calling [[GUSIProcess::Instance()]].
+Each thread defined in a process may have one [[GUSIContext]] which is obtained by
+calling [[GetContext()]] and destroyed by calling [[GUSIProcess::TerminateThread()]]
+either manually or registering it with [[SetThreadTerminator()]].
+
+The central operation on a [[GUSIProcess]] is [[Wakeup()]], which internally calls
+a (potentially fat) UPP.
+
+Interrupt level prcedures may access the application's A5 register either manually
+by calling [[GetA5]] or simply by declaring a [[GUSIProcess::A5Saver]] in a scope.
+<<Definition of class [[GUSIProcess]]>>=
+class GUSIProcess {
+public:
+	static GUSIProcess *	Instance();
+	static void				TerminateThread(ThreadID id, long param);
+	GUSIContext *			GetContext(ThreadID id = kCurrentThreadID);
+	void					Wakeup(GUSIContext * context);
+	void					GetPSN(ProcessSerialNumber * psn);
+	ThreadTaskRef			GetTaskRef();
+	long					GetA5();
+	<<Definition of class [[GUSIProcess::A5Saver]]>>
+protected:
+	GUSIProcess();
+private:
+	<<Privatissima of [[GUSIProcess]]>>
+};
+@ %def GUSIProcess
+
+A [[GUSIProcess::A5Saver]]Êis a class designed to restore the process A5 
+register for the scope of its declaration. It is typically declared with 
+a [[GUSISocket *]] argument, as that is what's most likey to be available
+in a completion procedure.
+<<Definition of class [[GUSIProcess::A5Saver]]>>=
+class A5Saver {
+public:
+	A5Saver(long processA5);
+	A5Saver(GUSISocket * sock);
+	A5Saver(GUSIContext * context);
+	A5Saver(GUSIProcess * process);
+	~A5Saver();
+private:
+	long	savedA5;
+};
+@ %def GUSIProcess::A5Saver
+
+A [[GUSIContext]] gathers thread related data, at the moment only the thread
+ID itself. The only way to create a [[GUSIContext]] is through the context
+registry maintained by [[GUSIProcess]]. To wake up a [[GUSIContext]], [[Wakeup()]]
+is called, which delegates itself to the [[GUSIProcess]]. If the process is not
+asleep when [[Wakeup()]] is called, it is marked for deferred wakeup.
+<<Definition of class [[GUSIContext]]>>=
+class GUSIContext {
+public:
+	friend class GUSIProcess;
+	
+	void Wakeup();
+protected:
+	GUSIContext(GUSIProcess * process, ThreadID id);
+	
+	Boolean			deferredWakeup;
+private:
+	GUSIProcess *	process;
+	ThreadID 		id;
+};
+@ %def GUSIContext
+
+\subsection{Implementation of hook handling}
+
+Each hook is represented by a hook variable and a piece of code in the set and
+get routine.
+<<Implementation of hook handling>>=
+__BEGIN_DECLS
+<<Hook variables>>
+__END_DECLS
+void GUSISetHook(OSType code, GUSIHook hook)
+{
+	switch (code) {
+	<<Hook setter code>>
+	default:
+		GUSI_ASSERT_CLIENT(0, 
+			(	"Illegal code %lx ('%c%c%c%c') passed to GUSISetHook\n",
+				code,
+				(code >> 24) & 0xff,
+				(code >> 16) & 0xff,
+				(code >> 8)  & 0xff,
+				(code) 		 & 0xff
+			));
+		break;		
+	}
+}
+GUSIHook GUSIGetHook(OSType code)
+{
+	switch (code) {
+	<<Hook getter code>>
+	default:
+		GUSI_ASSERT_CLIENT(0, 
+			(	"Illegal code %lx ('%c%c%c%c') passed to GUSIGetHook\n",
+				code,
+				(code >> 24) & 0xff,
+				(code >> 16) & 0xff,
+				(code >> 8)  & 0xff,
+				(code) 		 & 0xff
+			));
+		return (GUSIHook) nil;
+	}
+}
+@
+
+Every hook then has to add to the three above code sections. Here is the spin hook.
+<<Hook variables>>=
+GUSISpinFn gGUSISpinHook;
+@
+<<Hook setter code>>=
+case GUSI_SpinHook:
+	gGUSISpinHook = (GUSISpinFn) hook;
+	break;
+@
+<<Hook getter code>>=
+case GUSI_SpinHook:
+	return (GUSIHook) gGUSISpinHook;
+@
+
+Here is the exec hook. I guess you see the pattern now
+<<Hook variables>>=
+GUSIExecFn gGUSIExecHook;
+@
+<<Hook setter code>>=
+case GUSI_ExecHook:
+	gGUSIExecHook = (GUSIExecFn) hook;
+	break;
+@
+<<Hook getter code>>=
+case GUSI_ExecHook:
+	return (GUSIHook) gGUSIExecHook;
+@
+
+The event hook is somewhat different as it is a whole array of hooks.
+<<Hook variables>>=
+GUSIEventFn	gGUSIEventHook[16];
+@
+<<Hook setter code>>=
+case GUSI_EventHook + nullEvent:
+case GUSI_EventHook + mouseDown:
+case GUSI_EventHook + mouseUp:
+case GUSI_EventHook + keyDown:
+case GUSI_EventHook + keyUp:
+case GUSI_EventHook + autoKey:
+case GUSI_EventHook + updateEvt:
+case GUSI_EventHook + diskEvt:
+case GUSI_EventHook + activateEvt:
+case GUSI_EventHook + osEvt:
+	code -= GUSI_EventHook;
+	gGUSIEventHook[code] = (GUSIEventFn) hook;
+	if (hook)
+		gGUSISpinEventMask |= 1 << code;
+	else
+		gGUSISpinEventMask &= ~(1 << code);
+	break;
+@
+<<Hook getter code>>=
+case GUSI_EventHook + nullEvent:
+case GUSI_EventHook + mouseDown:
+case GUSI_EventHook + mouseUp:
+case GUSI_EventHook + keyDown:
+case GUSI_EventHook + keyUp:
+case GUSI_EventHook + autoKey:
+case GUSI_EventHook + updateEvt:
+case GUSI_EventHook + diskEvt:
+case GUSI_EventHook + activateEvt:
+case GUSI_EventHook + osEvt:
+	return (GUSIHook) gGUSIEventHook[code - GUSI_EventHook];
+@
+
+\subsection{Implementation of error handling}
+
+<<Implementation of error handling>>=
+int GUSISetPosixError(int error)
+{
+	if (error) {
+		errno = error;
+		
+		return -1;
+	} else
+		return 0;
+}
+@
+
+<<Implementation of error handling>>=
+int GUSISetMacError(OSErr error)
+{
+	switch (error) {
+	case noErr:
+		return 0;
+	case bdNamErr:
+		return GUSISetPosixError(ENAMETOOLONG);
+	case afpObjectTypeErr:
+		return GUSISetPosixError(ENOTDIR);
+	case fnfErr:
+	case dirNFErr:
+		return GUSISetPosixError(ENOENT);
+	case dupFNErr:
+		return GUSISetPosixError(EEXIST);
+	case dirFulErr:
+	case dskFulErr:
+		return GUSISetPosixError(ENOSPC);
+	case fBsyErr:
+		return GUSISetPosixError(EBUSY);
+	case tmfoErr:
+		return GUSISetPosixError(ENFILE);
+	case fLckdErr:
+	case permErr:
+	case afpAccessDenied:
+		return GUSISetPosixError(EACCES);
+	case wPrErr:
+	case vLckdErr:
+		return GUSISetPosixError(EROFS);
+	case badMovErr:
+		return GUSISetPosixError(EINVAL);
+	case diffVolErr:
+		return GUSISetPosixError(EXDEV);
+	default:
+		return GUSISetPosixError(EINVAL);
+	}
+}
+@
+
+\subsection{Implementation of completion handling}
+
+\end{document}

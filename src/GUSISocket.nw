@@ -1,0 +1,498 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSISocket.nw		-	The socket class
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSITCP.cp,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{The GUSI Socket Class}
+
+GUSI is constructed around the [[GUSISocket]] class. This class is
+mostly an abstract superclass, but all virtual procedures are implemented
+to return sensible error codes.
+<<GUSISocket.h>>=
+#ifndef _GUSISocket_
+#define _GUSISocket_
+<<Definition of class [[GUSISocket]]>>
+<<Inline member functions for class [[GUSISocket]]>>
+#endif // _GUSISocket_
+@
+
+<<GUSISocket.cp>>=
+#include "GUSISocket.h"
+#include "GUSIDiag.h"
+#include "GUSIBasics.h"
+#include "GUSIBuffer.h"
+
+<<Auxiliary data structures for class [[GUSISocket]]>>
+<<Member functions for class [[GUSISocket]]>>
+@
+
+\subsection{Definition of [[GUSISocket]]}
+
+[[GUSISocket]] consists of a few maintenance functions and the socket operations.
+Each operation consists to a POSIX/BSD function with the file descriptor operand
+left out.
+<<Definition of class [[GUSISocket]]>>=
+class GUSISocket {
+	<<Reference counting for [[GUSISocket]]>>
+	<<Event masks for [[GUSISocket]]>>
+	<<Context link for [[GUSISocket]]>>
+	<<Configuration options for [[GUSISocket]]>>
+public:
+	<<Socket name management for [[GUSISocket]]>>
+	<<Connection establishment for [[GUSISocket]]>>
+	<<Sending and receiving data for [[GUSISocket]]>>
+	<<Maintaining properties for [[GUSISocket]]>>
+	<<File oriented operations for [[GUSISocket]]>>
+	<<Multiplexing for [[GUSISocket]]>>
+	<<Miscellaneous operations for [[GUSISocket]]>>
+};
+@ %def GUSISocket
+
+Since a single [[GUSISocket]] may (through [[dup()]]) be installed multiply
+in a descriptor table or even in multiple descriptor tables, [[GUSISocket]]s
+are not destroyed directly, but by manipulating a reference count. As soon
+as the reference count hits zero, the destructor (which, of course, should 
+probably be overridden) is called.
+<<Reference counting for [[GUSISocket]]>>=
+public:
+	void	AddReference();
+	void 	RemoveReference();
+protected:
+	virtual	~GUSISocket();
+private:
+	u_short	fRefCount;
+@ %def GUSISocket::AddReference GUSISocket::ReleaseReference
+
+[[GUSIContext]]s are defined in {\tt GUSIBasics}. A context references all 
+information you need in a completion procedure: The contents of [[A5]],
+the process ID, and thread information. [[Wakeup()]] wakes up the thread
+and/or process associated with the socket and is guaranteed to work even
+at interrupt level. On each socket, both a regular call and an arbitrary
+number of [[select()]] calls may be pending.
+<<Context link for [[GUSISocket]]>>=
+public:
+	void			Wakeup();
+private:
+	GUSIContext *	fContext;
+	GUSIContext *	fSelectContext;
+@
+
+Both read and write calls on sockets come in five different variants:
+
+\begin{enumerate}
+\item [[read()]] and [[write()]]
+\item [[recv()]] and [[send()]]
+\item [[readv()]] and [[writev()]]
+\item [[recvfrom()]] and [[sendto()]]
+\item [[recvmsg()]] and [[sendmsg()]]
+\end{enumerate}
+
+GUSI initially maps variants 3 and 5 of these calls to the [[recvmsg()]] and 
+[[sendmsg()]] member functions, variants 2 and 4 to the [[recvfrom()]] and 
+[[sendto()]] member functions, and variant 1 to the [[read()]] and 
+[[write()]] member functions.
+
+The simpler member functions can always be translated into the complex member
+functions, and under some circumstances, the opposite is also possible.
+To avoid translation loops, the translation routines (i.e., the default 
+implementation of [[GUSISocket::read()]] and [[GUSISocket::recvmsg()]]
+check for the availablility of the other function by calling [[Supports()]].
+This member function must be overridden for any reasonable socket class.
+<<Configuration options for [[GUSISocket]]>>=
+protected:
+	enum ConfigOption {
+		kSimpleCalls,		// [[read()]], [[write()]]
+		kSocketCalls,		// [[recvfrom()]], [[sendto()]]
+		kMsgCalls,			// [[recvmsg()]], [[sendmsg()]]
+	};
+	virtual Boolean	Supports(ConfigOption config);
+@ %def GUSISocket::ConfigOption GUSISocket::Supports	
+
+Most sockets have names, which to [[GUSISocket]] are just opaque blocks of
+memory. A name for a socket is established (before the socket is actually
+used, of course) through [[bind()]]. The name may be queried with 
+[[getsockname()]] and once the socket is connected, the name of the peer 
+endpoint may be queried with [[getpeername()]].
+<<Socket name management for [[GUSISocket]]>>=
+	virtual int	bind(void * name, int namelen);
+	virtual int getsockname(void * name, int * namelen);
+	virtual int getpeername(void * name, int * namelen);
+@ %def GUSISocket::bind GUSISocket::getsockname GUSISocket::getpeername
+
+Sockets follow either a virtual circuit model where all data is exchanged
+with the same peer throughout the lifetime of the connection, or a datagram
+model where potentially every message is exchanged with a different peer.
+
+The vast majority of protocols follow the virtual circuit model. The server
+end, typically after calling [[bind()]] to attach the socket to a well known
+address, calls [[listen()]] to establish its willingness to accept connections.
+[[listen()]] takes a queue length parameter, which however is ignored for many
+types of sockets.
+
+Incoming connections are then accepted by calling [[accept()]]. When [[accept()]]
+is successful, it always returns a new [[GUSISocket]], while the original socket 
+remains available for further connections. To avoid blocking on [[accept()]], you may poll for connections with an 
+[[accept()] call in nonblocking mode or query the result of [[select()]] whether 
+the socket is ready for reading. 
+
+The client end in the virtual circuit model connects itself to the well known
+address by calling [[connect()]]. To avoid blocking on [[connect()]], you may
+call it in nonblocking mode and then query the result of [[select()]] whether 
+the socket is ready for writing. 
+
+In the datagram model, you don't need to establish connections. You may call
+[[connect()]] anyway to temporarily establish a virtual circuit.
+<<Connection establishment for [[GUSISocket]]>>=
+	virtual int listen(int qlen);
+	virtual Socket * accept(void * address, int * addrlen);
+	virtual int connect(void * address, int addrlen);
+@ %def GUSISocket::listen GUSISocket::accept GUSISocket::connect
+
+As mentioned before, there are three variants each for reading and writing. 
+The socket variants provide a means to pass a peer address for the datagram 
+model, while the msg variants additionally offer to transfer the data from
+and to a noncontiguous area of memory. The [[msghdr]] structure also provides
+fields for passing access rights, but this is not supported in GUSI.
+<<Sending and receiving data for [[GUSISocket]]>>=
+	virtual int	read(void * buffer, int buflen);
+	virtual int write(void * buffer, int buflen);
+	virtual int recvfrom(void * buffer, int buflen, int flags, void * from, int * fromlen);
+	virtual int sendto(void * buffer, int buflen, int flags, void * to, int tolen);
+	virtual int	recvmsg(msghdr * msg, int flags);
+	virtual int sendmsg(msghdr * msg, int flags);
+@ %def GUSISocket::read GUSISocket::write GUSISocket::recvmsg GUSISocket::sendmsg
+
+A multitude of parameters can be manipulated for a [[GUSISocket]] through
+the socket oriented calls [[getsockopt()]], [[setsockopt()]], the file oriented 
+call [[fcntl()]], and the device oriented call [[ioctl()]].
+
+[[isatty()]] returns whether the socket should be considered an interactive 
+console.
+<<Maintaining properties for [[GUSISocket]]>>=
+	virtual int getsockopt(int level, int optname, void *optval, int * optlen);
+	virtual int setsockopt(int level, int optname, void *optval, int optlen);
+	virtual int	fcntl(unsigned int cmd, int arg);
+	virtual int	ioctl(unsigned int request, void *argp);
+	virtual int	isatty();
+@ %def GUSISocket::getsockopt GUSISocket::setsockopt 
+@ %def GUSISocket::fcntl GUSISocket::ioctl GUSISocket::isatty
+
+Three of the operations make sense primarily for files, and most other socket
+types accept the default implementations. [[fstat()]] returns information about
+an open file, [[lseek()]] repositions the read/write pointer, and [[ftruncate]]
+cuts off an open file at a certain point.
+<<File oriented operations for [[GUSISocket]]>>=
+	virtual int	fstat(struct stat * buf);
+	virtual long lseek(long offset, int whence);
+	virtual int ftruncate(long offset);
+@ %def GUSISocket::fstat GUSISocket::lseek GUSI::ftruncate
+
+[[select()]] polls or waits for one of a group of [[GUSISocket]] to become
+ready for reading, writing, or for an exceptional condition to occur.
+First, [[pre_select()]] is called once for all [[GUSISocket]]s in the group.
+Next, [[select()]] is called for all [[GUSISocket]]s once or multiple times,
+until a condition becomes true or the call times out. Finally, [[post_select]]
+is called for all members of the group.
+<<Multiplexing for [[GUSISocket]]>>=
+	virtual void pre_select(Boolean wantRead, Boolean wantWrite, Boolean wantExcept);
+	virtual int select(Boolean * canRead, Boolean * canWrite, Boolean * exception);
+	virtual void post_select(Boolean wantRead, Boolean wantWrite, Boolean wantExcept);
+@ %def GUSISocket::select GUSISocket::pre_select GUSISocket::post_select
+
+A socket connection is usually full duplex. By calling [[shutdown(1)]], you 
+indicate that you won't write any more data on this socket. The values 0 (no
+more reads) and 2 (no more read/write) are used less frequently.
+<<Miscellaneous operations for [[GUSISocket]]>>=
+	virtual int shutdown(int how);
+@ %def GUSISocket::shutdown
+
+\subsection{Implementation of [[GUSISocket]]}
+
+\subsubsection{General socket management}
+
+<<Inline member functions for class [[GUSISocket]]>>=
+inline void GUSISocket::AddReference() 
+{
+	++fRefCount;
+}
+
+inline void GUSISocket::RemoveReference()
+{
+	if (!--fRefCount)
+		delete this;
+}
+@
+
+<<Member functions for class [[GUSISocket]]>>=
+GUSISocket::~GUSISocket()
+{
+}
+@
+
+<<Member functions for class [[GUSISocket]]>>=
+Boolean GUSISocket::Supports(ConfigOption config)
+{
+	return false;
+}
+@
+
+\subsubsection{Operations without plausible default implementations}
+
+Many socket operations by default simply return [[EOPNOTSUPP]].
+<<No default implementation, return [[EOPNOTSUPP]]>>=
+{
+	return GUSISetPOSIXError(EOPNOTSUPP);
+}
+@
+
+<<Member functions for class [[GUSISocket]]>>=
+int	GUSISocket::bind(void *, int)			
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::getsockname(void *, int *)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::getpeername(void *, int *)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::listen(int)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::connect(void *, int)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::getsockopt(int, int, void *, int *)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::setsockopt(int, int, void *, int )
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int	GUSISocket::fcntl(unsigned int, int)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int	GUSISocket::ioctl(unsigned int, void *)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::ftruncate(long)
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+int GUSISocket::shutdown(int);
+	<<No default implementation, return [[EOPNOTSUPP]]>>
+@
+
+[[accept()]] behaves similarly to the above, but returns a [[NULL]] pointer,
+not [[-1]].
+<<Member functions for class [[GUSISocket]]>>=
+Socket * GUSISocket::accept(void *, int *)
+{
+	return (GUSISetPOSIXError(EOPNOTSUPP), (Socket *) nil);
+}
+@
+
+[[lseek()]] should, according to the POSIX standard, return [[ESPIPE]] 
+rather than [[EOPNOTSUPP]].
+<<Member functions for class [[GUSISocket]]>>=
+long GUSISocket::lseek(long offset, int whence)
+{
+	return GUSISetPOSIXError(ESPIPE);
+}
+@
+
+\subsubsection{Operations with plausible default implementations}
+
+By default, we assume that a socket is not a console.
+<<Member functions for class [[GUSISocket]]>>=
+int	GUSISocket::isatty()
+{
+	return 0;
+}
+@
+
+[[pre_select()]] and [[post_select()]] often don't have to do anything.
+<<Member functions for class [[GUSISocket]]>>=
+void GUSISocket::pre_select(Boolean, Boolean, Boolean)
+{
+}
+
+void GUSISocket::post_select(Boolean, Boolean, Boolean)
+{
+}
+@
+
+[[select()]] by default reports that nothing happens (although a socket like this
+is useless for inclusion in a [[select()]] statement.
+<<Member functions for class [[GUSISocket]]>>=
+int GUSISocket::select(Boolean *, Boolean *, Boolean *)
+{	
+	return 0;
+}
+@
+
+\subsubsection{I/O Operations}
+
+As mentioned above, there are three variants of each call. If one of them
+is not implemented, the default implementation tries to emulate it with
+first another call.
+
+To simplify filling in a [[msghdr]], we provide an extension class with a
+convenient constructor.
+<<Auxiliary data structures for class [[GUSISocket]]>>=
+struct GUSImsghdr : public msghdr {
+	GUSImsghdr(void * buffer, void * buflen, void * addr = nil, int addrlen = 0);
+private:
+	iovec	fBuffer;
+};
+@ %def GUSImsghdr
+
+The constructor of [[GUSImsghdr]] translates a simple buffer into an [[iovec]].
+<<Auxiliary data structures for class [[GUSISocket]]>>=
+GUSImsghdr::GUSImsghdr(void * buffer, void * buflen, void * addr, int addrlen)
+	: 	msg_name(addr), 
+		msg_namelen(addrlen),
+		msg_iov(&fBuffer),
+		msg_iovlen(1),
+		msg_accrights(nil),
+		msg_accrightslen(0),
+		fBuffer(buffer, buflen)
+{
+}
+@
+
+[[read()]] tries the more complex calls [[recvfrom()]] and [[recvmsg()]]. A socket
+family which supports none of the three calls must be very strange indeed. To
+keep implementors honest, an [[assert()]] verifies that they don't claim support
+of a call variant and then dispatch to the default implementation anyway.
+<<Member functions for class [[GUSISocket]]>>=
+int	GUSISocket::read(void * buffer, int buflen)
+{
+	GUSI_CASSERT_INTERNAL(!Supports(kSimpleCalls));
+	
+	if (Supports(kSocketCalls)) {
+		int	fromlen = 0;
+		
+		return recvfrom(buffer, buflen, 0, nil, &fromlen);
+	} else if (Supports(kMsgCalls)) {
+		GUSImsghdr	msg(buffer, buflen);
+		
+		return recvmsg(&msg, 0);
+	} else
+		return GUSISetPOSIXError(EOPNOTSUPP);
+}
+@
+
+[[recvfrom()]] can always be translated to [[recvmsg()]] and sometimes to
+[[read()]].
+<<Member functions for class [[GUSISocket]]>>=
+int GUSISocket::recvfrom(void * buffer, int buflen, int flags, void * from, int * fromlen)
+{
+	GUSI_CASSERT_INTERNAL(!Supports(kSocketCalls));
+	
+	if (!flags && !from && Supports(kSimpleCalls))
+		return read(buffer, buflen);
+	else if (Supports(kMsgCalls)) {
+		GUSImsghdr	msg(buffer, buflen, from, *fromlen);
+		
+		int result 	= recvmsg(&msg, flags);
+		*fromlen 	= msg.msg_namelen;
+		
+		return result;
+	} else
+		return GUSISetPOSIXError(EOPNOTSUPP);
+}
+@
+
+[[recvmsg()]] can always (in GUSI) be translated to [[recvfrom()]] and sometimes 
+to [[read()]].
+<<Member functions for class [[GUSISocket]]>>=
+int	GUSISocket::recvmsg(msghdr * msg, int flags)
+{
+	GUSI_CASSERT_INTERNAL(!Supports(kMsgCalls));
+	
+	if (!flags && !msg->msg_name && Supports(kSimpleCalls)) {
+		GUSIScatterer	scatter(msg->msg_iov, msg->msg_iovlen);
+		
+		return gather.Setlen(read(scatter.Buffer(), scatter.Buflen()));
+	} else if (Supports(kSocketCalls)) {
+		GUSIScatterer	scatter(msg->msg_iov, msg->msg_iovlen);
+
+		return gather.Setlen(recvfrom(
+					scatter.Buffer(), scatter.Buflen(), 
+					flags, 
+					msg->msg_name, &msg->msg_namelen));
+	} else
+		return GUSISetPOSIXError(EOPNOTSUPP);	
+}
+@
+
+<<Member functions for class [[GUSISocket]]>>=
+int GUSISocket::write(void * buffer, int buflen)
+{
+	GUSI_CASSERT_INTERNAL(!Supports(kSimpleCalls));
+	
+	if (Supports(kSocketCalls))
+		return sendto(buffer, buflen, 0, nil, 0);
+	else if (Supports(kMsgCalls)) {
+		GUSImsghdr	msg(buffer, buflen);
+		
+		return sendmsg(&msg, 0);
+	} else
+		return GUSISetPOSIXError(EOPNOTSUPP);
+}
+@
+
+<<Member functions for class [[GUSISocket]]>>=
+int GUSISocket::sendto(void * buffer, int buflen, int flags, void * to, int tolen)
+{
+	GUSI_CASSERT_INTERNAL(!Supports(kSocketCalls));
+	
+	if (!flags && !to && Supports(kSimpleCalls))
+		return write(buffer, buflen);
+	else if (Supports(kMsgCalls)) {
+		GUSImsghdr	msg(buffer, buflen, to, tolen);
+		
+		return sendmsg(&msg, flags);
+	} else
+		return GUSISetPOSIXError(EOPNOTSUPP);
+}
+@
+
+<<Member functions for class [[GUSISocket]]>>=
+int GUSISocket::sendmsg(msghdr * msg, int flags)
+{
+	GUSI_CASSERT_INTERNAL(!Supports(kMsgCalls));
+	
+	if (!flags && !msg->msg_name && Supports(kSimpleCalls)) {
+		GUSIGatherer	gather(msg->msg_iov, msg->msg_iovlen);
+		
+		return write(gather.Buffer(), gather.Buflen());
+	} else if (Supports(kSocketCalls)) {
+		GUSIGatherer	gather(msg->msg_iov, msg->msg_iovlen);
+
+		return sendto(
+					gather.Buffer(), gather.Buflen(), 
+					flags, 
+					msg->msg_name, msg->msg_namelen);
+	} else
+		return GUSISetPOSIXError(EOPNOTSUPP);	
+}
+@
+
+[[fstat()]] actually has a quite reasonable default.
+<<Member functions for class [[GUSISocket]]>>=
+int	GUSISocket::fstat(struct stat * buf)
+{
+	buf->st_dev			=	0;
+	buf->st_ino			=	0;
+	buf->st_mode		=	S_IFSOCK | 0666 ;
+	buf->st_nlink		=	1;
+	buf->st_uid			=	0;
+	buf->st_gid			=	0;
+	buf->st_rdev		=	0;
+	buf->st_size		=	1;
+	buf->st_atime		=	time(NULL);
+	buf->st_mtime		=	time(NULL);
+	buf->st_ctime		=	time(NULL);
+	buf->st_blksize	=	1;
+	buf->st_blocks		=	1;
+	
+	return 0;
+}
+@
+
+\end{document}

@@ -1,0 +1,575 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIBuffer.nw		-	Buffering for GUSI
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSITCP.cp,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Buffering for GUSI}
+
+This section defines four classes that handle buffering for GUSI: 
+[[GUSIScatterer]], [[GUSIGatherer]], and their common ancestor
+[[GUSIScattGath]] convert between [[iovecs]]Êand simple buffers in the
+absence of specialized communications routines. A [[GUSIRingBuffer]] 
+mediates between a producer and a consumer, one of which is typically
+normal code and the other interrupt level code.
+
+<<GUSIBuffer.h>>=
+#ifndef _GUSIBuffer_
+#define _GUSIBuffer_
+
+<<Definition of class [[GUSIScattGath]]>>
+<<Definition of class [[GUSIScatterer]]>>
+<<Definition of class [[GUSIGatherer]]>>
+
+<<Definition of class [[GUSIRingBuffer]]>>
+
+<<Inline member functions for class [[GUSIScattGath]]>>
+<<Inline member functions for class [[GUSIRingBuffer]]>>
+#endif /* _GUSIBuffer_ */
+@
+
+<<GUSIBuffer.cp>>=
+#include "GUSIBuffer.h"
+#include "GUSIDiag.h"
+
+<<Member functions for class [[GUSIScattGath]]>>
+<<Member functions for class [[GUSIScatterer]]>>
+<<Member functions for class [[GUSIGatherer]]>>
+
+<<Member functions for class [[GUSIRingBuffer]]>>
+@
+
+\subsection{Definition of scattering/gathering}
+
+A [[GUSIScattGath]] translates between an array of [[iovecs]]Êand a simple buffer,
+allocating scratch space if necessary.
+<<Definition of class [[GUSIScattGath]]>>=
+class GUSIScattGath	{
+protected:
+	<<Constructor and destructor for [[GUSIScattGath]]>>
+public:
+	<<Public interface to [[GUSIScattGath]]>>
+private:
+	<<Privatissima of [[GUSIScattGath]]>>
+};
+@ %def GUSIScattGath
+
+On constructing a [[GUSIScattGath]], we pass an array of [[iovecs]].
+<<Constructor and destructor for [[GUSIScattGath]]>>=
+GUSIScattGath(const iovec *iov, int count);
+virtual ~GUSIScattGath();
+@ %def GUSIScattGath::GUSIScattGath GUSIScattGath::~GUSIScattGath
+
+The [[iovec]], the buffer and its length are then available for public scrutinity.
+<<Public interface to [[GUSIScattGath]]>>=
+const iovec *	IOVec();
+int				Count();
+void *			Buffer();
+operator 		void *();
+int				Length();
+int				(int len);
+@ %def GUSIScattGath::IOVec GUSIScattGath::Count GUSIScattGath::Buffer GUSIScattGath::Length GUSIScattGath::SetLength
+
+A [[GUSIScatterer]] distributes the contents of a buffer over an array of
+[[iovecs]].
+<<Definition of class [[GUSIScatterer]]>>=
+class GUSIScatterer : public ScattGath {
+public:
+	GUSIScatterer(const iovec *iov, int count);
+	virtual ~GUSIScatterer();
+};
+@ %def GUSIScatterer GUSIScatterer::GUSIScatterer GUSIScatterer::~GUSIScatterer
+
+A [[GUSIGatherer]] collects the contents of an array of [[iovecs]] into a single
+buffer.
+<<Definition of class [[GUSIGatherer]]>>=
+class GUSIGatherer : public ScattGath {
+public:
+	GUSIGatherer(const struct iovec *iov, int count);
+	virtual ~GUSIGatherer();
+};
+@ %def GUSIGatherer GUSIGatherer::GUSIGatherer GUSIGatherer::~GUSIGatherer
+
+\subsection{Definition of ring buffering}
+
+A [[GUSIRingBuffer]] typically has on one side a non-preeemptive piece of code
+and on the other side a piece of interrupt code. To transfer data from and to
+the buffer, two interfaces are available: A direct interface that transfers 
+memory, and an indirect interface that allocates memory regions and then
+has OS routines transfer data from or to them
+<<Definition of class [[GUSIRingBuffer]]>>=
+class GUSIRingBuffer {
+public:
+	<<Constructor and destructor for [[GUSIRingBuffer]]>>
+	<<Direct interface for [[GUSIRingBuffer]]>>
+	<<Indirect interface for [[GUSIRingBuffer]]>>
+	<<Synchronization support for [[GUSIRingBuffer]]>>
+private:
+	<<Privatissima of [[GUSIRingBuffer]]>>
+};
+@ %def GUSIRingBuffer
+
+On construction of a [[GUSIRingBuffer]], a buffer of the specified size is 
+allocated and not released until destruction. [[operator void*]] may be used
+to determine whether construction was successful.
+<<Constructor and destructor for [[GUSIRingBuffer]]>>=
+GUSIRingBuffer(long bufsiz);
+~GUSIRingBuffer();
+operator void*();
+@ %def GUSIRingBuffer::GUSIRingBuffer GUSIRingBuffer::~GUSIRingBuffer
+
+The direct interface to [[GUSIRingBuffer]] is straightforward: [[Produce()]] copies
+memory into the buffer, [[Consume()]]Êcopies memory from the buffer, [[Free()]]
+determines how much space there is for [[Produce()]]Êand [[Valid()]]Êdetermines
+how much space there is for [[Consume()]].
+<<Direct interface for [[GUSIRingBuffer]]>>=
+void	Produce(Ptr from, long & len);
+void	Consume(Ptr to, long & len);
+long	Free();	
+long	Valid();
+@ %def GUSIRingBuffer::Produce GUSIRingBuffer::Consume GUSIRingBuffer::Free GUSIRingBuffer::Valid
+
+[[ProduceBuffer()]]Êtries to find in the ring buffer a contiguous free block of
+memory of the specified size [[len]] or otherwise the biggest available free 
+block, returns a pointer to it and sets [[len]] to its length. [[ValidBuffer()]]
+specifies that the next [[len]]Êbytes of the ring buffer now contain valid data.
+
+[[ConsumeBuffer]] returns a pointer to the next valid byte and sets [[len]] to 
+the minimum of the number of contiguous valid bytes and the value of len on 
+entry. [[FreeBuffer()]] specifies that the next [[len]] bytes of the ring 
+buffer were consumed and are no longer needed.
+<<Indirect interface for [[GUSIRingBuffer]]>>=
+Ptr		ProduceBuffer(long & len);
+Ptr		ConsumeBuffer(long & len);
+void	ValidBuffer(long len);
+void 	FreeBuffer(long len);
+@ %def GUSIRingBuffer::ProduceBuffer GUSIRingBuffer::ConsumeBuffer GUSIRingBuffer::ValidBuffer GUSIRingBuffer::FreeBuffer
+
+Before the nonpreemptive partner changes any of the buffer's data structures,
+the [[GUSIRingBuffer]]Êmember functions call [[Lock()]], and after the change is
+complete, they call [[Unlock()]]. An interrupt level piece of code before 
+changing any data structures has to determine whether the buffer is locked by
+calling [[Locked()]]. If the buffer is locked or otherwise in an unsuitable state,
+the code can specify a procedure to be called during the next [[Release()]] by 
+calling [[Defer()]]. A deferred procedure should call [[ClearDefer()]] to avoid
+getting activated again at the next opportunity.
+<<Synchronization support for [[GUSIRingBuffer]]>>=
+void 		Lock();
+void 		Release();
+Boolean		Locked();
+typedef pascal void (*Deferred)(void *);
+void		Defer(Deferred def, void * ar);
+void		ClearDefer();
+@ %def GUSIRingBuffer::Lock GUSIRingBuffer::Release GUSIRingBuffer::Deferred GUSIRingBuffer::Defer
+
+\subsection{Implementation of scattering/gathering}
+
+A [[GUSIScattGath]]Êalways consists of [[fIo]], an array of [[iovecs]], [[fCount]],
+the number of sections in the array, and [[fLen]], the total size of the data area.
+If [[fCount]] is 1, [[fBuf]]Êwill be a copy of the pointer to the single section. If 
+[[fCount]] is greater than 1, [[fScratch]] will contain a [[Handle]] to a scratch 
+area of size [[len]] and [[fBuf]] will contain [[*scratch]]. 
+<<Privatissima of [[GUSIScattGath]]>>=
+const iovec *	fIo;
+int				fCount;
+Handle			fScratch;
+void *			fBuf;
+int				fLen;
+@ %def GUSIScattGath::fIo GUSIScattGath::fCount GUSIScattGath::fScratch GUSIScattGath::fBuf GUSIScattGath::fLen
+
+Clients need readonly access to the buffer address and read/write access to the length.
+[[operator void*]]Êserver to check whether the [[GUSIScattGath]]Êwas constructed 
+successfully.
+<<Inline member functions for class [[GUSIScattGath]]>>=
+inline contiovec *	IOVec()				{	return	fIo;		}
+inline int			Count()				{	return	fCount;		}
+inline void *		Buffer()			{	return	fBuf;		}
+inline operator 	void *()			{	return	fBuf;		}
+inline int			Length()			{	return	fLen;		}
+inline int			SetLength(int len)	{	return	fLen = len;	}
+@
+
+The constructor of [[GUSIScattGath]]Êdoes a case distinction between an empty
+IO vector, a vector with only one element, and a vector with several elements.
+<<Member functions for class [[GUSIScattGath]]>>=
+GUSIScattGath::GUSIScattGath(const iovec *iov, int cnt)
+	:	fIo(iov), fCount(cnt), fScratch(nil)
+{
+	if (fCount < 1)	{
+		<<[[GUSIScattGath]] constructed with empty IO vector>>
+	} else if (count == 1)	{	
+		<<[[GUSIScattGath]] constructed with contiguous IO vector>>
+	} else {
+		<<[[GUSIScattGath]] constructed with sparse IO vector>>
+	}
+}
+
+The first two cases are obvious.
+<<[[GUSIScattGath]] constructed with empty IO vector>>=
+fBuf	=	nil;
+fLen	=	0;
+@
+<<[[GUSIScattGath]] constructed with contiguous IO vector>>=
+fBuf	=	(void *) iov->iov_base;
+fLen	=	(int)	iov->iov_len;
+@
+
+Only the third case is of any interest. We construct a scratch area. Note that
+[[cnt]] and [[iov]] are used; we don't want to alter the member fields. Since 
+[[GUSIScattGath]] usually persist only for short times, [[fScratch]]Êis allocated 
+as a locked handle rather than a pointer.
+<<[[GUSIScattGath]] constructed with sparse IO vector>>=
+for (fLen = 0; cnt--; ++iov)
+	fLen += (int) iov->iov_len;
+if (fScratch = NewHandle(fLen))	{
+	HLock(fScratch);
+	fBuf	=	(void *) *fScratch;
+} else {
+	fCount	= 	0;
+	fBuf 	=	nil;
+}
+@
+
+The destructor of [[GUSIScattGath]]Êgets rid of the scratch area if one was allocated.
+GUSIScattGath::~GUSIScattGath()
+{
+	if (fScratch)
+		DisposeHandle(fScratch);
+}
+@
+
+[[GUSIScatterer]] and [[GUSIGatherer]] are rather similar and symmetric. 
+<<Member functions for class [[GUSIScatterer]]>>=
+GUSIScatterer::GUSIScatterer(const iovec *iov, int count) 
+	: GUSIScattGath(iov, count)
+{
+}
+@
+
+[[GUSIScatterer]] does most of the real work in the destructor. If the IO vector is
+noncontiguous, the data has to be copied into the segments.
+<<Member functions for class [[GUSIScatterer]]>>=
+GUSIScatterer::~GUSIScatterer()
+{
+	int		count	=	Count();
+	int		length	=	Length();
+	iovec *	io		=	IOVec();
+	char * 	buffer 	= 	(char *) Buffer();
+	
+	if (count > 1)
+		<<Scatter data into IO vector>>
+}
+@
+
+<<Scatter data into IO vector>>=
+while (count-- && length)	{
+	int sect = length < io->iov_len ? length : io->iov_len;
+	
+	memcpy(io->iov_base, buffer, sect);
+	
+	buffer	+=	sect;
+	length 	-=	sect;
+	++io;
+}
+@
+
+[[GUSIGatherer]] is the mirror image of [[GUSIScatterer]]: All the work is done in
+the constructor.
+<<Member functions for class [[GUSIGatherer]]>>=
+GUSIGatherer::GUSIGatherer(const iovec *iov, int count) 
+	: GUSIScattGath(iov, count)
+{
+	int		count	=	Count();
+	iovec *	io		=	IOVec();
+	char * 	buffer 	= 	(char *) Buffer();
+	
+	if (count > 1)
+		<<Gather data from IO vector>>
+}
+@
+
+<<Gather data from IO vector>>=
+while (count--)	{
+	memcpy(buffer, io->iov_base, io->iov_len);
+	
+	buffer	+=	io->iov_len;
+	++io;
+}
+@
+
+<<Member functions for class [[GUSIGatherer]]>>=
+GUSIGatherer::~GUSIGatherer()
+{
+}
+@
+
+\subsection{Implementation of ring buffering}
+
+The buffer area of a ring buffer extends between [[fBuffer]]Êand [[fEnd]]. [[fValid]] 
+contains the number of valid bytes, while [[fFree]] and [[fSpare]]Ê(Whose purpose
+will be explained later) sum up to the number of free bytes. [[fProduce]]Êpoints at the 
+next free byte, while [[fConsume]]Êpoints at the next valid byte.
+<<Privatissima of [[GUSIRingBuffer]]>>=
+Ptr		fBuffer;
+Ptr		fEnd;
+Ptr 	fConsume;
+Ptr		fProduce;
+long	fFree;
+long	fValid;
+long	fSpare;
+@ %def GUSIRingBuffer::fBuffer GUSIRingBuffer::fEnd GUSIRingBuffer::fConsume GUSIRingBuffer::fProduce GUSIRingBuffer::fFree GUSIRingBuffer::fValid GUSIRingBuffer::fSpare
+
+The relationships between the various pointers are captured by [[Invariant()]] which
+uses the auxiliary function [[Distance()]] to determine the distance between two
+pointers in the presence of wrap around areas.
+<<Privatissima of [[GUSIRingBuffer]]>>=
+Boolean	Invariant();
+long	Distance(Ptr from, Ptr to);
+@ %def GUSIRingBuffer::Invariant GUSIRingBuffer::Distance
+
+<<Member functions for class [[GUSIRingBuffer]]>>=
+long GUSIRingBuffer::Distance(Ptr from, Ptr to)
+{
+	if (from > to)
+		return (fEnd - from) + (to - fBuffer);
+	else
+		return to-from;	
+}
+@
+
+<<Member functions for class [[GUSIRingBuffer]]>>=
+Boolean GUSIRingBuffer::Invariant()
+{
+	return
+		GUSI_CASSERT_INTERNAL(fProduce >= fBuffer || fProduce < fEnd)
+	 &&	GUSI_CASSERT_INTERNAL(fConsume >= fBuffer || fConsume < fEnd)
+	 &&	GUSI_CASSERT_INTERNAL(fFree  >= 0)
+	 &&	GUSI_CASSERT_INTERNAL(fValid >= 0)
+	 &&	GUSI_CASSERT_INTERNAL(fSpare >= 0)
+	 &&	GUSI_CASSERT_INTERNAL(fFree + fValid + fSpare == fEnd - fBuffer)
+	 &&	GUSI_CASSERT_INTERNAL(Distance(consume, produce) == fValid + fSpare)
+	 &&	GUSI_CASSERT_INTERNAL(Distance(produce, consume) == fFree);
+}
+@
+
+The lock mechanism relies on [[fLocked]], and the deferred procedure and its argument
+are stored in [[fDeferred]] and [[fDeferredArg]].
+<<Privatissima of [[GUSIRingBuffer]]>>=
+Boolean		fLocked;
+Deferred	fDeferred;
+void *		fDeferredArg;
+@ %def GUSIRingBuffer::fLocked GUSIRingBuffer::fDeferred GUSIRingBuffer::fDeferredArg
+
+The constructor initializes everything.
+<<Member functions for class [[GUSIRingBuffer]]>>=
+GUSIRingBuffer::GUSIRingBuffer(long bufsiz)
+{
+	fBuffer		=	fConsume	=	fProduce	=	NewPtr(bufsiz);
+	fEnd		=	fBuffer+bufsiz;
+
+	fValid		=	fSpare		=	0;
+	fFree		=	bufsiz;
+
+	fLocked		=	false;
+	fDeferred	=	nil;
+	
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::GUSIRingBuffer()!\n");
+}
+@
+
+The destructor cleans up deferred procedures and allocated memory.
+<<Member functions for class [[GUSIRingBuffer]]>>=
+GUSIRingBuffer::~GUSIRingBuffer()
+{
+	Release();
+	if (fBuffer)
+		DisposePtr(fBuffer);
+}
+@
+
+Since the direct interface is built on the indirect interface, we deal with the latter 
+first. [[ProduceBuffer()]]Êis the most complicated member function, as it has the most
+freedom in how to do its job.
+<<Member functions for class [[GUSIRingBuffer]]>>=
+Ptr GUSIRingBuffer::ProduceBuffer(long & len)
+{
+	long	requested_length	=	len;
+
+	Lock();
+	<<Reset pointers if [[GUSIRingBuffer]] is empty>>	
+	<<Calculate the size of a free block in [[GUSIRingBuffer]] and adjust [[len]]>>
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::ProduceBuffer()!\n");
+	GUSI_CASSERT_INTERNAL(len <= requested_length);
+	Ptr	result = fProduce;
+	Release();
+	return result;
+}
+@
+
+At the core of [[ProduceBuffer()]] is the code to calculate the best possible free block
+in [[streak]] and adjust [[len]].
+<<Calculate the size of a free block in [[GUSIRingBuffer]] and adjust [[len]]>>=
+long	streak	=	fEnd - fProduce;
+if (streak >= free)
+	streak = free;
+else 
+	<<Avoid silly windows in [[GUSIRingBuffer]]>>
+if (len > streak)
+	len	= streak;
+@
+
+To keep free space as contiguous as possible, we reset the production and consumption
+pointers whenever the buffer becomes empty. Since this code is only called from 
+[[ProduceBuffer()]], we know that there is no outstanding data producing call.
+<<Reset pointers if [[GUSIRingBuffer]] is empty>>=
+if (!fValid) {
+	fProduce 	= 	fConsume = fBuffer;
+	fSpare   	= 	0;
+	fFree		=	fEnd - fBuffer;
+}
+@
+
+Now we turn to the secret of [[fSpare]]: If a large produce buffer is asked for, the free
+area wraps around, and most of the free area is at the beginning of the buffer, [[fProduce]]
+skips the rest of the buffer and the number of skipped bytes is noted in [[fSpare]] so 
+[[fConsume]] will skip them later, too.
+<<Avoid silly windows in [[GUSIRingBuffer]]>>=
+if (streak < (fFree >> 1) && streak < len) {
+	fSpare 		=	streak;
+	fProduce	=	fBuffer;
+	fFree		-=	fSpare;
+	fStreak		=	fFree;
+}
+@
+
+Compared to [[ProduceBuffer()]], [[ConsumerBuffer()]]Êis quite simple as we don't have the 
+option of skipping anything.
+<<Member functions for class [[GUSIRingBuffer]]>>=
+Ptr GUSIRingBuffer::Consumer(long & len)
+{
+	long	requested_length	=	len;
+	Lock();
+	long	streak	=	fEnd - fConsume - fSpare;
+	if (streak > fValid)
+		streak = fValid;
+	if (len > streak)
+		len	=	streak;
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::ConsumeBuffer()!\n");
+	GUSI_CASSERT_INTERNAL(len <= requested_length);
+	Ptr	result = fConsume;
+	Release();
+	return result;
+}
+@
+
+[[ValidBuffer()]] concludes an action started by [[ProduceBuffer]]Êby advancing [[fProduce]].
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::ValidBuffer(long len)
+{
+	Lock();
+	GUSI_CASSERT_INTERNAL(len <= fFree);
+	GUSI_CASSERT_INTERNAL(fProduce + len <= fEnd);
+	fValid 		+= 	len;
+	fFree		-=	len;
+	fProduce	+=	len;
+	if (fProduce == fEnd)
+		fProduce	=	fBuffer;
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::ValidBuffer()!\n");
+	Release();
+}
+@
+
+[[FreeBuffer()]] concludes an action started by [[ConsumeBuffer]]Êby advancing [[fConsume]].
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::FreeBuffer(long len)
+{
+	Lock();
+	fFree 		+=	len;
+	fValid		-=	len;
+	fConsume	+=	len;
+	
+	if (fConsume == fEnd-fSpare) {
+		fConsume	=	fBuffer;
+		fSpare		=	0;
+	}
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::FreeBuffer()!\n");
+	Release();
+}
+@
+
+Now for the direct interface. [[Produce()]] combines [[ProduceBuffer]]Êwith [[ValidBuffer]].
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::Produce(Ptr from, long & len)
+{
+	long	part;
+	long	rest;
+	Ptr		buf;
+	
+	for (rest = len; (part = rest) && free; rest -= part)	{
+		buf	=	ProduceBuffer(part);
+		BlockMove(from, buf, part);
+		ValidBuffer(part);
+		
+		from	+= part;
+	}
+	len	-=	rest;
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::Produce()!\n");
+}
+@
+
+[[Consume()]] combines [[ConsumeBuffer]]Êwith [[FreeBuffer]].
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::Consume(Ptr to, long & len)
+{
+	long	part;
+	long	rest;
+	Ptr		buf;
+	
+	for (rest = len; (part = rest) && valid; rest -= part)	{
+		buf		=	ConsumeBuffer(part);
+		BlockMove(buf, to, part);
+		FreeBuffer(part);
+		to		+=	part;
+	}
+	
+	len	-=	rest;
+	GUSI_SASSERT_INTERNAL(
+		Invariant(), "Invariant violated in GUSIRingBuffer::Consume()!\n");
+}
+@
+
+<<Inline member functions for class [[GUSIRingBuffer]]>>=
+inline long GUSIRingBuffer::Free()		{ return fFree;		}		
+inline long GUSIRingBuffer::Valid()		{ return fValid;	}
+@
+
+The lock support is rather straightforward.
+<<Inline member functions for class [[GUSIRingBuffer]]>>=
+void 	GUSIRingBuffer::Lock()			{ 	fLocked 	=	true;	}
+Boolean	GUSIRingBuffer::Locked()		{	return fLocked;			}
+void	GUSIRingBuffer::ClearDefer()	{	fDeferred	=	nil;	}
+void 	GUSIRingBuffer::Release()		
+{ 
+	fLocked = false;	
+	if (fDeferred) 
+		fDeferred(fDeferredArg);
+}
+void	GUSIRingBuffer::Defer(Deferred def, void * ar)
+{
+	fDeferred 		= 	def;
+	fDeferredArg	=	ar;
+}
+@
+
+\end{document}
