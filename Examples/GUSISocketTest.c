@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSISocketTest.c,v $
+Revision 1.2  1999/04/10 04:25:54  neeri
+Change to more standard compliant headers
+
 Revision 1.1  1998/10/25 11:57:27  neeri
 Ready to release 2.0a3
 
@@ -25,6 +28,7 @@ Factor out more common code
 #include <stdio.h>
 #include <fcntl.h>
 #include <sys/ioctl.h>
+#include <sys/socket.h>
 #include <string.h>
 #include <sys/errno.h>
 #include <sys/time.h>
@@ -208,6 +212,28 @@ void NRead(char ch1, char ch2, const char * cmd)
 	Where();
 }
 
+void GetError(char ch1, char ch2, const char * cmd)
+{
+	int err;
+	socklen_t len = sizeof(int);
+	
+	if (sock == -1)	{
+		printf("# socket is not open\n");
+		Where();
+			
+		return;
+	}
+	
+	if (getsockopt(sock, SOL_SOCKET, SO_ERROR, &err, &len))
+		printf("# getsockopt(SOL_SOCKET, SO_ERROR) returned error %s\n", Explain());
+	else {
+		errno = err;
+		printf("# Asynchronous error was %d (%s)\n", err, Explain());
+	}
+	
+	Where();
+}
+
 static char BenchBuf[8192];
 
 void BenchSer(char ch1, char ch2, const char * cmd)
@@ -316,6 +342,7 @@ void AddSocketCommands()
 	COMMAND('n', 'r', NRead,	"",				"Number of bytes to be read");
 	COMMAND('b', 's', BenchSer,"",				"Benchmark, server side");
 	COMMAND('b', 'c', BenchCli,"reqSz resSz ct","Benchmark, client side");
+	COMMAND('g', 'e', GetError,"",				"Get asynchronous error");
 }
 
 void CleanupSockets()
