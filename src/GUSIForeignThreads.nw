@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMPW.nw,v $
+% $Log: GUSIForeignThreads.nw,v $
+% Revision 1.1  1999/09/09 07:18:06  neeri
+% Added support for foreign threads
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \chapter{Supporting threads made outside of GUSI}
@@ -14,9 +17,9 @@ libraries which create thread manager threads directly, such as the PowerPlant
 thread classes.
 
 Unfortunately, there is no really elegant way to welcome these lost sheep into the
-pthread flock, since the thraed manager offers no way to retrieve thread switching
+pthread flock, since the thread manager offers no way to retrieve thread switching
 and termination procedures. We therefore have to resort to a violent technique used
-already successfuly for MPW support: CFM, we override the default entry point and
+already successfully for MPW support: On CFM, we override the default entry point and
 use the CFM manager to find the real implementation. 
 
 For non-CFM, we unfortunately don't have such an effective technique, since the 

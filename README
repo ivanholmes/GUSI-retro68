@@ -1,4 +1,4 @@
-                 GUSI 2 -- A multitreaded POSIX library
+                 GUSI 2 -- A multithreaded POSIX library
 INTRODUCTION
 
 GUSI is an extension and partial replacement of the standard C runtime library
@@ -21,6 +21,10 @@ To use GUSI with Metrowerks CodeWarrior, you need one of the following compilers
 GETTING STARTED
 
 If you're new to GUSI, start by reading the manual in :doc:GUSI.pdf. 
+
+If you're using GUSI with the Metrowerks CodeWarrior IDE, also read 
+:doc:GUSI_CW_Guide.pdf if you haver any difficulties getting your first GUSI 
+project to compile/link.
 
 If you're using GUSI in combination with the MPW shell and/or the MPW compilers,
 please run GUSI_Install.MPW. For more details, please consider reading the 
@@ -92,9 +96,32 @@ Mail is now processed by a daemon, so please follow the above format.
 	e-Mail: 	<neeri@iis.ee.ethz.ch>	
 	Fax:   	+1 (408) 514-2605 ext. 0023
 
+KNOWN BUGS
+
+ - MSG_PEEK does not yet work for for native OpenTransport sockets, only for MacTCP 
+ 	sockets [John Cargill-Ek].
+ - hstrerror() is not yet implemented [Darrell Walisser].
+ 
 RELEASE NOTES
 
-Version 2.0.4		16Jan99
+Version 2.0.5		06Mar00
+
+ - Forgot include guard in inttypes.h
+ - Device families did not check that the paths passed to them were device paths
+ 	[Christopher Stern]
+ - Sped up thread switching by a factor of up to 1000 [Jack Jansen].
+ - Called InitGraf in one location without checking configuration flag 
+   [Alexandre Parenteau].
+ - Used a flaky plausibility test for automatic InitGraf.
+ - Detached threads were ddeleted twice [Stephen Coy].
+ - Force order of static destructors by closing descriptors before deleting threads
+   [Christopher Stern].
+ - Checked for nonexistent devices in file calls [Alexandre Parenteau].
+ - readdir() would always return an error at the end of the directory, which is against
+ 	the specification [Alexandre Parenteau].
+ - sleep() from the main thread didn't [Darrell Walisser].
+ 
+Version 2.0.4		16Jan00
 
  - Updated to CodeWarrior 5.3 compilers (this shouldn't affect any existing CW 5 users 
    negatively, I think. If it does, please alert me.).

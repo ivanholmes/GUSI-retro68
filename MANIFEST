@@ -6,6 +6,7 @@ GUSI_Install.MPW			Installation script
 STLport_Install.MPW			Installation script for STLport
 GUSIConfig/GUSIConfig		Configuration tool
 doc/GUSI.pdf				Documentation in PDF form
+doc/GUSI_CW_Guide.pdf		Extra documentation for first time CodeWarrior GUSI users
 doc/pod/GUSI.pod				... and in the original pod form.
 doc/pod/GUSI_Common.pod
 doc/pod/GUSI_Files.pod

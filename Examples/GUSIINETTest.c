@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSIINETTest.c,v $
+Revision 1.1  1998/10/25 11:57:26  neeri
+Ready to release 2.0a3
+
 Revision 1.1  1994/12/31  00:50:27  neeri
 Initial revision
 
@@ -31,6 +34,7 @@ First attempt
 #include "GUSITest.h"
 #include <sys/types.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
 #include <sys/time.h>
@@ -85,6 +89,22 @@ void Bind(char ch1, char ch2, const char * cmd)
 			
 		Where();
 	}
+}
+
+void NoDelay(char , char , const char * cmd)
+{
+	int one	= 1;
+
+	if (sock == -1)	{
+		printf("# socket is not open\n");
+		Where();
+		return;
+	}
+
+	if (setsockopt(sock, IPPROTO_TCP, TCP_NODELAY, (char*)&one, sizeof(int)))
+		printf(
+			"setsockopt(IPPROTO_TCP, TCP_NODELAY) returned error %d [%s]\n",  
+			errno, Explain());
 }
 
 void Accept(char ch1, char ch2, const char * line)
@@ -447,6 +467,7 @@ main(int argc, char ** argv)
 	COMMAND('s', 'n', ServByName, "name",		"Convert service name to port number");
 	COMMAND('s', 'p', ServByPort, "port",		"Convert port number to service name");
 	COMMAND('s', 'l', ServList, "",				"List services");
+	COMMAND('n', 'd', NoDelay, "",				"Turn on NODELAY TCP option");
 	
 	AddSocketCommands();
 	
