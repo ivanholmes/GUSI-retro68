@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.11  2001/05/09 08:26:32  neeri
+% Hostname needs to return a name, not a dotted decimal tuple (MacPerl Bug #421705)
+%
 % Revision 1.10  2001/04/01 07:42:27  neeri
 % Reopen on kOTProviderIsClosed
 %
@@ -44,9 +47,9 @@
 #define _GUSIOTNetDB_
 
 #ifdef GUSI_INTERNAL
+#include "GUSIOpenTransport.h"
 #include "GUSINetDB.h"
 #include "GUSIContext.h"
-#include "GUSIOpenTransport.h"
 
 <<Name dropping for file GUSIOTNetDB>>
 
@@ -62,21 +65,9 @@
 #include "GUSIOTNetDB.h"
 #include "GUSIOTInet.h"
 
-#include <sys/socket.h>
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
-
-#undef AF_INET
-#undef IP_OPTIONS
-#undef IP_TOS
-#undef IP_TTL
-#undef IP_HDRINCL
-#undef IP_MULTICAST_IF
-#undef IP_MULTICAST_TTL
-#undef IP_MULTICAST_LOOP
-#undef IP_ADD_MEMBERSHIP
-#undef IP_DROP_MEMBERSHIP
 
 #include <OpenTptInternet.h>
 

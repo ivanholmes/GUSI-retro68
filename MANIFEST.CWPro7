@@ -1,0 +1,7 @@
+README.CWPro7					Basic information
+MANIFEST.CWPro7					This file
+lib/GUSI_Core.PPC.Lib			
+lib/GUSI_ForeignThreads.PPC.Lib	GUSI support for non-GUSI created threads
+lib/GUSI_MPW.PPC.Lib			GUSI MPW support 
+lib/GUSI_Sfio.PPC.Lib			GUSI support for Sfio library
+lib/GUSI_SIOUX.PPC.Lib			GUSI support for SIOUX console library

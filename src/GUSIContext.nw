@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.23  2001/03/09 09:26:05  neeri
+% Tweaks for Natty support
+%
 % Revision 1.22  2001/01/22 04:31:11  neeri
 % Last minute changes for 2.1.5
 %
@@ -365,9 +368,9 @@ can be handled by the same completion procedure. [[StartIO]] prepares
 a parameter block for asynchronous I/O; [[FinishIO]] waits for the I/O
 to complete. The parameter block has to be wrapped in a [[GUSIIOPBWrapper]].
 <<Definition of IO wrappers>>=
-void GUSIStartIO(IOParam * pb);
-OSErr GUSIFinishIO(IOParam * pb);
-OSErr GUSIControl(IOParam * pb);
+void GUSIStartIO(ParamBlockRec * pb);
+OSErr GUSIFinishIO(ParamBlockRec * pb);
+OSErr GUSIControl(ParamBlockRec * pb);
 template <class PB> struct GUSIIOPBWrapper {
 	GUSIContext *	fContext;
 	PB				fPB;
@@ -376,9 +379,9 @@ template <class PB> struct GUSIIOPBWrapper {
 	GUSIIOPBWrapper(const PB & pb) 	{ memcpy(&fPB, &pb, sizeof(PB)); 			}
 	
 	PB * operator->(){ return &fPB;												}
-	void StartIO() 	 { GUSIStartIO(reinterpret_cast<IOParam *>(&fPB));			}
-	OSErr FinishIO() { return GUSIFinishIO(reinterpret_cast<IOParam *>(&fPB)); 	}
-	OSErr Control()	 { return GUSIControl(reinterpret_cast<IOParam *>(&fPB));  	}
+	void StartIO() 	 { GUSIStartIO(reinterpret_cast<ParamBlockRec *>(&fPB));			}
+	OSErr FinishIO() { return GUSIFinishIO(reinterpret_cast<ParamBlockRec *>(&fPB)); 	}
+	OSErr Control()	 { return GUSIControl(reinterpret_cast<ParamBlockRec *>(&fPB));  	}
 };
 @ %def GUSIIOPBWrapper
 
@@ -1227,42 +1230,42 @@ sigset_t GUSIContext::Blocked()
 
 Many different asynchronous calls can be handled by [[GUSIIODone]].
 <<Implementation of completion handling>>=
-inline GUSIContext *& Context(IOParam * pb)
+inline GUSIContext *& Context(ParamBlockRec * pb)
 {
 	return reinterpret_cast<GUSIContext **>(pb)[-1];
 }
-static void GUSIIODone(IOParam * pb)
+static pascal void GUSIIODone(ParamBlockRec * pb)
 {
 	if (Context(pb)) 
 		Context(pb)->Wakeup();
 }
 
-GUSI_COMPLETION_PROC_A0(GUSIIODone, IOParam)
+GUSI_COMPLETION_PROC_A0(GUSIIODone, ParamBlockRec)
 @
 
 Since we (or at least I) never quite know when a call is executed synchronously,
 we set the context field to [[nil]] until after the call. This avoids having to 
 wake up a running context, which is a fairly costly operation.
 <<Implementation of completion handling>>=
-void GUSIStartIO(IOParam * pb)
+void GUSIStartIO(ParamBlockRec * pb)
 {
 	static IOCompletionUPP sIODone = 0;
 	
 	if (!sIODone)
 		sIODone = NewIOCompletionProc(GUSIIODoneEntry);
 	Context(pb) 		= nil;
-	pb->ioCompletion 	= sIODone;
+	pb->ioParam.ioCompletion 	= sIODone;
 }
 
-OSErr GUSIFinishIO(IOParam * pb)
+OSErr GUSIFinishIO(ParamBlockRec * pb)
 {
 	Context(pb) 		= GUSIContext::CreateCurrent();
-	while (pb->ioResult > 0)
+	while (pb->ioParam.ioResult > 0)
 		GUSIContext::Yield(kGUSIBlock);
-	return pb->ioResult;
+	return pb->ioParam.ioResult;
 }
 
-OSErr GUSIControl(IOParam * pb)
+OSErr GUSIControl(ParamBlockRec * pb)
 {
 	GUSIStartIO(pb);
 	PBControlAsync(reinterpret_cast<ParmBlkPtr>(pb));

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISfio.nw,v $
+% Revision 1.5  2000/06/12 04:20:59  neeri
+% Introduce GUSI_*printf
+%
 % Revision 1.4  1999/08/26 05:45:08  neeri
 % Fixes for literate edition of source code
 %
@@ -31,7 +34,10 @@ This section interfaces GUSI to the Sfio library.
 
 <<GUSISfio.cp>>=
 #ifdef __MWERKS__
-#define __cstdio__	1
+#define _MSL_STDIO_H		1
+#define _MSL_CSTDIO			1
+#define _MSL_FILE_STRUC_H	1
+#define _MSL_STDIO_POSIX_H	1
 #else
 #define __STDIO__	1
 #endif

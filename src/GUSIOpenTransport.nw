@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.22  2001/04/01 07:45:06  neeri
+% pre_select needs to call overridden method
+%
 % Revision 1.21  2001/03/20 08:12:55  neeri
 % Further select repairs
 %
@@ -81,25 +84,16 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 
 #ifdef GUSI_INTERNAL
 
+#include <OpenTransport.h>
+#include <OpenTptInternet.h>
+
 #include "GUSISocket.h"
 #include "GUSISocketMixins.h"
 #include "GUSIFactory.h"
 
 #include <netinet/in.h>
 #include <netinet/tcp.h>
-
-#undef O_ASYNC
-#undef O_NDELAY
-#undef O_NONBLOCK
-#undef SIGHUP
-#undef SIGURG
-#undef AF_INET
-#undef TCP_KEEPALIVE
-#undef TCP_NODELAY
-#undef TCP_MAXSEG
-
-#include <OpenTransport.h>
-#include <OpenTptInternet.h>
+#include <sys/socket.h>
 
 <<Definition of class [[GUSIOTStrategy]]>>
 <<Definition of class [[GUSIOTFactory]]>>

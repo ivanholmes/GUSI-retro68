@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.25  2001/07/03 05:40:16  neeri
+% Fix truncate (MacPerl Bugs #436893)
+%
 % Revision 1.24  2001/05/10 07:37:02  neeri
 % Only copy required number of words in select (MacPerl Bug #421357)
 %
@@ -102,6 +105,8 @@ various calls which are not consistently declared.
 #include <utime.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+
+#include <MacTypes.h>
 
 __BEGIN_DECLS
 int remove(const char * path);

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.20  2001/01/17 08:32:30  neeri
+% Atomic locks turned out not to be necessary after all
+%
 % Revision 1.19  2001/01/17 08:31:10  neeri
 % Added PPC error codes, tweaked nullEvent handling, added atomic locks
 %
@@ -171,9 +174,9 @@ generating CFM code.
 <<Definition of compiler features>>=
 #if GENERATINGCFM
 #define GUSI_COMPLETION_PROC_A0(proc, type) \
-	void (*const proc##Entry)(type * param) 	= 	proc;
+	pascal void (*proc##Entry)(type * param) 	= 	proc;
 #define GUSI_COMPLETION_PROC_A1(proc, type) \
-	void (*const proc##Entry)(type * param) 	= 	proc;
+	pascal void (*proc##Entry)(type * param) 	= 	proc;
 #elif defined(__MWERKS__)
 #define GUSI_COMPLETION_PROC_A0(proc, type) \
 	static pascal void proc##Entry(type * param : __A0) { proc(param); }

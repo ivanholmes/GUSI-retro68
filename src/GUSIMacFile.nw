@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.26  2001/07/23 06:31:37  neeri
+% Use PBXGetVolInfoSync to get correct block size for stat() (MacPerl Bug #424874)
+%
 % Revision 1.25  2001/05/09 08:23:38  neeri
 % Make opendir() on nonexistent directories fail
 %
@@ -1584,18 +1587,18 @@ bool GUSIMacFileSocket::Supports(ConfigOption config)
 class GUSIMacFileSocket;
 
 static void GUSIMFRead(GUSIMacFileSocket * sock);
-static void GUSIMFReadDone(ParamBlockRec * pb);
+static pascal void GUSIMFReadDone(ParamBlockRec * pb);
 static void GUSIMFWrite(GUSIMacFileSocket * sock);
-static void GUSIMFWriteDone(ParamBlockRec * pb);
-static void GUSIMFWakeup(ParamBlockRec * pb);
+static pascal void GUSIMFWriteDone(ParamBlockRec * pb);
+static pascal void GUSIMFWakeup(ParamBlockRec * pb);
 <<Privatissima of [[GUSIMacFileSocket]]>>=
 ParamBlockRec				fReadPB;
 ParamBlockRec				fWritePB;
 friend void 				GUSIMFRead(GUSIMacFileSocket * sock);
-friend void 				GUSIMFReadDone(ParamBlockRec * pb);
+friend pascal void 			GUSIMFReadDone(ParamBlockRec * pb);
 friend void 				GUSIMFWrite(GUSIMacFileSocket * sock);
-friend void 				GUSIMFWriteDone(ParamBlockRec * pb);
-friend void 				GUSIMFWakeup(ParamBlockRec * pb);
+friend pascal void 			GUSIMFWriteDone(ParamBlockRec * pb);
+friend pascal void 			GUSIMFWakeup(ParamBlockRec * pb);
 static IOCompletionUPP		sReadProc;
 static IOCompletionUPP		sWriteProc;
 static IOCompletionUPP		sWakeupProc;
@@ -1648,7 +1651,7 @@ if (!fWriteShutdown) {
 [[GUSIMFWriteDone]] does all its work between [[fWritePB]] and [[fOutputBuffer]].
 If a write fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
-static void GUSIMFWriteDone(ParamBlockRec * pb)
+static pascal void GUSIMFWriteDone(ParamBlockRec * pb)
 {
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
@@ -1716,7 +1719,7 @@ sock->fWritePB.ioParam.ioPosMode = fsAtMark +
 [[GUSIMFReadDone]] does all its work between [[fReadPB]] and [[fInputBuffer]].
 If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
-static void GUSIMFReadDone(ParamBlockRec * pb)
+static pascal void GUSIMFReadDone(ParamBlockRec * pb)
 {
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
@@ -1777,7 +1780,7 @@ else if (free > sock->fBlockSize)
 
 [[GUSIMFWakeup]] simply wakes up its socket.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
-static void GUSIMFWakeup(ParamBlockRec * pb)
+static pascal void GUSIMFWakeup(ParamBlockRec * pb)
 {
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));

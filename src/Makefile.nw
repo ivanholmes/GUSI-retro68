@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.25 2000/05/23 07:24:58 neeri Exp $
+% $Id: Makefile.nw,v 1.26 2001/01/17 08:48:21 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.26  2001/01/17 08:48:21  neeri
+% Make LP tools configurable
+%
 % Revision 1.25  2000/05/23 07:24:58  neeri
 % Improve formatting
 %
@@ -138,6 +141,8 @@ source 	:	tangled $(TANGLED)
 	End
 	Echo > source
 lib		:	lib-ppc lib-68k lib-sc lib-mrc
+cwpro5	:	lib-ppc lib-68k
+cwpro7	:	lib-ppc
 lib-68k	:	source $(GUSILIBS68K)
 lib-ppc	:	source $(GUSILIBSPPC)
 lib-sc	:	source $(GUSILIBSSC)

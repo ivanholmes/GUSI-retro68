@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.12  2001/01/17 08:48:04  neeri
+% Introduce Expired(), Reset()
+%
 % Revision 1.11  2000/10/29 18:36:32  neeri
 % Fix time_t signedness issues
 %
@@ -442,7 +445,7 @@ GUSITime GUSITime::GM2LocalTime()
 
 [[GUSITimerProc]] wakes up the context.
 <<Member functions for class [[GUSITimer]]>>=
-static void GUSITimerProc(TMTask * tm)
+static pascal void GUSITimerProc(TMTask * tm)
 {
 	GUSITimer * timer = static_cast<GUSITimer *>(tm);
 	
