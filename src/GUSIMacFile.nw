@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.4  1998/10/11 16:45:19  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.3  1998/08/01 21:28:58  neeri
 % Add directory operations
 %
@@ -770,6 +773,8 @@ int GUSIMacFileDevice::fgetfileinfo(GUSIFileToken & file, OSType * creator, OSTy
 		*creator	= info.fdCreator;
 	if (type)
 		*type 		= info.fdType;
+	
+	return 0;
 }
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 int GUSIMacFileDevice::fsetfileinfo(GUSIFileToken & file, OSType creator, OSType type)
@@ -787,6 +792,7 @@ int GUSIMacFileDevice::fsetfileinfo(GUSIFileToken & file, OSType creator, OSType
 	
 	if (GUSIFSSetFInfo(&file, &info))
 		return GUSISetPosixError(EIO);
+	return 0;
 }
 @
 
@@ -887,9 +893,9 @@ for (long valid; valid = fInputBuffer.Valid(); )
 @
 
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
-virtual ssize_t	read(GUSIScatterer buffer);
+virtual ssize_t	read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
-ssize_t GUSIMacFileSocket::read(GUSIScatterer buffer)
+ssize_t GUSIMacFileSocket::read(const GUSIScatterer & buffer)
 {
 	long	rest 	= buffer.Length();
 	long	offset	= 0;
@@ -932,19 +938,33 @@ If there is still data to be read, read it now.
 <<Read directly from file into [[buffer]] if necessary>>=
 if (!rest)
 	return buffer.Length();
-fReadPB.ioParam.ioCompletion 	= sWakeupProc;
-fReadPB.ioParam.ioBuffer		= Ptr(buffer.Buffer())+offset;
-fReadPB.ioParam.ioReqCount		= rest;
-PBReadAsync(&fReadPB);
-<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
-switch (fReadPB.ioParam.ioResult) {
-case eofErr:
-case noErr:
-	rest -= fReadPB.ioParam.ioActCount;
-	break;
-default:	
-	return GUSISetMacError(fReadPB.ioParam.ioResult);
-}
+do {
+	long len = rest;
+	fReadPB.ioParam.ioCompletion 	= sWakeupProc;
+	fReadPB.ioParam.ioBuffer		= 
+		buffer.Count()==1 ? 
+			static_cast<char *>(buffer.Buffer())+offset 
+		  : fInputBuffer.ProduceBuffer(len);
+	fReadPB.ioParam.ioReqCount		= len;
+	PBReadAsync(&fReadPB);
+	<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
+	switch (fReadPB.ioParam.ioResult) {
+	case eofErr:
+	case noErr:
+		rest 	-= fReadPB.ioParam.ioActCount;
+		if (buffer.Count() == 1) {
+			offset	+= fReadPB.ioParam.ioActCount;
+		} else {
+			fInputBuffer.ValidBuffer(fReadPB.ioParam.ioBuffer, fReadPB.ioParam.ioActCount);
+			fInputBuffer.Consume(buffer, fReadPB.ioParam.ioActCount, offset);
+		}
+		if (rest && len == fReadPB.ioParam.ioActCount)
+			continue;
+		break;
+	default:	
+		return GUSISetMacError(fReadPB.ioParam.ioResult);
+	}
+} while (0);
 @
 
 We wait for the first [[read]] (and handle it synchronously) before deciding that
@@ -960,9 +980,9 @@ if (fReadAhead) {
 To speed up writes, they go into a write-behind buffer and are flushed out
 asynchronously. This causes errors to be reported with some delay.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
-virtual ssize_t write(GUSIGatherer buffer);
+virtual ssize_t write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
-ssize_t GUSIMacFileSocket::write(GUSIGatherer buffer)
+ssize_t GUSIMacFileSocket::write(const GUSIGatherer & buffer)
 {
 	if (fWriteShutdown)	// Background error
 		return GUSISetMacError(fWritePB.ioParam.ioResult);

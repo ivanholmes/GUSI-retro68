@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.10 1998/10/11 16:45:25 neeri Exp $
+% $Id: Makefile.nw,v 1.11 1998/10/25 11:57:40 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.11  1998/10/25 11:57:40  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.10  1998/10/11 16:45:25  neeri
 % Ready to release 2.0a2
 %
@@ -95,7 +98,7 @@ COREWEBS		=	\
 	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw	\
 	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw	GUSINull.nw			\
 	GUSIInet.nw			GUSINetDB.nw		GUSIMTNetDB.nw		GUSIFSWrappers.nw	\
-	GUSIMTUdp.nw
+	GUSIMTUdp.nw		GUSIOTInet.nw		GUSIOTNetDB.nw		GUSIOpenTransport.nw
 MSLWEBS			= 	\
 	GUSIMSL.nw
 MPWWEBS			= 	\

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.4  1998/10/11 16:45:11  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.3  1998/08/01 21:26:18  neeri
 % Switch dynamically to threading model
 %
@@ -469,7 +472,8 @@ void *						fResult;
 GUSIContext *				fJoin;
 enum {
 	done 	= 1 << 0, 
-	detached= 1 << 1
+	detached= 1 << 1,
+	wakeup  = 1 << 2
 };
 short						fFlags;
 OSErr						fError;
@@ -637,6 +641,9 @@ friend void GUSIDefaultWakeup(GUSIContext * context);
 <<Implementation of completion handling>>=
 void GUSIDefaultWakeup(GUSIContext * context)
 {
+	if (context->fFlags & GUSIContext::wakeup)
+		return; // Already due for a wakeup
+	context->fFlags |= GUSIContext::wakeup;
 	if (context->fThreadID) {
 		<<Wake up thread or [[goto deferred]] if already awake>>
 	} 
@@ -811,6 +818,8 @@ void GUSIContext::Yield(bool wait)
 			kCurrentThreadID, 
 			wait ? kStoppedThreadState : kReadyThreadState,
 			kNoThreadID);
+
+	sCurrentContext->fFlags &= ~wakeup;
 }
 @
 

@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMTTcp.nw,v $
+% $Log: GUSIMTUdp.nw,v $
+% Revision 1.1  1998/10/25 11:57:37  neeri
+% Ready to release 2.0a3
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article} 
@@ -407,9 +410,9 @@ if (!fStream && CreateStream())
 
 [[recvfrom()]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
-virtual ssize_t recvfrom(GUSIScatterer buffer, int, void * from, socklen_t * fromlen);
+virtual ssize_t recvfrom(const GUSIScatterer & buffer, int, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
-ssize_t GUSIMTUdpSocket::recvfrom(GUSIScatterer buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIMTUdpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	<<Sanity checks for [[GUSIMTUdpSocket::recvfrom()]]>>
 	<<Create UDP stream if necessary>>
@@ -464,9 +467,9 @@ if (!fReadShutdown && !fInputBuffer.Valid()) {
 
 [[sendto()]] writes to [[fOutputBuffer]]. 
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
-virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t addrlen);
+virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t addrlen);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
-ssize_t GUSIMTUdpSocket::sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t addrlen)
+ssize_t GUSIMTUdpSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t addrlen)
 {
 	<<Sanity checks for [[GUSIMTUdpSocket::sendto()]]>>
 	<<Create UDP stream if necessary>>

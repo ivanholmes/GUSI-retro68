@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.10 1998/10/11 16:45:26 neeri Exp $
+% $Id: Makefile.nw,v 1.11 1998/10/25 11:57:40 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.11  1998/10/25 11:57:40  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.10  1998/10/11 16:45:26  neeri
 % Ready to release 2.0a2
 %
@@ -280,24 +283,30 @@ GUSIMSL68K	= ::Lib:GUSI_MSL.68K.Lib
 GUSIMSLPPC	= ::Lib:GUSI_MSL.PPC.Lib
 GUSIForward	= ::Lib:GUSI_Forward.68K.Lib
 LibFiles68K	=	\
-			"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
-			"{{MW68KLibraries}}MSL Runtime68K.Lib"			\
-			"{{MW68KLibraries}}MacOS.Lib"					\
-			"{{MW68KLibraries}}MSL C.68K MPW(NL_4i_8d).Lib"	\
-			"{{MW68KLibraries}}MSL C++.68K (4i_8d).Lib"		\
-			"{{MW68KLibraries}}MathLib68K (4i_8d).Lib"		\
-			"{{MW68KLibraries}}ToolLibs.o"					\
-			"{{MW68KLibraries}}PLStringFuncs.glue.lib"
+	"{{MW68KLibraries}}MSL MPWRuntime.68K.Lib"		\
+	"{{MW68KLibraries}}MSL Runtime68K.Lib"			\
+	"{{MW68KLibraries}}MacOS.Lib"					\
+	"{{MW68KLibraries}}MSL C.68K MPW(NL_4i_8d).Lib"	\
+	"{{MW68KLibraries}}MSL C++.68K (4i_8d).Lib"		\
+	"{{MW68KLibraries}}MathLib68K (4i_8d).Lib"		\
+	"{{MW68KLibraries}}ToolLibs.o"					\
+	"{{MW68KLibraries}}PLStringFuncs.glue.lib"		\
+	"{{MW68KLibraries}}OpenTransportApp.o"			\
+	"{{MW68KLibraries}}OpenTransport.o"				\
+	"{{MW68KLibraries}}OpenTptInet.o"
+			
 LibFilesPPC	=	\
-			"{{MWPPCLibraries}}MSL MPWCRuntime.Lib"		\
-			"{{MWPPCLibraries}}MSL RuntimePPC.Lib"			\
-			"{{MWPPCLibraries}}InterfaceLib"					\
-			"{{MWPPCLibraries}}MSL C.PPC MPW(NL).Lib"	\
-			"{{MWPPCLibraries}}MSL C++.PPC (NL).Lib"		\
-			"{{MWPPCLibraries}}MathLib"		\
-			"{{MWPPCLibraries}}ThreadsLib"		\
-			"{{MWPPCLibraries}}PPCToolLibs.o"					\
-			"{{MWPPCLibraries}}PLStringFuncsPPC.lib"
+	"{{MWPPCLibraries}}MSL MPWCRuntime.Lib"			\
+	"{{MWPPCLibraries}}MSL RuntimePPC.Lib"			\
+	"{{MWPPCLibraries}}InterfaceLib"				\
+	"{{MWPPCLibraries}}MSL C.PPC MPW(NL).Lib"		\
+	"{{MWPPCLibraries}}MSL C++.PPC (NL).Lib"		\
+	"{{MWPPCLibraries}}MathLib"						\
+	"{{MWPPCLibraries}}ThreadsLib"					\
+	"{{MWPPCLibraries}}PPCToolLibs.o"				\
+	"{{MWPPCLibraries}}PLStringFuncsPPC.lib"		\
+	"{{MWPPCLibraries}}OpenTransportLib"			\
+	"{{MWPPCLibraries}}OpenTptInternetLib"
 @
 
 \end{document}

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.2  1998/10/25 11:57:35  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.1  1998/08/01 21:32:06  neeri
 % About ready for 2.0a1
 %
@@ -320,17 +323,17 @@ GUSIMPWSocket::~GUSIMPWSocket()
 
 Some member functions are fairly trivial wrappers.
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=
-ssize_t	read(GUSIScatterer buffer);
+ssize_t	read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSIMPWSocket]]>>=
-ssize_t GUSIMPWSocket::read(GUSIScatterer buffer)
+ssize_t GUSIMPWSocket::read(const GUSIScatterer & buffer)
 {
 	GUSIStdioFlush();
-	return MPW_read(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length());
+	return buffer.SetLength(MPW_read(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length()));
 }
 <<Overridden member functions for class [[GUSIMPWSocket]]>>=
-ssize_t write(GUSIGatherer buffer);
+ssize_t write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSIMPWSocket]]>>=
-ssize_t GUSIMPWSocket::write(GUSIGatherer buffer)
+ssize_t GUSIMPWSocket::write(const GUSIGatherer & buffer)
 {
 	return MPW_write(fFD, (char *) buffer.Buffer(), (unsigned)buffer.Length());
 }

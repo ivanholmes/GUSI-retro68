@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.7  1998/10/25 11:31:42  neeri
+% Add MSG_PEEK support, make releases more orderly.
+%
 % Revision 1.6  1998/10/11 16:45:18  neeri
 % Ready to release 2.0a2
 %
@@ -314,7 +317,7 @@ friend pascal void GUSIMTTNotify(
 static TCPNotifyUPP	sNotifyProc;
 @ %def GUSIMTTcpSocket::sNotifyProc
 
-The UPPs for the notification procedure is set up the first time a socket
+The UPP for the notification procedure is set up the first time a socket
 is constructed.
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
 TCPNotifyUPP	GUSIMTTcpSocket::sNotifyProc	= 0;
@@ -736,9 +739,9 @@ GUSIMTTcpSocket::GUSIMTTcpSocket(Listener & listener)
 
 [[recvfrom()]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual ssize_t recvfrom(GUSIScatterer buffer, int, void * from, socklen_t * fromlen);
+virtual ssize_t recvfrom(const GUSIScatterer & buffer, int, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-ssize_t GUSIMTTcpSocket::recvfrom(GUSIScatterer buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIMTTcpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	if (from)
 		getpeername(from, fromlen);
@@ -788,9 +791,9 @@ be executed fully. This leads to a problem when a nonblocking write wants to
 write more data than the total length of the buffer. In this case, GUSI disregards
 the nonblocking flag.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t);
+virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-ssize_t GUSIMTTcpSocket::sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t)
+ssize_t GUSIMTTcpSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t)
 {
 	<<Sanity checks for [[GUSIMTTcpSocket::sendto()]]>>
 	

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIInet.nw,v $
+% Revision 1.2  1998/10/25 11:57:34  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.1  1998/08/01 21:32:05  neeri
 % About ready for 2.0a1
 %
@@ -57,6 +60,8 @@ extern GUSISocketTypeRegistry gGUSIInetFactories;
 #include "GUSIInternal.h"
 #include "GUSIInet.h"
 #include "GUSIMTInet.h"
+#include "GUSIOpenTransport.h"
+#include "GUSIOTInet.h"
 
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -71,7 +76,10 @@ void GUSIwithInetSockets();
 <<Implementation of [[GUSIwithInetSockets]]>>=
 void GUSIwithInetSockets()
 {
-	GUSIwithMTInetSockets();
+	if (GUSIOTFactory::Initialize())
+		GUSIwithOTInetSockets();
+	else
+		GUSIwithMTInetSockets();
 }
 @ %def GUSIwithInetSockets
 

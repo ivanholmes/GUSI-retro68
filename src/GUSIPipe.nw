@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.4  1998/10/25 11:57:38  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.3  1998/01/25 20:53:57  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -171,9 +174,9 @@ bool GUSIPipeSocket::Supports(ConfigOption config)
 @
 
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
-virtual ssize_t read(GUSIScatterer buffer);
+virtual ssize_t read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSIPipeSocket]]>>=
-ssize_t GUSIPipeSocket::read(GUSIScatterer buffer)
+ssize_t GUSIPipeSocket::read(const GUSIScatterer & buffer)
 {
 	long	len 	= buffer.Length();
 	
@@ -206,9 +209,9 @@ RemoveContext();
 <<Privatissima of [[GUSIPipeSocket]]>>=
 bool Shutdown()	{  return !fPeer || fWriteShutdown;	}
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
-virtual ssize_t	write(GUSIGatherer buffer);
+virtual ssize_t	write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSIPipeSocket]]>>=
-ssize_t GUSIPipeSocket::write(GUSIGatherer buffer)
+ssize_t GUSIPipeSocket::write(const GUSIGatherer & buffer)
 {
 	long buflen = buffer.Length();
 	long len;

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.4  1998/10/25 11:37:38  neeri
+% More configuration hooks
+%
 % Revision 1.3  1998/10/11 16:45:13  neeri
 % Ready to release 2.0a2
 %
@@ -496,14 +499,6 @@ GUSIDeviceRegistry::GUSIDeviceRegistry()
 	: fFirstDevice(nil)
 {
 	AddDevice(GUSIMacFileDevice::Instance());
-}
-@
-
-By default, [[GUSISetupDevices]] supports [["Dev:Null"]].
-<<Member functions for class [[GUSIDeviceRegistry]]>>=
-void GUSISetupDevices()
-{
-	GUSIDeviceRegistry::Instance()->AddDevice(GUSINullDevice::Instance());
 }
 @
 

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.7  1998/10/11 16:45:23  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.6  1998/08/01 21:29:53  neeri
 % Use context queues
 %
@@ -200,10 +203,10 @@ model, while the msg variants also provides fields for passing access rights,
 which is, however not currently supported in GUSI. As syntactic sugar, the more
 traditional flavors with [[buffer]]/[[length]] buffers are also supported.
 <<Sending and receiving data for [[GUSISocket]]>>=
-virtual ssize_t	read(GUSIScatterer buffer);
-virtual ssize_t write(GUSIGatherer buffer);
-virtual ssize_t recvfrom(GUSIScatterer buffer, int flags, void * from, socklen_t * fromlen);
-virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t tolen);
+virtual ssize_t	read(const GUSIScatterer & buffer);
+virtual ssize_t write(const GUSIGatherer & buffer);
+virtual ssize_t recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen);
+virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen);
 virtual ssize_t	recvmsg(msghdr * msg, int flags);
 virtual ssize_t sendmsg(const msghdr * msg, int flags);
 
@@ -445,7 +448,7 @@ family which supports none of the three calls must be very strange indeed. To
 keep implementors honest, an [[assert()]] verifies that they don't claim support
 of a call variant and then dispatch to the default implementation anyway.
 <<Member functions for class [[GUSISocket]]>>=
-ssize_t	GUSISocket::read(GUSIScatterer buffer)
+ssize_t	GUSISocket::read(const GUSIScatterer & buffer)
 {
 	GUSI_CASSERT_INTERNAL(!Supports(kSimpleCalls));
 	
@@ -465,7 +468,7 @@ ssize_t	GUSISocket::read(GUSIScatterer buffer)
 [[recvfrom()]] can always be translated to [[recvmsg()]] and sometimes to
 [[read()]].
 <<Member functions for class [[GUSISocket]]>>=
-ssize_t GUSISocket::recvfrom(GUSIScatterer buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSISocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
 	GUSI_CASSERT_INTERNAL(!Supports(kSocketCalls));
 	
@@ -505,7 +508,7 @@ ssize_t	GUSISocket::recvmsg(msghdr * msg, int flags)
 @
 
 <<Member functions for class [[GUSISocket]]>>=
-ssize_t GUSISocket::write(GUSIGatherer buffer)
+ssize_t GUSISocket::write(const GUSIGatherer & buffer)
 {
 	GUSI_CASSERT_INTERNAL(!Supports(kSimpleCalls));
 	
@@ -521,7 +524,7 @@ ssize_t GUSISocket::write(GUSIGatherer buffer)
 @
 
 <<Member functions for class [[GUSISocket]]>>=
-ssize_t GUSISocket::sendto(GUSIGatherer buffer, int flags, const void * to, socklen_t tolen)
+ssize_t GUSISocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
 {
 	GUSI_CASSERT_INTERNAL(!Supports(kSocketCalls));
 	

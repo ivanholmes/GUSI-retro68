@@ -2,6 +2,8 @@ README						Basic information
 MANIFEST					This file
 Makefile.mk					Top level make file
 MacDistr					Distribution tool
+GUSI_Configurator			Configuration tool, droplet
+GUSI_Configurator.MPW		Configuration tool, MPW
 include/GUSIBasics.h		GUSI include files, automatically generated...
 include/GUSIBuffer.h		   ... from noweb (.nw) sources.
 include/GUSIConfig.h
@@ -90,12 +92,17 @@ src/GUSIMSL.nw
 src/GUSIMTInet.nw
 src/GUSIMTNetDB.nw
 src/GUSIMTTcp.nw
+src/GUSIMTUdp.nw
 src/GUSIMacFile.nw
 src/GUSINetDB.nw
 src/GUSINull.nw
+src/GUSIOpenTransport.nw 
+src/GUSIOTInet.nw 
+src/GUSIOTNetDB.nw
 src/GUSIPOSIX.nw
 src/GUSIPThread.nw
 src/GUSIPipe.nw
+src/GUSISIOUX.nw
 src/GUSISocket.nw
 src/GUSISocketMixins.nw
 src/GUSISpecific.nw
@@ -121,6 +128,9 @@ src/tangled/GUSIMTTcp.cp
 src/tangled/GUSIMacFile.cp
 src/tangled/GUSINetDB.cp
 src/tangled/GUSINull.cp
+src/tangled/GUSIOpenTransport.cp 
+src/tangled/GUSIOTInet.cp 
+src/tangled/GUSIOTNetDB.cp
 src/tangled/GUSIPOSIX.cp
 src/tangled/GUSIPThread.cp
 src/tangled/GUSIPipe.cp
@@ -129,6 +139,7 @@ src/tangled/GUSISocketMixins.cp
 src/tangled/GUSISpecific.cp
 test/Makefile.mk
 test/Makefile.nw
+test/TestDaytime.nw
 test/TestDuplicate.nw
 test/TestFileSpecs.nw
 test/TestHTGet.nw
@@ -178,6 +189,7 @@ web/GUSISocket.html
 web/GUSISocketMixins.html
 web/GUSISpecific.html
 web/Makefile
+web/TestDaytime.html
 web/TestDuplicate.html
 web/TestFileSpecs.html
 web/TestHTGet.html
@@ -189,14 +201,13 @@ web/TestMutex.html
 web/TestPipes.html
 web/TestTimers.html
 web/index.html
-:Examples:GUSIFileTest.c			Interactive C test programs
-:Examples:GUSIINETTest.c
-:Examples:GUSISocketTest.c
-':Examples:GUSITest (MSL).µ'
-:Examples:GUSITest.c
-:Examples:GUSITest.h
-:Examples:GUSITest.pch
-:Examples:GUSITest.r
-:Examples:GUSITest.rsrc
-:Examples:GUSITest_P.h
-:Examples:MSLGUSITest.pch
+Examples/GUSIFileTest.c			Interactive C test programs
+Examples/GUSIINETTest.c
+Examples/GUSISocketTest.c
+Examples/GUSITest\040(MSL).µ
+Examples/GUSITest.c
+Examples/GUSITest.h
+Examples/GUSITest.r
+Examples/GUSITest.rsrc
+Examples/GUSITest_P.h
+Examples/MSLGUSITest.pch

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.10  1998/10/25 11:28:43  neeri
+% Added MSG_PEEK support, recursive locks.
+%
 % Revision 1.9  1998/08/02 12:31:36  neeri
 % Another typo
 %
@@ -113,10 +116,10 @@ Copy constructor and assignment both are a bit nontrivial.
 <<Public interface to [[GUSIScattGath]]>>=
 const iovec *	IOVec()  const;
 int				Count()  const;
-void *			Buffer();
-operator 		void *();
+void *			Buffer() const;
+operator 		void *() const;
 int				Length() const;
-int				SetLength(int len);
+int				SetLength(int len) const;
 void			operator=(const GUSIScattGath & other);
 GUSIScattGath(const GUSIScattGath & other);
 @ %def GUSIScattGath::IOVec GUSIScattGath::Count GUSIScattGath::Buffer GUSIScattGath::Length GUSIScattGath::SetLength
@@ -187,11 +190,11 @@ determines how much space there is for [[Produce()]]Êand [[Valid()]]Êdetermines
 how much space there is for [[Consume()]].
 <<Direct interface for [[GUSIRingBuffer]]>>=
 void	Produce(Ptr from, long & len);
-void 	Produce(GUSIGatherer & gather, long & len, long & offset);
-void 	Produce(GUSIGatherer & gather, long & len);
+void 	Produce(const GUSIGatherer & gather, long & len, long & offset);
+void 	Produce(const GUSIGatherer & gather, long & len);
 void	Consume(Ptr to, long & len);
-void 	Consume(GUSIScatterer & scatter, long & len, long & offset);
-void 	Consume(GUSIScatterer & scatter, long & len);
+void 	Consume(const GUSIScatterer & scatter, long & len, long & offset);
+void 	Consume(const GUSIScatterer & scatter, long & len);
 long	Free();	
 long	Valid();
 @ %def GUSIRingBuffer::Produce GUSIRingBuffer::Consume GUSIRingBuffer::Free GUSIRingBuffer::Valid
@@ -248,14 +251,14 @@ public:
 	~Peeker();
 	
 	void	Peek(Ptr to, long & len);
-	void 	Peek(GUSIScatterer & scatter, long & len);
+	void 	Peek(const GUSIScatterer & scatter, long & len);
 private:
 	<<Privatissima of [[GUSIRingBuffer::Peeker]]>>
 };
 friend class Peeker;
 
 void	Peek(Ptr to, long & len);
-void 	Peek(GUSIScatterer & scatter, long & len);
+void 	Peek(const GUSIScatterer & scatter, long & len);
 @ %def GUSIRingBuffer::Peeker
  
 \subsection{Implementation of scattering/gathering}
@@ -270,10 +273,10 @@ to hold one.
 <<Privatissima of [[GUSIScattGath]]>>=
 const iovec *	fIo;
 iovec			fTrivialIo;		
-int				fCount;
-Handle			fScratch;
-void *			fBuf;
-int				fLen;
+mutable int		fCount;
+mutable Handle	fScratch;
+mutable void *	fBuf;
+mutable int		fLen;
 bool			fGather;
 @ %def GUSIScattGath::fIo GUSIScattGath::fCount GUSIScattGath::fScratch 
 @ %def GUSIScattGath::fBuf GUSIScattGath::fLen GUSIScattGath::fGather
@@ -282,11 +285,16 @@ Clients need readonly access to the buffer address and read/write access to the 
 [[operator void*]]Êserver to check whether the [[GUSIScattGath]]Êwas constructed 
 successfully.
 <<Inline member functions for class [[GUSIScattGath]]>>=
-inline const iovec * GUSIScattGath::IOVec()	 const		{	return	fIo;		}
-inline int			 GUSIScattGath::Count()	 const		{	return	fCount;		}
-inline               GUSIScattGath::operator  void *()	{	return	Buffer();	}
-inline int			 GUSIScattGath::Length() const		{	return	fLen;		}
-inline int			 GUSIScattGath::SetLength(int len)	{	return	fLen = len;	}
+inline const iovec * GUSIScattGath::IOVec()	 const		
+	{	return	fIo;		}
+inline int			 GUSIScattGath::Count()	 const		
+	{	return	fCount;		}
+inline               GUSIScattGath::operator  void *() const
+	{	return	Buffer();	}
+inline int			 GUSIScattGath::Length() const		
+	{	return	fLen;		}
+inline int			 GUSIScattGath::SetLength(int len) const
+	{	return	fLen = len;	}
 @
 
 The constructor of [[GUSIScattGath]]Êdoes a case distinction between an empty
@@ -338,7 +346,7 @@ GUSIScattGath::GUSIScattGath(void * buffer, size_t length, bool gather)
 A call to [[Buffer]] is an indication that the caller prefers for the data to
 be contiguous, so we allocate a scratch buffer and gather, if necessary.
 <<Member functions for class [[GUSIScattGath]]>>=
-void * GUSIScattGath::Buffer()
+void * GUSIScattGath::Buffer() const
 {
 	if (!fScratch && fCount > 1) {
 		if (fScratch = NewHandle(fLen))	{
@@ -779,9 +787,9 @@ void GUSIRingBuffer::Consume(Ptr to, long & len)
 The scatter/gather variants of [[Produce]] and [[Consume]] rely on a common
 strategy.
 <<Privatissima of [[GUSIRingBuffer]]>>=
-void IterateIOVec(GUSIScattGath & sg, long & len, long & offset, bool produce);
+void IterateIOVec(const GUSIScattGath & sg, long & len, long & offset, bool produce);
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::IterateIOVec(GUSIScattGath & sg, long & len, long & offset, bool produce)
+void GUSIRingBuffer::IterateIOVec(const GUSIScattGath & sg, long & len, long & offset, bool produce)
 {
 	const iovec *	vec = sg.IOVec();
 	iovec 			io  = vec[0];
@@ -826,24 +834,24 @@ io.iov_len  -= off;
 @
 
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
-inline void GUSIRingBuffer::Produce(GUSIGatherer & gather, long & len, long & offset)
+inline void GUSIRingBuffer::Produce(const GUSIGatherer & gather, long & len, long & offset)
 {
 	IterateIOVec(gather, len, offset, true);
 }
 
-inline void GUSIRingBuffer::Consume(GUSIScatterer & scatter, long & len, long & offset)
+inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, long & len, long & offset)
 {
 	IterateIOVec(scatter, len, offset, false);
 }
 
-inline void GUSIRingBuffer::Produce(GUSIGatherer & gather, long & len)
+inline void GUSIRingBuffer::Produce(const GUSIGatherer & gather, long & len)
 {
 	long offset = 0;
 	
 	IterateIOVec(gather, len, offset, true);
 }
 
-inline void GUSIRingBuffer::Consume(GUSIScatterer & scatter, long & len)
+inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, long & len)
 {
 	long offset = 0;
 	
@@ -975,7 +983,7 @@ void GUSIRingBuffer::Peeker::Peek(Ptr to, long & len)
 @
 
 <<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
-void GUSIRingBuffer::Peeker::Peek(GUSIScatterer & scatter, long & len)
+void GUSIRingBuffer::Peeker::Peek(const GUSIScatterer & scatter, long & len)
 {
 	const iovec *	vec = scatter.IOVec();
 	iovec 			io  = vec[0];
@@ -1007,7 +1015,7 @@ inline void GUSIRingBuffer::Peek(Ptr to, long & len)
 	peeker.Peek(to, len);
 }
 
-inline void GUSIRingBuffer::Peek(GUSIScatterer & scatter, long & len)
+inline void GUSIRingBuffer::Peek(const GUSIScatterer & scatter, long & len)
 {
 	Peeker	peeker(*this);
 	

@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMPW.nw,v $
+% $Log: GUSISIOUX.nw,v $
+% Revision 1.1  1998/10/25 11:57:39  neeri
+% Ready to release 2.0a3
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -177,12 +180,13 @@ GUSISIOUXSocket::~GUSISIOUXSocket()
 
 Some member functions are fairly trivial wrappers.
 <<Overridden member functions for class [[GUSISIOUXSocket]]>>=
-ssize_t	read(GUSIScatterer buffer);
+ssize_t	read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSISIOUXSocket]]>>=
-ssize_t GUSISIOUXSocket::read(GUSIScatterer buffer)
+ssize_t GUSISIOUXSocket::read(const GUSIScatterer & buffer)
 {
 	GUSIStdioFlush();
-	return ReadCharsFromConsole((char *) buffer.Buffer(), (int)buffer.Length());
+	return buffer.SetLength(
+		ReadCharsFromConsole((char *) buffer.Buffer(), (int)buffer.Length()));
 }
 <<Overridden member functions for class [[GUSISIOUXSocket]]>>=
 ssize_t write(GUSIGatherer buffer);

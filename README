@@ -61,11 +61,19 @@ SWITZERLAND								Email:	<neeri@iis.ee.ethz.ch>
 
 RELEASE NOTES
 
+Version 2.0a4		22Nov98
+
+ - Since my Mac is getting packed up, a hasty and somewhat incomplete, but
+   interesting release.
+ - Changed configuration system to explicit configuration files created with
+   GUSI_Configurator. This change is not reflected in the examples yet.
+ - Added OpenTransport TCP/IP support (finally!)
+
 Version 2.0a3		25Oct98
 
  - Added MacTCP UDP support, SIOUX support, MSG_PEEK support.
  - Fixed many bugs.
- - Started adapting old tes programs in Examples
+ - Started adapting old test programs in Examples
 
 Version 2.0a2		11Oct98
 

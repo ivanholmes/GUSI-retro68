@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIMacFile.nw,v $
+% $Log: GUSINull.nw,v $
+% Revision 1.1  1998/08/01 21:32:09  neeri
+% About ready for 2.0a1
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article} 
@@ -78,6 +81,15 @@ public:
 
 \subsection{Implementation of [[GUSINullDevice]]}
 
+You can use [[GUSINullSocket]]s directly from C++, but the usual way to use them
+is to call [[GUSIwithNullSockets]] to have [["Dev:Null"]] mapped to them.
+<<Member functions for class [[GUSINullDevice]]>>=
+extern "C" void GUSIwithNullSockets()
+{
+	GUSIDeviceRegistry::Instance()->AddDevice(GUSINullDevice::Instance());
+}
+@
+
 <<Member functions for class [[GUSINullDevice]]>>=
 GUSINullDevice * GUSINullDevice::sInstance = nil;
 <<Inline member functions for class [[GUSINullDevice]]>>=
@@ -139,12 +151,11 @@ GUSINullSocket::~GUSINullSocket()
 }
 @
 
-Read always returns [[0]].
-
+Read always returns EOF.
 <<Overridden member functions for [[GUSINullSocket]]>>=
-virtual ssize_t	read(GUSIScatterer buffer);
+virtual ssize_t	read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSINullSocket]]>>=
-ssize_t GUSINullSocket::read(GUSIScatterer)
+ssize_t GUSINullSocket::read(const GUSIScatterer &)
 {
 	return 0;
 }
@@ -152,9 +163,9 @@ ssize_t GUSINullSocket::read(GUSIScatterer)
 
 Writes always succeed.
 <<Overridden member functions for [[GUSINullSocket]]>>=
-virtual ssize_t write(GUSIGatherer buffer);
+virtual ssize_t write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSINullSocket]]>>=
-ssize_t GUSINullSocket::write(GUSIGatherer buffer)
+ssize_t GUSINullSocket::write(const GUSIGatherer & buffer)
 {	
 	return buffer.Length();
 }
