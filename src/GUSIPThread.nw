@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.11  2000/03/06 06:10:00  neeri
+% Reorganize Yield()
+%
 % Revision 1.10  2000/01/17 01:40:31  neeri
 % Correct macro spelling, update references
 %
@@ -64,10 +67,10 @@ have GUSI in its name.
 #include <sys/cdefs.h>
 #include <sys/types.h>
 #include <sys/time.h>
-#include <GUSIPThread.h>
 
 __BEGIN_DECLS
-<<Pthreads function declarations>>
+<<Pthread data types>>
+<<Pthread function declarations>>
 __END_DECLS
 
 #endif /* _PTHREAD_H_ */
@@ -92,13 +95,13 @@ __END_DECLS
 #ifndef _GUSIPThread_
 #define _GUSIPThread_
 
-#include <GUSISpecific.h>
-#include <GUSIContext.h>
-#include <GUSIContextQueue.h>
+#include "GUSISpecific.h"
+#include "GUSIContext.h"
+#include "GUSIContextQueue.h"
 
-__BEGIN_DECLS
-<<Pthreads data types>>
-__END_DECLS
+#include <pthread.h>
+
+<<Implementation of Pthread data types>>
 
 #endif /* _GUSIPThread_ */
 @
@@ -106,6 +109,7 @@ __END_DECLS
 <<GUSIPThread.cp>>=
 #include "GUSIInternal.h"
 #include "GUSITimer.h"
+#include "GUSIPThread.h"
 
 #include <pthread.h>
 #include <sched.h>
@@ -116,30 +120,39 @@ __END_DECLS
 <<Implementation of Pthread varia>>
 @
 
-\section{Definition of Pthreads data types}
+\section{Definition of Pthread data types}
 
-A shocking revelation right at the beginning: A [[pthread_t]] is in fact a 
-pointer to a [[GUSIContext]], but no non-GUSI specific code shall ever know
-details about that.
-<<Pthreads data types>>=
-typedef GUSIContext *	pthread_t;
+I used to be fairly cavalier about exposing internal GUSI data structures, 
+on second thought this was not a good idea. To keep C happy, we define 
+[[struct]] wrappers for what ultimately will mostly be classes.
+<<Pthread data types>>=
+typedef struct GUSIPThread *	pthread_t;
+<<Implementation of Pthread data types>>=
+struct GUSIPThread : public GUSIContext {
+private:
+	GUSIPThread() : GUSIContext(0) {} // Never called
+};
 @ %def pthread_t
 
 A [[pthread_attr_t]] collects thread creation attributes. This is implemented
 as a pointer so it's easier to change the size of the underlying data structure.
-<<Pthreads data types>>=
+<<Pthread data types>>=
 typedef struct GUSIPThreadAttr	* pthread_attr_t;
 @ %def pthread_attr_t
 
 A [[pthread_key_t]] is a key to look up thread specific data.
-<<Pthreads data types>>=
-typedef GUSISpecific *	pthread_key_t;
+<<Pthread data types>>=
+typedef struct GUSIPThreadKey *	pthread_key_t;
+<<Implementation of Pthread data types>>=
+struct GUSIPThreadKey : public GUSISpecific {
+	GUSIPThreadKey(GUSIPThreadKeyDestructor destructor) : GUSISpecific(destructor) {}
+};
 @ %def pthread_key_t
 
 A [[pthread_once_t]] registers whether some routine has run once. It must always
 be statically initialized to [[PTHREAD_ONCE_INIT]] (Although in our implementation,
 it doesn't matter).
-<<Pthreads data types>>=
+<<Pthread data types>>=
 typedef char	pthread_once_t;
 
 enum {
@@ -150,20 +163,29 @@ enum {
 A [[pthread_mutex_t]] is a mutual exclusion variable, implemented as a pointer
 to a [[GUSIContextQueue]]. For initialization convenience, a 0 value means 
 an unlocked mutex. No attributes are supported so far.
-<<Pthreads data types>>=
-typedef GUSIContextQueue * 	pthread_mutex_t;
-typedef void *				pthread_mutexattr_t;
+<<Pthread data types>>=
+typedef struct GUSIPThreadMutex * 	pthread_mutex_t;
+typedef void *						pthread_mutexattr_t;
 
 #define	PTHREAD_MUTEX_INITIALIZER	0
+<<Implementation of Pthread data types>>=
+struct GUSIPThreadMutex : public GUSIContextQueue {
+	bool	fPolling;
+
+	GUSIPThreadMutex() : fPolling(false) {}	
+};
 @ %def pthread_mutex_t PTHREAD_MUTEX_INITIALIZER
 
 A [[pthread_cond_t]] is a condition variable, which looks rather similar
 to a mutex, but has different semantics. No attributes are supported so far.
-<<Pthreads data types>>=
-typedef GUSIContextQueue * pthread_cond_t;
-typedef void *			   pthread_condattr_t;
+<<Pthread data types>>=
+typedef struct GUSIPThreadCond * 	pthread_cond_t;
+typedef void *			   			pthread_condattr_t;
 
 #define PTHREAD_COND_INITIALIZER	0
+<<Implementation of Pthread data types>>=
+struct GUSIPThreadCond : public GUSIContextQueue {
+};
 @ %def pthread_cond_t PTHREAD_COND_INITIALIZER
 
 \section{PThread Attribute Management}
@@ -191,7 +213,7 @@ pthread_attr_t	GUSIPThreadAttr::sDefaultAttr = &GUSIPThreadAttr::sDefault;
 
 [[pthread_attr_init]] initializes an attribute object with the
 default values.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_attr_init(pthread_attr_t * attr);
 <<Implementation of Pthread attribute management>>=
 int pthread_attr_init(pthread_attr_t * attr)
@@ -202,7 +224,7 @@ int pthread_attr_init(pthread_attr_t * attr)
 @ %def pthread_attr_init
 
 [[pthread_attr_destroy]] destroys an attribute object.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_attr_destroy(pthread_attr_t * attr);
 <<Implementation of Pthread attribute management>>=
 int pthread_attr_destroy(pthread_attr_t * attr)
@@ -216,7 +238,7 @@ int pthread_attr_destroy(pthread_attr_t * attr)
 
 The detach state defines whether a thread will be defined joinable or
 detached.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 enum {
 	PTHREAD_CREATE_JOINABLE,
 	PTHREAD_CREATE_DETACHED
@@ -248,7 +270,7 @@ int pthread_attr_setdetachstate(pthread_attr_t * attr, int state)
 
 The stack size defines how much stack space will be allocated. Stack overflows
 typically lead to utterly nasty crashes.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_attr_getstacksize(const pthread_attr_t * attr, size_t * size);
 int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size);
 <<Implementation of Pthread attribute management>>=
@@ -271,7 +293,7 @@ int pthread_attr_setstacksize(pthread_attr_t * attr, size_t size)
 
 First, we define wrapper to map the different calling conventions of Pthreads 
 and Macintosh threads.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 __BEGIN_DECLS
 typedef void * (*GUSIPThreadProc)(void *);
 __END_DECLS
@@ -295,7 +317,7 @@ static pascal void * GUSIThreadEntryProcWrapper(CreateArg * arg)
 
 [[pthread_create]] stuffs the arguments in a [[CreateArg]] and creates the
 context.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_create(
 		pthread_t * thread, 
 		const pthread_attr_t * attr, GUSIPThreadProc proc, void * arg);
@@ -308,11 +330,11 @@ int pthread_create(
 		attr = &GUSIPThreadAttr::sDefaultAttr;
 		
 	GUSIContext::Setup(true);
-	*thread = 
+	*thread = static_cast<GUSIPThread *>(
 		GUSIContextFactory::Instance()->CreateContext(
 				reinterpret_cast<ThreadEntryProcPtr>(GUSIThreadEntryProcWrapper),
 				new CreateArg(proc, arg), 
-				attr[0]->fStackSize);
+				attr[0]->fStackSize));
 	switch (thread[0]->Error()) {
 	case noErr:
 		if (attr[0]->fFlags & GUSIPThreadAttr::detached)
@@ -330,7 +352,7 @@ int pthread_create(
 A thread can either be detached, in which case it will just go away after it's 
 done, or it can be joinable, in which case it will wait for [[pthread_join]]
 to be called.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_detach(pthread_t thread);
 <<Implementation of Pthread creation and destruction>>=
 int pthread_detach(pthread_t thread)
@@ -343,7 +365,7 @@ int pthread_detach(pthread_t thread)
 
 [[pthread_join]] waits for the thread to die and optionally returns its last
 words.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_join(pthread_t thread, void **value);
 <<Implementation of Pthread creation and destruction>>=
 int pthread_join(pthread_t thread, void **value)
@@ -360,7 +382,7 @@ int pthread_join(pthread_t thread, void **value)
 @ %def pthread_join
 
 [[pthread_exit]] ends the existence of a thread.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_exit(void *value);
 <<Implementation of Pthread creation and destruction>>=
 int pthread_exit(void *value)
@@ -378,7 +400,7 @@ different for every thread.
 
 [[pthread_key_create]] creates an unique key visible to all threads in a 
 process.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 __BEGIN_DECLS
 typedef void (*GUSIPThreadKeyDestructor)(void *);
 __END_DECLS
@@ -387,12 +409,12 @@ int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor)
 <<Implementation of Pthread thread specific data>>=
 int pthread_key_create(pthread_key_t * key, GUSIPThreadKeyDestructor destructor)
 {
-	return (*key = new GUSISpecific(destructor)) ? 0 : ENOMEM;
+	return (*key = new GUSIPThreadKey(destructor)) ? 0 : ENOMEM;
 }
 @ %def pthread_key_create
 
 [[pthread_key_delete]] deletes a key, but does not call any destructors.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_key_delete(pthread_key_t key);
 <<Implementation of Pthread thread specific data>>=
 int pthread_key_delete(pthread_key_t key)
@@ -404,7 +426,7 @@ int pthread_key_delete(pthread_key_t key)
 @ %def pthread_key_delete
 
 [[pthread_getspecific]] returns the thread specific value for a key.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 void * pthread_getspecific(pthread_key_t key);
 <<Implementation of Pthread thread specific data>>=
 void * pthread_getspecific(pthread_key_t key)
@@ -414,7 +436,7 @@ void * pthread_getspecific(pthread_key_t key)
 @ %def pthread_getspecific
 
 [[pthread_setspecific]] sets a new thread specific value for a key.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_setspecific(pthread_key_t key, void * value);
 <<Implementation of Pthread thread specific data>>=
 int pthread_setspecific(pthread_key_t key, void * value)
@@ -434,7 +456,7 @@ of computer science, but that actually work perfectly well in our case.
 We currently don't support mutex and condition variable attributes. To minimize
 the amount of code changes necessary inclients, we support creating and destroying
 them, at least.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_mutexattr_init(pthread_mutexattr_t * attr);
 int pthread_mutexattr_destroy(pthread_mutexattr_t * attr);
 <<Implementation of Pthread varia>>=
@@ -449,13 +471,13 @@ int pthread_mutexattr_destroy(pthread_mutexattr_t *)
 }
 @ %def pthread_mutexattr_init pthread_mutexattr_destroy
 
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_mutex_init(pthread_mutex_t * mutex, const pthread_mutexattr_t *);
 int pthread_mutex_destroy(pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_mutex_init(pthread_mutex_t * mutex, const pthread_mutexattr_t *)
 {
-	*mutex = new GUSIContextQueue;
+	*mutex = new GUSIPThreadMutex;
 	
 	return 0;
 }
@@ -472,13 +494,13 @@ int pthread_mutex_destroy(pthread_mutex_t * mutex)
 Lock may create the queue if it was allocated statically. Mutexes are implemented
 as a queue of context, with the frontmost context holding the lock. Simple enough,
 isn't it?
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_mutex_lock(pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_mutex_lock(pthread_mutex_t * mutex)
 {
 	if (!*mutex)
-		*mutex = new GUSIContextQueue;
+		pthread_mutex_init(mutex, NULL);
 	mutex[0]->push(GUSIContext::CreateCurrent(true));
 	while (mutex[0]->front() != GUSIContext::Current())
 		GUSIContext::Yield(kGUSIBlock);
@@ -486,24 +508,32 @@ int pthread_mutex_lock(pthread_mutex_t * mutex)
 }
 @ %def pthread_mutex_lock
 
-<<Pthreads function declarations>>=
+Strangely enough, [[pthread_mutex_trylock]] is much more of a problem if we want 
+to maintain a semblance of scheduling fairness. In particular, we need the [[Yield]]
+in case somebody checks a mutex in a loop with no other yield point.
+<<Pthread function declarations>>=
 int pthread_mutex_trylock(pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_mutex_trylock(pthread_mutex_t * mutex)
 {
 	if (!*mutex)
-		*mutex = new GUSIContextQueue;
+		pthread_mutex_init(mutex, NULL);
 	if (mutex[0]->empty() || mutex[0]->front() == GUSIContext::CreateCurrent(true)) {
 		mutex[0]->push(GUSIContext::Current());
 		
 		return 0;
-	} else 
+	} else {
+		bool wasPolling 	= mutex[0]->fPolling;
+		mutex[0]->fPolling	= true;
+		GUSIContext::Yield(wasPolling ? kGUSIYield : kGUSIPoll);
+		
 		return EBUSY;
+	}
 }
 @ %def pthread_mutex_trylock
 
 Unlocking pops us off the queue and wakes up the new lock owner.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_mutex_unlock(pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_mutex_unlock(pthread_mutex_t * mutex)
@@ -513,13 +543,16 @@ int pthread_mutex_unlock(pthread_mutex_t * mutex)
 	mutex[0]->pop();
 	if (GUSIContext * new_boss = mutex[0]->front())
 		new_boss->Wakeup();
-	GUSIContext::Yield(kGUSIYield);
+	if (mutex[0]->fPolling) {
+		mutex[0]->fPolling	= false;
+		GUSIContext::Yield(kGUSIYield);
+	}
 	return 0;
 }
 @ %def pthread_mutex_unlock
 
 On to condition variable attributes, which we don't really support either.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_condattr_init(pthread_condattr_t * attr);
 int pthread_condattr_destroy(pthread_condattr_t * attr);
 <<Implementation of Pthread varia>>=
@@ -535,13 +568,13 @@ int pthread_condattr_destroy(pthread_condattr_t *)
 @ %def pthread_condattr_init pthread_condattr_destroy
 
 Condition variables in some respects work very similar to mutexes.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t *);
 int pthread_cond_destroy(pthread_cond_t * cond);
 <<Implementation of Pthread varia>>=
 int pthread_cond_init(pthread_cond_t * cond, const pthread_condattr_t *)
 {
-	*cond = new GUSIContextQueue;
+	*cond = new GUSIPThreadCond;
 	
 	return 0;
 }
@@ -559,7 +592,7 @@ int pthread_cond_destroy(pthread_cond_t * cond)
 
 [[pthread_cond_wait]] releases the mutex, sleeps on the condition variable,
 and reacquires the mutex.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
@@ -570,7 +603,7 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 	if (GUSIContext * new_boss = mutex[0]->front())
 		new_boss->Wakeup();
 	if (!*cond)
-		*cond = new GUSIContextQueue;
+		pthread_cond_init(cond, NULL);
 	cond[0]->push(GUSIContext::Current());
 	GUSIContext::Yield(kGUSIBlock);
 	if (*cond)
@@ -582,7 +615,7 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 [[pthread_cond_timedwait]] adds a timeout value (But it still could block
 indefinitely trying to reacquire the mutex). Note that the timeout specifies
 an absolute wakeup time, not an interval.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_cond_timedwait(
 		pthread_cond_t * cond, pthread_mutex_t * mutex, 
 		const struct timespec * patience);
@@ -599,7 +632,7 @@ int pthread_cond_timedwait(
 	if (GUSIContext * new_boss = mutex[0]->front())
 		new_boss->Wakeup();
 	if (!*cond)
-		*cond = new GUSIContextQueue;
+		pthread_cond_init(cond, NULL);
 	cond[0]->push(GUSIContext::Current());
 	GUSITime interval = GUSITime(*patience)-GUSITime::Now();
 	GUSIContext::Current()->ClearWakeups();
@@ -614,7 +647,7 @@ int pthread_cond_timedwait(
 [[pthread_cond_signal]] wakes up a context from the queue. Since we typically
 still hold the associated mutex, it would be a bad idea (though not a disastrous
 one) to put a yield in here.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_cond_signal(pthread_cond_t * cond);
 <<Implementation of Pthread varia>>=
 int pthread_cond_signal(pthread_cond_t * cond)
@@ -630,7 +663,7 @@ int pthread_cond_signal(pthread_cond_t * cond)
 
 [[pthread_cond_broadcast]] wakes up a the entire queue (but only one context
 will get the mutex).
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_cond_broadcast(pthread_cond_t * cond);
 <<Implementation of Pthread varia>>=
 int pthread_cond_broadcast(pthread_cond_t * cond)
@@ -647,17 +680,17 @@ int pthread_cond_broadcast(pthread_cond_t * cond)
 \section{Pthread varia}
 
 [[pthread_self]] returns the current thread.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 pthread_t pthread_self(void);
 <<Implementation of Pthread varia>>=
 pthread_t pthread_self()
 {
-	return GUSIContext::CreateCurrent(true);
+	return static_cast<GUSIPThread *>(GUSIContext::CreateCurrent(true));
 }
 @ %def pthread_self
 
 [[pthread_equal]] compares two thread handles.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 int pthread_equal(pthread_t t1, pthread_t t2);
 <<Implementation of Pthread varia>>=
 int pthread_equal(pthread_t t1, pthread_t t2)
@@ -668,7 +701,7 @@ int pthread_equal(pthread_t t1, pthread_t t2)
 
 [[pthread_once]] calls a routines, guaranteeing that it will be called exactly
 once per process.
-<<Pthreads function declarations>>=
+<<Pthread function declarations>>=
 __BEGIN_DECLS
 typedef void (*GUSIPThreadOnceProc)(void);
 __END_DECLS
