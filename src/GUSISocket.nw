@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.5  1998/01/25 20:53:58  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.4  1997/11/13 21:12:12  neeri
 % Fall 1997
 %
@@ -58,7 +61,7 @@ to return sensible error codes.
 
 #include <sys/errno.h>
 #include <sys/stat.h>
-
+ 
 <<Auxiliary data structures for class [[GUSISocket]]>>
 <<Member functions for class [[GUSISocket]]>>
 @
@@ -97,25 +100,24 @@ public:
 protected:
 	GUSISocket();
 private:
-	u_short	fRefCount;
+	u_long	fRefCount;
 @ %def GUSISocket::AddReference GUSISocket::RemoveReference
 
 [[GUSIContext]]s are defined in {\tt GUSIBasics}. A context references all 
 information you need in a completion procedure: The contents of [[A5]],
-the process ID, and thread information. [[Wakeup()]] wakes up the thread
-and/or process associated with the socket and is guaranteed to work even
-at interrupt level. We allow several contexts per socket, so you could do a 
-blocking read, a blocking write, and two blocking selects simultaneously.
-[[AddContext()]] adds another context and returns [[true]] if successful.
+the process ID, and thread information. [[Wakeup()]] wakes up the threads
+and/or processes associated with the socket and is guaranteed to work even
+at interrupt level.
+[[AddContext()]] adds another context.
 [[RemoveContext()]] indicates that this context no longer should be woken 
 up when something happens.
 <<Context links for [[GUSISocket]]>>=
 public:
-	void			Wakeup();
-	bool			AddContext(GUSIContext * context = nil);
-	void			RemoveContext(GUSIContext * context = nil);
+	void				Wakeup();
+	void				AddContext(GUSIContext * context = nil);
+	void				RemoveContext(GUSIContext * context = nil);
 private:
-	GUSIContext *	fContext[4];
+	GUSIContextQueue	fContexts;
 @
 
 Both read and write calls on sockets come in five different variants:
@@ -281,7 +283,6 @@ GUSISocket::GUSISocket()
  : fRefCount(0)
 {
 	GUSIContext::Setup(false);
-	memset(fContext, 0, 4*sizeof(GUSIContext *));
 }
 
 GUSISocket::~GUSISocket()
@@ -299,46 +300,18 @@ bool GUSISocket::Supports(ConfigOption)
 <<Inline member functions for class [[GUSISocket]]>>=
 inline void GUSISocket::Wakeup()
 {
-	if (fContext[0]) 
-		fContext[0]->Wakeup();
-	if (fContext[1]) 
-		fContext[1]->Wakeup();
-	if (fContext[2]) 
-		fContext[2]->Wakeup();
-	if (fContext[3]) 
-		fContext[3]->Wakeup();
+	fContexts.Wakeup();
 }
 
 <<Member functions for class [[GUSISocket]]>>=
-bool GUSISocket::AddContext(GUSIContext * context)
+void GUSISocket::AddContext(GUSIContext * context)
 {
-	if (!context)
-		context = GUSIContext::Current();
-	if (!fContext[0]) 
-		fContext[0] = context;
-	else if (!fContext[1]) 
-		fContext[1] = context;
-	else if (!fContext[2]) 
-		fContext[2] = context;
-	else if (!fContext[33]) 
-		fContext[3] = context;
-	else
-		return false;
-	return true;
+	fContexts.push_front(context ? context : GUSIContext::Current());
 }
 
 void GUSISocket::RemoveContext(GUSIContext * context)
 {
-	if (!context)
-		context = GUSIContext::Current();
-	if (fContext[0] == context)
-		fContext[0] = (GUSIContext *) 0;
-	else if (fContext[1] == context)
-		fContext[1] = (GUSIContext *) 0;
-	else if (fContext[2] == context)
-		fContext[2] = (GUSIContext *) 0;
-	else if (fContext[3] == context)
-		fContext[3] = (GUSIContext *) 0;
+	fContexts.remove(context ? context : GUSIContext::Current());
 }
 @
 
@@ -417,7 +390,9 @@ we assume that a socket can sleep.
 <<Member functions for class [[GUSISocket]]>>=
 bool GUSISocket::pre_select(bool, bool, bool)
 {
-	return AddContext();
+	AddContext();
+	
+	return true;
 }
 
 void GUSISocket::post_select(bool, bool, bool)
