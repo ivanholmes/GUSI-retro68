@@ -72,29 +72,20 @@ any.
 
 GUSI ON WWW
 
-An online version of the GUSI manual and a GUSI FAQ are available at 
-http://www.iis.ee.ethz.ch/~neeri/macintosh.html
+Up-to-date information is to be found on http://www.sourceforge.net/projects/gusi.
+The material in http://www.iis.ee.ethz.ch/~neeri/macintosh.html is likely to be 
+fairly outdated.
 
-MAILING LIST
+MAILING LISTS
 
-There is a mailing list for announcing new releases and discussions about 
-how to make GUSI change your life. To subscribe, send a mail:
-
-----------------------------------
-To: gusi-request@iis.ee.ethz.ch
-Subject: (is ignored)
-
-subscribe
-----------------------------------
-
-Mail is now processed by a daemon, so please follow the above format.
+As of November 2002, the GUSI mailing lists have migrated to SourceForge, see
+http://sourceforge.net/mail/?group_id=7941 for subscription info.
 
 	Matthias Neeracher 	
 	20875 Valley Green Dr. #50			
 	Cupertino, CA 95014
 	
 	e-Mail: 	<neeracher@mac.com>	
-	Fax:   	+1 (408) 514-2605 ext. 0023
 
 KNOWN BUGS
 
@@ -104,13 +95,11 @@ KNOWN BUGS
  
 RELEASE NOTES
 
-Version 2.2.3b2	04Sep02
+Version 2.2.3		18Nov02
 
+ - Fix timescale in ualarm [Chris Nandor, GUSI Bug #442180].
  - Since _exit() in MacPerl takes delayed effect, we need to make sure not to execute SIG_DFL as
  	a procedure pointer [Chris Nandor, GUSI Bug #564063].
-
-Version 2.2.3b1	02Sep02
-
  - Reengineered signal handling to properly handle handlers that longjmp() [GUSI Bug #564063].
    Please also read the manual changes clarifying whatkind of signal handlers GUSI supports.
  - Fix bug that caused GUSI to skip the first entry in getservby... [GUSI Bug #548891]
