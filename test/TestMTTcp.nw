@@ -1,0 +1,109 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestMTTcp.nw		-	Test the GUSIMTTcpSocket class
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: TestPipes.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Testing the [[GUSIMTTcpSocket]]Êclass}
+
+This is a test program for the [[GUSIMTTcpSocket]] class. Because we lack
+a lot of infrastructure right now, we'll just connect to a hardcoded echo
+port.
+
+<<TestMTTcp.cp>>=
+#include "GUSIMTTcp.h"
+#include "GUSIDiag.h"
+
+#include <iostream.h>
+#include <iomanip.h>
+#include <string.h>
+#include <netinet/in.h>
+
+<<Thread procedures for [[TestMTTcp]]>>
+<<Main program for [[TestMTTcp]]>>
+@
+
+The main program is quite simple.
+<<Main program for [[TestMTTcp]]>>=
+void main()
+{
+	GUSI_diag_log = fopen("TestMTTcp.log", "w");
+	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
+	sockaddr_in		addr;
+	addr.sin_family		=	AF_INET;
+	addr.sin_addr.s_addr=	0x8184045C; 	// ararat.ethz.ch
+	addr.sin_port		=	7;				// Echo port
+	GUSISocket *	s 	= 
+		GUSIMTTcpFactory::Instance()->socket(AF_INET, SOCK_STREAM, 0);
+
+	if (s->connect(&addr, sizeof(addr)))
+		cerr << "Error connecting: " << errno << endl;
+	
+	ThreadID	producer;
+	ThreadID	consumer;
+	void * 		producerDone = 0;
+	void * 		consumerDone = 0;
+	
+	GUSINewThread(kCooperativeThread, ProducerThread, (void *) s, 20480, kCreateIfNeeded, &producerDone, &producer);
+	GUSINewThread(kCooperativeThread, ConsumerThread, (void *) s, 20480, kCreateIfNeeded, &consumerDone, &consumer);
+
+	while (!producerDone ||Ê!consumerDone) {
+		cout << "Main Yielding " << TickCount() << "\n";
+		GUSIContext::Yield(false);
+		cout << "Main Back " << TickCount() << "\n";
+	}
+	
+	delete s;
+}
+@
+
+And so are the producer and consumer threads.
+<<Thread procedures for [[TestMTTcp]]>>=
+pascal void * ProducerThread(void * s)
+{
+	char 			buffer[200];
+	GUSISocket * 	sock = (GUSISocket *) s;
+	long			written = 0;
+	
+	while (cin.getline(buffer, 200)) {
+		int len = strlen(buffer);
+		if (sock->write(buffer, len) < 0) {
+			cout << "Write Error: " << errno << "\n";
+			
+			break;
+		}
+		cout << "Written " << (written += len) << " " << TickCount() << "\n";
+	}
+	
+	return (void *) 1;
+}
+pascal void * ConsumerThread(void * s)
+{
+	char 			buffer[1000];
+	GUSISocket * 	sock = (GUSISocket *) s;
+	long			read = 0;
+	int				len;
+	int				totalLen = 2000;
+	
+	while (len = sock->read(buffer, 1000)) {
+		if (len < 0) {
+			cout << "Read Error: " << errno << "\n";
+			
+			break;
+		}
+		cout << "Read " << (read += len) << " " << TickCount() << "\n";
+		totalLen -= len;
+		if (totalLen < 0)
+			break;
+	}
+
+	return (void *) 1;
+}
+@
+
+\end{document}

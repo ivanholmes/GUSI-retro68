@@ -1,0 +1,312 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIMTInet.nw		-	Common routines for MacTCP
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIFactory.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Basic MacTCP code}
+
+A [[GUSIMTInetSocket]]Êdefines the infrastructure shared between
+MacTCP TCP and UDP sockets.
+<<GUSIMTInet.h>>=
+#ifndef _GUSIMTInet_
+#define _GUSIMTInet_
+
+#include "GUSISocket.h"
+#include "GUSISocketMixins.h"
+
+#include <netinet/in.h>
+#include <algo.h>
+#include <MacTCP.h>
+
+<<Definition of class [[GUSIMTInetSocket]]>>
+#endif // _GUSIMTInet_
+@
+
+<<GUSIMTInet.cp>>=
+#include "GUSIMTInet.h"
+#include "GUSIDiag.h"
+
+#include <stdlib.h>
+#include <sys/errno.h>
+#include <dnr.c>
+
+#include <Devices.h>
+
+<<Member functions for class [[GUSIMTInetSocket]]>>
+@
+
+\subsection{Definition of [[GUSIMTInetSocket]]}
+
+MacTCP related sockets are buffered, have a standard state model, and can be
+nonblocking.
+<<Definition of class [[GUSIMTInetSocket]]>>=
+class GUSIMTInetSocket : 
+	public 		GUSISocket, 
+	protected 	GUSISMBlocking,
+	protected	GUSISMState,
+	protected	GUSISMInputBuffer,
+	protected 	GUSISMOutputBuffer
+{
+public:
+	GUSIMTInetSocket();
+	<<Overridden member functions for [[GUSIMTInetSocket]]>>
+	<<Definition of class [[MiniRWDS]]>>
+	<<MacTCP driver management>>
+protected:
+	<<Data members for [[GUSIMTInetSocket]]>>
+};
+@ %def GUSIMTInetSocket
+
+All MacTCP related sockets need a [[StreamPtr]]; they store their own and 
+their peer's address away, and the save errors reported at interrupt time
+in an [[fAsyncError]]Êfield.
+<<Data members for [[GUSIMTInetSocket]]>>=
+StreamPtr	fStream;
+sockaddr_in	fSockAddr;
+sockaddr_in	fPeerAddr;
+OSErr		fAsyncError;	
+@ %def GUSIMTInetSocket::fStream GUSIMTInetSocket::fSockAddr 
+@ %def GUSIMTInetSocket::fPeerAddr GUSIMTInetSocket::fAsyncError
+
+MacTCP I/O calls communicate by means of read and write data structures,
+of which we need only the most primitive variants. 
+<<Definition of class [[MiniRWDS]]>>=
+class MiniRWDS {
+public:
+	u_short	fLength;
+	char * 	fDataPtr;
+	u_short fZero;
+
+	MiniRWDS() : fZero(0)		{}
+	Ptr operator &()			{	return (Ptr)this;	}
+};
+@ %def MiniRWDS
+
+The only other interesting bit in the interface is the driver management, which
+arranges to open the MacTCP driver and domain name resolver at most once,
+as late as possible in the program (If you open some SLIP or PPP drivers 
+before the Toolbox is initialized, you'll wish you'd curled up by the fireside
+wiith a nice Lovecraft novel instead). [[Driver()]] returns the driver reference
+number of the MacTCP driver, while [[Resolver()]] returns whether the DNS
+resolver initialized OK. [[HostAddr()]] returns our host's IP address.
+<<MacTCP driver management>>=
+static short	Driver();
+static Boolean	Resolver();
+static u_long	HostAddr();
+@ %def GUSIMTInetSocket::Driver GUSIMTInetSocket::Resolver GUSIMTInetSocket::HostAddr
+
+\subsection{Implementation of [[GUSIMTInetSocket]]}
+
+[[Driver()]] and [[Resolver()]] each preserve error status iin an [[OSErr]] 
+variable, initially [[1]] to convey unresolvedness.
+<<Data members for [[GUSIMTInetSocket]]>>=
+static short	sDrvrRefNum;
+static OSErr	sDrvrState;
+static OSErr	sResolverState;
+static u_long	sHostAddress;
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+short 	GUSIMTInetSocket::sDrvrRefNum		=	0;
+OSErr 	GUSIMTInetSocket::sDrvrState		=	1;
+OSErr 	GUSIMTInetSocket::sResolverState	=	1;
+u_long	GUSIMTInetSocket::sHostAddress		=	0;
+@
+
+[[Driver()]] opens the driver if necessary and stores its refnum.
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+short GUSIMTInetSocket::Driver()
+{
+	if (sDrvrState == 1) {
+		ParamBlockRec 		pb; 
+
+		pb.ioParam.ioCompletion	= 0L; 
+		pb.ioParam.ioNamePtr 	= (StringPtr) "\p.IPP"; 
+		pb.ioParam.ioPermssn 	= fsCurPerm;
+		
+		sDrvrState 	= PBOpenSync(&pb);
+		sDrvrRefNum = pb.ioParam.ioRefNum; 
+	}
+	
+	return sDrvrState ? 0 : sDrvrRefNum;
+}
+@
+
+[[Resolver()]] is even simpler; it doesn't have to store anything but the
+state.
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+Boolean GUSIMTInetSocket::Resolver()
+{
+	Driver();
+	if (sResolverState == 1)
+		sResolverState = OpenResolver(nil);
+	
+	return !sResolverState;
+}
+@
+
+[[HostAddr()]] does an [[ipctlGetAddr]]Êcontrol call if necessary.
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+u_long GUSIMTInetSocket::HostAddr()
+{
+	if (!sHostAddress && Driver()) {
+		struct GetAddrParamBlock pbr;
+		
+		pbr.ioCRefNum 	= Driver();
+		pbr.csCode 		= ipctlGetAddr;
+		
+		if (!PBControlSync(ParmBlkPtr(&pbr)))
+			sHostAddress = pbr.ourAddress;
+	}
+	return sHostAddress;
+}
+@
+
+Initial values should be fairly obvious.
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+GUSIMTInetSocket::GUSIMTInetSocket()
+	: fStream(nil), fAsyncError(noErr)
+{
+	memset(&fSockAddr, 0, sizeof(sockaddr_in));
+	fSockAddr.sin_family	= AF_INET;
+	fSockAddr.sin_len		= sizeof(sockaddr_in);
+	
+	fPeerAddr = fSockAddr;
+}
+@
+
+[[bind()]] for MacTCP sockets has the fatal flaw that it is totally unable to
+reserve a socket.
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int bind(void * addr, int namelen);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::bind(void * addr, int namelen)
+{
+	struct sockaddr_in *name	=	(struct sockaddr_in *)addr;
+	<<Sanity checks for [[GUSIMTInetSocket::bind()]]>>
+	fSockAddr.sin_addr.s_addr 	= name->sin_addr.s_addr;
+	fSockAddr.sin_port 			= name->sin_port;
+	
+	return 0;
+}
+@
+
+The address to be passed must be up to a minimal standard of decency.
+For instance, the host address must be either the real IP number of
+our host or one of the two legitimate pseudo-addresses for 
+[["localhost"]].
+<<Sanity checks for [[GUSIMTInetSocket::bind()]]>>=
+if (!GUSI_ASSERT_CLIENT(
+		namelen >= int(sizeof(struct sockaddr_in)),
+		("bind: address len %d < %d\n", namelen, int(sizeof(struct sockaddr_in))))
+)
+	return GUSISetPosixError(EINVAL);
+if (!GUSI_ASSERT_CLIENT(
+		name->sin_family == AF_INET,
+		("bind: family %d != %d\n", name->sin_family, AF_INET))
+)
+	return GUSISetPosixError(EAFNOSUPPORT);
+if (!GUSI_SASSERT_CLIENT(!fSockAddr.sin_port, "bind: Socket already bound\n"))
+	return GUSISetPosixError(EINVAL);
+switch (name->sin_addr.s_addr) {
+default:
+	if (!GUSI_ASSERT_CLIENT(
+			name->sin_addr.s_addr == HostAddr(),
+			("bind: addr %08X != %08X\n", name->sin_addr.s_addr, HostAddr()))
+	)
+		return GUSISetPosixError(EADDRNOTAVAIL);
+case 0:
+case 0x7F000001:
+	break;
+}
+@
+
+[[getsockname()]] and [[getpeername()]] return the stored values.
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int getsockname(void * addr, int * namelen);
+virtual int getpeername(void * addr, int * namelen);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::getsockname(void *name, int *namelen)
+{
+	if (!GUSI_SASSERT_CLIENT(*namelen >= 0, "getsockname: passed negative length\n"))
+		return GUSISetPosixError(EINVAL);
+
+	memcpy(name, &fSockAddr, *namelen = min(*namelen, int(sizeof(sockaddr_in))));
+	return 0;
+}
+int GUSIMTInetSocket::getpeername(void *name, int *namelen)
+{
+	if (!GUSI_SASSERT_CLIENT(*namelen >= 0, "getpeername: passed negative length\n"))
+		return GUSISetPosixError(EINVAL);
+
+	memcpy(name, &fPeerAddr, *namelen = min(*namelen, int(sizeof(sockaddr_in))));
+	return 0;
+}
+@
+
+[[shutdown()]] just delegates to [[GUSISMState]].
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int shutdown(int how);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::shutdown(int how)
+{
+	if (!GUSI_SASSERT_CLIENT(how >= 0 && how < 3, "shutdown: 0,1, or 2\n"))
+		return GUSISetPosixError(EINVAL);
+		
+	GUSISMState::Shutdown(how);
+	
+	return 0;
+}
+@
+
+[[fcntl()]] handles the blocking support.
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int fcntl(unsigned int cmd, int arg);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::fcntl(unsigned int cmd, int arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoFcntl(&result, cmd, arg))
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("fcntl: illegal request %d\n", cmd));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[ioctl()]] deals with blocking support and with [[FIONREAD]].
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual int ioctl(unsigned int request, void *argp);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+int GUSIMTInetSocket::ioctl(unsigned int request, void *argp)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoIoctl(&result, request, argp)
+	 || GUSISMInputBuffer::DoIoctl(&result, request, argp)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("ioctl: illegal request %d\n", request));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+MacTCP sockets implement socket style calls.
+<<Overridden member functions for [[GUSIMTInetSocket]]>>=
+virtual Boolean Supports(ConfigOption config);
+<<Member functions for class [[GUSIMTInetSocket]]>>=
+Boolean GUSIMTInetSocket::Supports(ConfigOption config)
+{
+	return config == kSocketCalls;
+}
+@
+
+\end{document}

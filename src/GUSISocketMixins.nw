@@ -1,0 +1,267 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSISocketMixins.nw	-	Useful building blocks
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSISocket.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Mixin Classes for Sockets}
+
+This section contains some building block classes for sockets:
+
+\begin{itemize}
+\item [[GUSISMBlocking]] implements the blocking/nonblocking flag.
+\item [[GUSISMState]] implements a state variable.
+\item [[GUSISMInputBuffer]] provides a [[GUSIBuffer]] for input.
+\item [[GUSISMOutputBuffer]]Êprovides a [[GUSIBuffer]] for output.
+\end{itemize}
+
+<<GUSISocketMixins.h>>=
+#ifndef _GUSISocketMixins_
+#define _GUSISocketMixins_
+
+#include "GUSISocket.h"
+#include "GUSIBuffer.h"
+
+#include <sys/fcntl.h>
+#include <sys/ioctl.h>
+
+<<Definition of class [[GUSISMBlocking]]>>
+<<Definition of class [[GUSISMState]]>>
+<<Definition of class [[GUSISMInputBuffer]]>>
+<<Definition of class [[GUSISMOutputBuffer]]>>
+
+<<Inline member functions for class [[GUSISMBlocking]]>>
+<<Inline member functions for class [[GUSISMState]]>>
+<<Inline member functions for class [[GUSISMInputBuffer]]>>
+<<Inline member functions for class [[GUSISMOutputBuffer]]>>
+
+#endif // _GUSISocketMixins_
+@
+
+Currently, all member functions are inline, so this file is merely a placeholder.
+<<GUSISocketMixins.cp>>=
+#include "GUSISocketMixins.h"
+@
+
+\subsection{Definition of [[GUSISocketMixins]]}
+
+[[GUSISMBlocking]] implements the [[fBlocking]] flags and the [[DoIoctl()]] and
+[[DoFcntl()]] variants to manipulate it. These two functions work like their
+[[GUSISocket]] member function counterparts, but handle the return value 
+differently: The POSIX function result is stored in [[*result]], while the
+return value indicates whether the request was handled.
+<<Definition of class [[GUSISMBlocking]]>>=
+class GUSISMBlocking {
+public:
+	GUSISMBlocking();
+	Boolean	fBlocking;
+	Boolean	DoFcntl(int * result, unsigned int cmd, int arg);
+	Boolean DoIoctl(int * result, unsigned int request, void *argp);
+};
+@ %def GUSISMBlocking GUSISMBlocking::fBlocking GUSISMBlocking::DoFcntl
+@ %def GUSISMBlocking::DoIoctl
+
+[[GUSISMState]] captures the state of a socket over its lifetime. It starts out
+as [[Unconnected]]. [[listen()]] will put it into [[Listening]] state. [[accept()]] 
+starts a [[Connected]]Ênew socket. [[connect()]] puts an [[Unconnected]] socket 
+into [[Connecting]] state from where it emerges [[Connected]]. [[fReadShutdown]] 
+and [[fWriteShutdown]] record shutdown promises.
+<<Definition of class [[GUSISMState]]>>=
+class GUSISMState {
+public:
+	enum State {
+		Unconnected, 	
+		Listening,
+		Connecting,
+		Connected,
+		Closing
+	};
+	GUSISMState();
+	State	fState;
+	Boolean	fReadShutdown;
+	Boolean	fWriteShutdown;
+	void	Shutdown(int how);
+};
+@ %def GUSISMState GUSISMState::fState 
+@ %def GUSISMState::fReadShutdown GUSISMState::fWriteShutdown GUSISMState::Shutdown
+
+[[GUSISMInputBuffer]] defines the input buffer and some socket options that go
+with it. [[DoGetSockOpt()]] and [[DoSetSockOpt()]]Êwork the same way as 
+[[DoFcntl()]] and [[DoIoctl()]] above.
+<<Definition of class [[GUSISMInputBuffer]]>>=
+class GUSISMInputBuffer {
+public:
+	GUSIRingBuffer	fInputBuffer;
+	GUSISMInputBuffer();
+	Boolean 		DoGetSockOpt(
+						int * result, int level, int optname, 
+						void *optval, int * optlen);
+	Boolean 		DoSetSockOpt(
+						int * result, int level, int optname, 
+						void *optval, int optlen);	
+	Boolean 		DoIoctl(int * result, unsigned int request, void *argp);
+};
+@ %def GUSISMInputBuffer GUSISMInputBuffer::fInputBuffer 
+@ %def GUSISMInputBuffer::DoGetSockOpt GUSISMInputBuffer::SoSetSockOpt
+@ %def GUSISMInputBuffer::DoIoctl
+
+[[GUSISMInputBuffer]] defines the output buffer and some socket options that go
+with it. 
+<<Definition of class [[GUSISMOutputBuffer]]>>=
+class GUSISMOutputBuffer {
+public:
+	GUSIRingBuffer	fOutputBuffer;
+	GUSISMOutputBuffer();
+	Boolean 		DoGetSockOpt(
+						int * result, int level, int optname, 
+						void *optval, int * optlen);
+	Boolean 		DoSetSockOpt(
+						int * result, int level, int optname, 
+						void *optval, int optlen);	
+};
+@ %def GUSISMOutputBuffer
+
+\subsection{Implementation of [[GUSISocketMixins]]}
+
+Because all the member functions are simple and called in few places, it
+makes sense to inline them.
+
+All sockets start out blocking.
+<<Inline member functions for class [[GUSISMBlocking]]>>=
+inline GUSISMBlocking::GUSISMBlocking() : fBlocking(true)	{}
+@
+
+For historical reasons, there is both an [[ioctl()]] and a [[fcntl()]] interface
+to the blocking flag.
+<<Inline member functions for class [[GUSISMBlocking]]>>=
+inline Boolean GUSISMBlocking::DoFcntl(int * result, unsigned int cmd, int arg)
+{
+	switch(cmd) {
+	case F_GETFL : 
+		return (*result = fBlocking ? 0: FNDELAY), true;
+	case F_SETFL : 
+		fBlocking = !(arg & FNDELAY);
+		
+		return (*result = 0), true;
+	}
+	return false;
+}
+inline Boolean GUSISMBlocking::DoIoctl(int * result, unsigned int request, void *argp)
+{
+	if (request == FIONBIO) {
+		fBlocking = !*(int *) argp;
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+Sockets start out as unconnected.
+<<Inline member functions for class [[GUSISMState]]>>=
+inline GUSISMState::GUSISMState() : 
+	fState(Unconnected), fReadShutdown(false), fWriteShutdown(false)		{}
+@
+
+<<Inline member functions for class [[GUSISMState]]>>=
+inline void GUSISMState::Shutdown(int how)
+{
+	if (!(how & 1))
+		fReadShutdown = true;
+	if (how > 0)
+		fWriteShutdown = true;
+}
+@
+Buffers initially are 8K.
+<<Inline member functions for class [[GUSISMInputBuffer]]>>=
+inline GUSISMInputBuffer::GUSISMInputBuffer() : fInputBuffer(8192)	{}
+@
+
+[[getsockopt()]] is used to obtain the buffer size.
+<<Inline member functions for class [[GUSISMInputBuffer]]>>=
+inline Boolean GUSISMInputBuffer::DoGetSockOpt(
+					int * result, int level, int optname, 
+					void *optval, int *)
+{
+	if (level == SOL_SOCKET && optname == SO_RCVBUF) {
+		*(int *)optval = (int)fInputBuffer.Size();
+		
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+[[setsockopt()]] modifies the buffer size.
+<<Inline member functions for class [[GUSISMInputBuffer]]>>=
+inline Boolean GUSISMInputBuffer::DoSetSockOpt(
+					int * result, int level, int optname, 
+					void *optval, int)
+{
+	if (level == SOL_SOCKET && optname == SO_RCVBUF) {
+		long size = *(int *)optval;
+		
+		if (size != fInputBuffer.Size())
+			fInputBuffer.SwitchBuffer(size);
+		
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+[[ioctl()]] returns the number of available bytes.
+<<Inline member functions for class [[GUSISMInputBuffer]]>>=
+inline Boolean GUSISMInputBuffer::DoIoctl(int * result, unsigned int request, void *argp)
+{
+	if (request == FIONREAD) {
+		*(long *) argp = fInputBuffer.Valid();
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+[[GUSISMOutputBuffer]] works identically to the input buffer.
+<<Inline member functions for class [[GUSISMOutputBuffer]]>>=
+inline GUSISMOutputBuffer::GUSISMOutputBuffer() : fOutputBuffer(8192)	{}
+@
+
+[[getsockopt()]] is used to obtain the buffer size.
+<<Inline member functions for class [[GUSISMOutputBuffer]]>>=
+inline Boolean GUSISMOutputBuffer::DoGetSockOpt(
+					int * result, int level, int optname, 
+					void *optval, int *)
+{
+	if (level == SOL_SOCKET && optname == SO_SNDBUF) {
+		*(int *)optval = (int)fOutputBuffer.Size();
+		
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+[[setsockopt()]] is modifies the buffer size.
+<<Inline member functions for class [[GUSISMOutputBuffer]]>>=
+inline Boolean GUSISMOutputBuffer::DoSetSockOpt(
+					int * result, int level, int optname, 
+					void *optval, int)
+{
+	if (level == SOL_SOCKET && optname == SO_SNDBUF) {
+		long size = *(int *)optval;
+		
+		if (size != fOutputBuffer.Size())
+			fOutputBuffer.SwitchBuffer(size);
+		
+		return (*result = 0), true;
+	}
+	return false;
+}
+@
+
+\end{document}
