@@ -104,28 +104,20 @@ KNOWN BUGS
  
 RELEASE NOTES
 
-Version 2.1.6b3	31Mar01
+Version 2.1.6		08Apr01
 
- - The select() revisions needed some revisions themselves [Wade Williams].
+ - Fix handling of error codes in select() [Jean-Pierre Stierlin].
  - Paths starting with ::: were mishandled [Chris Nandor, MacPerl Bug #409940].
- - Added another fix for network configuration changes [Jean-Pierre Stierlin].
- 
-Version 2.1.6b2	20Mar01
-
- - The new select() code needed some revisions [Wade Williams].
-
-Version 2.1.6b1	08Mar01
-
  - Made minor tweaks to make GUSI work better with Natty (Don't ask yet).
  - Fixed major bugs in relative path generation.
  - MPW tools were unable to open files which were open as windows 
  	[Thomas Wegner, MacPerl Bug #231006]
  - Used delete where delete[] was appropriate [Wade Williams].
- - FIxed handling of network configuration changes [Jean-Pierre Stierlin].
- - Fixed a number of logic bugs related to select() [Michael Johnson].
+ - Fixed handling of network configuration changes [Jean-Pierre Stierlin].
+ - Fixed a number of logic bugs related to select() [Michael Johnson, Wade Williams].
  - Clean out fNextListener after accept() [Joe van Tunen].
  - Fixed CW Project to include specific directories rather than {Compiler}.
- 
+
 Version 2.1.5		21Jan01
 
  - Make literate programming tools configurable to some extent [Jack Jansen].
