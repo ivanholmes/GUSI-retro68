@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.2  1999/04/10 05:17:51  neeri
+% Implement broadcast/multicast options
+%
 % Revision 1.1  1999/03/17 09:05:10  neeri
 % Added GUSITimer, expanded docs
 %
@@ -320,10 +323,12 @@ int GUSIOTUdpSocket::getsockopt(int level, int optname, void *optval, socklen_t 
 		int	len;
 		switch (optname) {
 		case IP_BROADCAST:
-		case IP_MULTICAST_TTL:
-		case IP_MULTICAST_LOOP:
 		case IP_MULTICAST_IF:
 			len = 4;
+			break;
+		case IP_MULTICAST_TTL:
+		case IP_MULTICAST_LOOP:
+			len = 1;
 			break;
 		default:
 			goto notSupported;
@@ -333,12 +338,12 @@ int GUSIOTUdpSocket::getsockopt(int level, int optname, void *optval, socklen_t 
 			return -1;
 		switch (optname) {
 		case IP_BROADCAST:
-		case IP_MULTICAST_TTL:
-		case IP_MULTICAST_LOOP:
 			*reinterpret_cast<char *>(optval) = 
 				*reinterpret_cast<long *>(opt->value) != 0;
 			*optlen = 1;
 			break;
+		case IP_MULTICAST_TTL:
+		case IP_MULTICAST_LOOP:
 		case IP_MULTICAST_IF:
 			memcpy(optval, opt->value, len);
 			*optlen = len;
@@ -374,13 +379,15 @@ int GUSIOTUdpSocket::setsockopt(int level, int optname, void *optval, socklen_t)
 		int	len;
 		switch (optname) {
 		case IP_BROADCAST:
-		case IP_MULTICAST_TTL:
-		case IP_MULTICAST_LOOP:
 			val = *reinterpret_cast<long *>(optval) != 0;
 			optval = &val;
 			// Fall through
 		case IP_MULTICAST_IF:
 			len = 4;
+			break;
+		case IP_MULTICAST_TTL:
+		case IP_MULTICAST_LOOP:
+			len = 1;
 			break;
 		case IP_ADD_MEMBERSHIP:
 		case IP_DROP_MEMBERSHIP:
