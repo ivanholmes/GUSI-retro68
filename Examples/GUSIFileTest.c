@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSIFileTest.c,v $
+Revision 1.2  1999/04/10 04:24:53  neeri
+Reimplement ls and ll in a more standard way
+
 Revision 1.1  1998/10/25 11:57:25  neeri
 Ready to release 2.0a3
 
@@ -314,7 +317,7 @@ void Mv(char ch1, char ch2, const char * cmd)
 			}
 				
 			if (newfilename[len-1] != ':')
-				newfilename[len++-1] = ':';
+				newfilename[len++] = ':';
 				
 			strcpy(newfilename+len, fn);
 		}
