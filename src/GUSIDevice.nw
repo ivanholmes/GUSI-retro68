@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.5  1998/11/22 23:06:52  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.4  1998/10/25 11:37:38  neeri
 % More configuration hooks
 %
@@ -69,7 +72,7 @@ around in a [[GUSIFileToken]].
 #include "GUSINull.h"
 #include "GUSIDiag.h"
 
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <utility.h>
 
 <<Member functions for class [[GUSIFileToken]]>>

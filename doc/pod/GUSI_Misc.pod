@@ -1,5 +1,32 @@
 =head1 Miscellaneous APIs
 
+=head2 Timing routines
+
+Since the Metrowerks Standard Library defines C<time_t> from an epoch of 1970,
+GUSI 2 reimplements C<time()>, C<mktime()>, C<gmtime()>, and C<localtime()> to
+ensure the traditional MacOS behavior.
+
+GUSI also implements the following timing-related UNIX 98 APIs:
+
+=over 4
+
+=item C<u_int sleep(u_int seconds)>
+
+Tries to sleep for the specified number of seconds and returns the remaining
+number of seconds if interrupted for any reason.
+
+=item C<void usleep(u_int usecs)>
+
+Tries to sleep for the specified number of microseconds.
+
+=item C<gettimeofday(struct timeval * tv, struct timezone * tz)>
+
+Returns time in the same base as C<time()>, but with a higher resolution
+(theoretically microseconds). If C<tz> is  not C<NULL>, also returns
+the current time zone and DST flag.
+
+=back
+
 =head2 BSD memory routines
 
 These are implemented as macros if you 
@@ -39,8 +66,58 @@ GUSI hooks can be accessed with the following routines:
     void GUSISetHook(GUSIHookCode code, GUSIHook hook);
     GUSIHook GUSIGetHook(GUSIHookCode code);
 
-Currently, three types of hooks are defined. The C<GUSI_SpinHook> is defined in
-the next section. The C<GUSI_ExecHook> is used by GUSI to decide whether a file
+Currently, three types of hooks are defined. 
+
+=over 4
+
+=item C<GUSI_SpinHook>
+
+This hook is called when the main thread in the GUSI application wants to 
+yield control. To provide your own hook, call
+
+	GUSISetHook(GUSI_SpinHook, (GUSIHook) my_spin_hook);
+
+where C<my_spin_hook> is defined as
+
+	void my_spin_hook(bool wait)
+
+where C<wait> is C<false> if the thread has more work to do immediately and just 
+wants to yield control as a courtesy, and C<true> if the thread is blocked for
+an indefinite time. Specifying a C<GUSI_SpinHook> disables the C<GUSI_EventHook>
+handling described below unless you call C<GUSIHandleNextEvent(bool wait)>.
+
+=item C<GUSI_EventHook>
+
+If no C<GUSI_SpinHook> is specified, C<GUSI> calls C<WaitNextEvent()> according
+to rules established by calling C<GUSIEventHook+eventCode> as follows:
+
+=over 4
+
+=item AppleEvents are always enabled and processed, unless you call
+
+	GUSISetHook(GUSI_EventHook+kHighLevelEvent, (GUSIHook) -1);
+
+=item Mouse down events are enabled unless you call
+
+	GUSISetHook(GUSI_EventHook+mouseDown, (GUSIHook) -1);
+
+only system clicks are processed unless you call
+
+	GUSISetHook(GUSI_EventHook+mouseDown, (GUSIHook) my_mousedown_handler);
+
+where C<my_mousedown_handler> is declared as
+
+	void my_mousedown_handler(EventRecord * ev)
+	
+and should handle both system and application clicks.
+
+=item All other events are disabled unless you specify handlers for them.
+
+=back
+
+=item C<GUSI_ExecHook>
+
+This hook is used by GUSI to decide whether a file
 or folder is to be considered "executable" or not. The default hook considers
 all folders and all applications (i.e., files of type C<'APPL'> and C<'appe'> to
 be executable. To provide your own hook, call
@@ -51,79 +128,13 @@ where C<my_exec_hook> is defined as
 
     Boolean my_exec_hook(const GUSIFileRef & ref);
 
-The old value is available as:
-
-    Boolean (*)(const GUSIFileRef & ref)GUSIgetHook(GUSI_ExecHook);
-
-=head2 Blocking calls
-
-Since the Macintosh doesn't have preemptive task switching, it
-is important that other applications get a chance to run during blocking calls. This
-section discusses the mechanism C<GUSI> uses for that purpose.
-
-While a routine is waiting for a blocking call to terminate, it repeatedly calls a
-spin routine with the following parameters:
-
-   typedef enum spin_msg
-   {
-      SP_MISC,          /* some weird thing, usually just return immediately if you get this */
-      SP_SELECT,        /* in a select call, passes ticks the program is prepared to wait */
-      SP_NAME,          /* getting a host by name */
-      SP_ADDR,          /* getting a host by address */
-      SP_STREAM_READ,   /* Stream read call */
-      SP_STREAM_WRITE,  /* Stream write call */
-      SP_DGRAM_READ,    /* Datagram read call */
-      SP_DGRAM_WRITE,   /* Datagram write call */
-      SP_SLEEP,         /* sleeping, passes ticks left to sleep */
-      SP_AUTO_SPIN      /* Automatically spinning, passes spin count */
-   } spin_msg;
-
-   typedef int (*GUSISpinFn)(spin_msg msg, long param);
-
-If the spin routine returns a nonzero value, the call is interrupted and 
-C<EINTR> returned. You can modify the spin routine with the following calls:
-
-    GUSISetHook(GUSI_SpinHook, (GUSIHook) my_spin_hook);
-    (GUSISpinFn)GUSIGetHook(GUSI_SpinHook);
-
-(For backward compatibility, GUSI also defines the equivalents:)
-
-    int GUSISetSpin(GUSISpinFn routine);
-    GUSISpinFn GUSIGetSpin(void);
-
-Often, however, the default spin routine will do what you want: It spins a
-cursor and occasionally calls C<GetNextEvent()> or C<WaitNextEvent()>. By default,
-only mouse down and suspend/resume events are handled, but you can change that
-by passing your own C<GUSIEvtTable> to C<GUSISetEvents()>.
-
-   int GUSISetEvents(GUSIEvtTable table);
-   GUSIEvtHandler * GUSIGetEvents(void);
-
-A C<GUSIEvtTable> is a table of C<GUSIEvtHandlers>, indexed by event code. Presence
-of a non-nil entry in the table will cause that event class to be allowed for
-C<GetNextEvent()> or C<WaitNextEvent()>. C<GUSI> for C<MPW C> and C<PPCC> includes
-one event table to be used with the C<SIOW> library.
-
-   typedef void (*GUSIEvtHandler)(EventRecord * ev);
-   typedef GUSIEvtHandler GUSIEvtTable[24];
-
-   extern GUSIEvtHandler   GUSISIOWEvents[];
-
-C<GUSI> also supports three POSIX/BSD routines: C<alarm(unsigned sec)> will after 
-C<sec> seconds cancel the current call, raise C<SIGALRM>, and return C<EINTR>. 
-Note that the default handler for C<SIGALRM> terminates the program, so be sure 
-to install your own handler. C<alarm(0)> cancels an alarm and returns the remaining 
-seconds. As opposed to POSIX systems, the C<GUSI> version of C<alarm()> does not use
-real clock interrupts and merely interrupts during a blocking call.
-
-C<sleep(unsigned sec)> sleeps for C<sec> seconds, and C<usleep(unsigned usec)> does
-the same for C<usec> microseconds (rounded to 60ths of a tick).
+=back
 
 =head2 Resources
 
-A few C<GUSI> routines (currently primarily C<choose()>) need resources (dialogs
-and strings) to work correctly. These are added if you Rez your program with 
-C<GUSI.r>. On startup, C<GUSI> also looks for a I<preference> resource with type 
+B<The information in this section is likely to change in the near future>.
+
+On startup, C<GUSI> looks for a I<preference> resource with type 
 C<'GUZI'> (the C<'Z'> actually must be a capital Sigma) and ID C<GUSIRsrcID>, 
 which is currently defined as follows:
 

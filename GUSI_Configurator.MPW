@@ -20,16 +20,30 @@ sub proper_exit;
 
 @Factories = qw(
 	GUSIwithInetSockets
-	GUSIwithMTInetSockets
-	GUSIwithMTTcpSockets
-	GUSIwithMTUdpSockets
-	GUSIwithOTInetSockets
-	GUSIwithOTTcpSockets
-	GUSIwithOTUdpSockets
+	GUSIwithMTInetSockets GUSIwithMTTcpSockets GUSIwithMTUdpSockets
+	GUSIwithOTInetSockets GUSIwithOTTcpSockets GUSIwithOTUdpSockets
+	GUSIwithPPCSockets
+);
+
+%Factories = (
+	GUSIwithInetSockets	 	=> "TCP/UDP, using OpenTransport when available, else MacTCP",
+	GUSIwithMTInetSockets 	=> "TCP/UDP, using MacTCP",
+	GUSIwithMTTcpSockets  	=> "TCP, using MacTCP",
+	GUSIwithMTUdpSockets	 	=> "UDP, using MacTCP",
+	GUSIwithOTInetSockets	=> "TCP/UDP, using OpenTransport",
+	GUSIwithOTTcpSockets		=> "TCP, using OpenTransport",
+	GUSIwithOTUdpSockets		=> "UDP, using OpenTransport",
+	GUSIwithPPCSockets		=> "Program-Program Communications Toolbox"
 );
 
 @Devices = qw(
 	GUSIwithNullSockets
+	GUSIwithDConSockets
+);
+
+%Devices = (
+	GUSIwithNullSockets		=> "Dev:Null",
+	GUSIwithDConSockets		=> "Dev:DCon <http://www.cache-computing.com/products/dcon/>"
 );
 
 print <<END;
@@ -81,6 +95,7 @@ This file does not contain a GUSI configuration section.
 
 Do you want to add one?
 END
+	$firsttime = 1;
 } 
 
 OK:
@@ -130,6 +145,7 @@ sub read_config_section {
 
 sub write_config_section {
 	$t = localtime;
+	
 	print NEWFILE<<END;
 /**************** BEGIN GUSI CONFIGURATION ****************************
  *
@@ -139,7 +155,7 @@ sub write_config_section {
  * This section will be overwritten by the next run of Configurator.
  */
 
-/* Declarations of configuration functions */
+/* Declarations of Socket Factories */
 
 #ifdef __cplusplus
 extern "C" {
@@ -147,13 +163,12 @@ extern "C" {
 
 END
 
-	print NEWFILE join "\n", map { $_ = "void $_();" } sort(@X = (@Devices, @Factories));
+	print NEWFILE join "\n", map { $_ = "void $_();" } sort(@X = keys %Factories);
 	
 	print NEWFILE<<END;
 
 
 void GUSISetupFactories();
-void GUSISetupDevices();
 
 #ifdef __cplusplus
 }
@@ -169,14 +184,40 @@ void GUSISetupFactories()
 END
 
 	for (@Factories) {
-		print NEWFILE "\t$_();\n" if $Configuration{$_};
+		print NEWFILE "\n\t/**********\n\t * $Factories{$_}\n\t */\n"; 
+		if ($Configuration{$_}) {
+			print NEWFILE "\t$_();\n";
+		} else {
+			print NEWFILE "\t/* DISABLED: $_();\n";
+		}
+		print NEWFILE "\t/**/\n";
 	}
 	
 	print NEWFILE<<END;
+
 #ifdef GUSISetupFactories_EndHook
 	GUSISetupFactories_EndHook
 #endif
 }
+
+/* Declarations of File Devices */
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+END
+
+	print NEWFILE join "\n", map { $_ = "void $_();" } sort(@X = keys %Devices);
+	
+	print NEWFILE<<END;
+
+
+void GUSISetupDevices();
+
+#ifdef __cplusplus
+}
+#endif
 
 /* Configure File Devices */
 
@@ -188,16 +229,46 @@ void GUSISetupDevices()
 END
 
 	for (@Devices) {
-		print NEWFILE "\t$_();\n" if $Configuration{$_};
+		print NEWFILE "\n\t/**********\n\t * $Devices{$_}\n\t */\n"; 
+		if ($Configuration{$_}) {
+			print NEWFILE "\t$_();\n";
+		} else {
+			print NEWFILE "\t/* DISABLED: $_();\n";
+		}
+		print NEWFILE "\t/**/\n";
 	}
 
 	print NEWFILE<<END;
+
 #ifdef GUSISetupDevices_EndHook
 	GUSISetupDevices_EndHook
 #endif
 }
 
 /**************** END GUSI CONFIGURATION *************************/
+END
+
+	print NEWFILE<<END if ($firsttime);
+
+/******************************************************************
+ * Uncomment and modify if you want to use hardcoded configurations.
+ * This part will NOT be overwritten by future runs of Configurator.
+ */
+
+/****
+
+#ifndef __cplusplus
+#error GUSISetupConfig() needs to be written in C++
+#endif
+extern "C" void GUSISetupConfig()
+{
+	GUSIConfiguration * config = 
+		GUSIConfiguration::CreateInstance(GUSIConfiguration::kNoResource);
+	
+	/* Change fields of config */
+}
+
+****/
 END
 
 };
@@ -254,6 +325,12 @@ Do you want TCP sockets, UDP sockets, or both?
 END
 		$Configuration{"GUSIwith$Imp2Name{$imp}$Fam2Name{$fam}Sockets"} = 1;
 	}
+	$def = $OldConfig{GUSIwithPPCSockets} ? "y" : "n";
+	if (question(<<END, ["y", "n"], $def) eq "y") {
+Do you want to support Program-Program Communications Toolbox sockets?
+END
+		$Configuration{GUSIwithPPCSockets} = 1;
+	}
 }
 
 sub configure_devices {
@@ -262,6 +339,14 @@ sub configure_devices {
 Do you want to support Dev:Null?
 END
 		$Configuration{GUSIwithNullSockets} = 1;
+	}
+	$def = $OldConfig{GUSIwithDConSockets} ? "y" : "n";
+	if (question(<<END, ["y", "n"], $def) eq "y") {
+Do you want to support Dev:DCon and Dev:DCon:xxx (debugging console)?
+
+DCon is available from http://www.cache-computing.com/products/dcon/
+END
+		$Configuration{GUSIwithDConSockets} = 1;
 	}
 }
 

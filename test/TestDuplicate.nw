@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestDuplicate.nw,v $
+% Revision 1.2  1998/08/01 21:32:14  neeri
+% About ready for 2.0a1
+%
 % Revision 1.1  1998/01/25 21:02:53  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -22,14 +25,14 @@ duplicate a file.
 
 #include "GUSIDevice.h"
 #include "GUSISocket.h"
-#include "GUSIDiag.h"
 
 #include <iostream.h>
 #include <iomanip.h>
 #include <string.h>
 #include <netinet/in.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <unistd.h>
+#include <stdlib.h>
 
 <<Main program for [[TestDuplicate]]>>
 @
@@ -38,9 +41,6 @@ This program does no multithreading, so it just consists of a single loop.
 <<Main program for [[TestDuplicate]]>>=
 void main(int, char ** argv)
 {
-	GUSI_diag_log = fopen("TestDuplicate.log", "w");
-	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
-
 	long bigbuf = argv[3]?atol(argv[3]):0;
 	
 	GUSISocket * src = 
@@ -62,10 +62,12 @@ void main(int, char ** argv)
 	if (bigbuf && dst->setsockopt(SOL_SOCKET, SO_SNDBUF, &bigbuf, sizeof(long)) < 0)
 		cerr << "setsockopt(dst) returned error: " << errno << endl;
 
+	bigbuf = bigbuf ? (bigbuf >> 1) : 4096;
+	
 	long	total = 0;
 	int 	len;
-	char 	buffer[2000];
-	while (len = src->read(buffer, 2000)) {
+	char *	buffer = new char[bigbuf];
+	while (len = src->read(buffer, bigbuf)) {
 		if (len < 0) {
 			cout << "Read Error: " << errno << "\n";
 			
@@ -83,6 +85,8 @@ void main(int, char ** argv)
 	delete dst;
 killS:
 	delete src;
+	
+	exit(0);
 }
 @
 

@@ -5,7 +5,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestHTGet.nw,v $
+% $Log: TestDaytime.nw,v $
+% Revision 1.1  1998/10/25 11:57:41  neeri
+% Ready to release 2.0a3
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -23,7 +26,7 @@ practice, we simply assume that the request won't get lost.
 #include <string.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <unistd.h>
 #include <netdb.h>
 #include <sys/socket.h>

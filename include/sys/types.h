@@ -51,18 +51,15 @@ typedef	unsigned char	u_char;
 typedef	unsigned short	u_short;
 typedef	unsigned int	u_int;
 typedef	unsigned long	u_long;
-typedef	unsigned short	ushort;		/* Sys V compatibility */
-typedef	unsigned int	uint;		/* Sys V compatibility */
+typedef	char *			caddr_t;	/* core address */
 #endif
 
-typedef	char *			caddr_t;	/* core address */
-typedef	long			daddr_t;	/* disk address */
 typedef	unsigned long	dev_t;		/* device number */
 typedef	unsigned long	gid_t;		/* group id */
 typedef	unsigned long	ino_t;		/* inode number */
 typedef	unsigned short	mode_t;		/* permissions */
 typedef	unsigned short	nlink_t;	/* link count */
-typedef	long long		off_t;		/* file offset */
+typedef	long			off_t;		/* file offset */
 typedef	long			pid_t;		/* process id */
 typedef	unsigned long	uid_t;		/* user id */
 typedef long			suseconds_t;/* Microseconds */
@@ -79,6 +76,9 @@ __END_DECLS
 
 #include <machine/ansi.h>
 
+/* Pthreads data types */
+#include <GUSIPthread.h>
+
 /* To avoid ugly namespace issues, we borrow all ANSI C defined types
    from ANSI headers 
 */
@@ -93,35 +93,4 @@ typedef	_BSD_SSIZE_T_	ssize_t;
 #undef	_BSD_SSIZE_T_
 #endif
 
-#ifndef _POSIX_SOURCE
-#define	NBBY	8		/* number of bits in a byte */
-
-/*
- * Select uses bit masks of file descriptors in longs.  These macros
- * manipulate such bit fields (the filesystem macros use chars).
- * FD_SETSIZE may be defined by the user, but the default here should
- * be enough for most uses.
- */
-#ifndef	FD_SETSIZE
-#define	FD_SETSIZE	256
-#endif
-
-typedef long	fd_mask;
-#define NFDBITS	(sizeof(fd_mask) * NBBY)	/* bits per mask */
-
-#ifndef howmany
-#define	howmany(x, y)	(((x)+((y)-1))/(y))
-#endif
-
-typedef	struct fd_set {
-	fd_mask	fds_bits[howmany(FD_SETSIZE, NFDBITS)];
-} fd_set;
-
-#define	FD_SET(n, p)	((p)->fds_bits[(n)/NFDBITS] |= (1 << ((n) % NFDBITS)))
-#define	FD_CLR(n, p)	((p)->fds_bits[(n)/NFDBITS] &= ~(1 << ((n) % NFDBITS)))
-#define	FD_ISSET(n, p)	((p)->fds_bits[(n)/NFDBITS] & (1 << ((n) % NFDBITS)))
-#define	FD_COPY(f, t)	memcpy(t, f, sizeof(*(f)))
-#define	FD_ZERO(p)	memset(p, 0, sizeof(*(p)))
-
-#endif /* !_POSIX_SOURCE */
 #endif /* !_SYS_TYPES_H_ */

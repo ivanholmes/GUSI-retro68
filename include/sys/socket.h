@@ -109,9 +109,13 @@ struct	linger {
 #define	AF_MAX		20
 
 /* Mandated by XNS -- neeri */
+#define SHUT_RD	0
+#define SHUT_WR	1
+#define SHUT_RDWR	2
+
 #ifndef _SA_FAMILY_T_DEFINED
 #define _SA_FAMILY_T_DEFINED
-typedef u_char sa_family_t;
+typedef unsigned short sa_family_t;
 #endif
 
 /*
@@ -119,9 +123,8 @@ typedef u_char sa_family_t;
  * addresses.
  */
 struct sockaddr {
-	u_char		sa_len;			/* total length */
 	sa_family_t	sa_family;		/* address family */
-	char		sa_data[14];		/* actually longer; address value */
+	char			sa_data[14];	/* actually longer; address value */
 };
 
 /*

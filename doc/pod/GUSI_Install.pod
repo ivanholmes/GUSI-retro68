@@ -77,6 +77,10 @@ Converting between internet addresses and their numeric string representations.
 
 Routines to access all entries in a directory.
 
+=item F<errno.h>
+
+The error codes returned by GUSI routines.
+
 =item F<fcntl.h>
 
 Operations on files and flag constants for them.
@@ -97,9 +101,9 @@ The address format for TCP/IP sockets.
 
 Operations on threads.
 
-=item F<sys/errno.h>
+=item F<sched.h>
 
-The errors codes returned by GUSI routines.
+Scheduling operations.
 
 =item F<sys/ioctl.h>
 

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINull.nw,v $
+% Revision 1.2  1998/11/22 23:06:59  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.1  1998/08/01 21:32:09  neeri
 % About ready for 2.0a1
 %
@@ -15,7 +18,7 @@
 \section{Null device}
 
 A [[GUSINullSocket]]Êimplements the null socket class for MacTCP. All instances
-of [[GUSINullSocket]] are created by the [[GUSINullFactory]] singleton, so
+of [[GUSINullSocket]] are created by the [[GUSINullDevice]] singleton, so
 there is no point in exporting the class itself.
 <<GUSINull.h>>=
 #ifndef _GUSINull_
@@ -40,7 +43,7 @@ there is no point in exporting the class itself.
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
 
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <stddef.h>
 
 #include <Devices.h>
@@ -74,7 +77,6 @@ class GUSINullSocket :
 {
 public:
 	GUSINullSocket();
-	~GUSINullSocket();
 	<<Overridden member functions for [[GUSINullSocket]]>>
 };
 @ %def GUSINullSocket
@@ -101,20 +103,15 @@ inline GUSINullDevice * GUSINullDevice::Instance()
 }
 @
 
-[[GUSINullDevice]] will handle all file requests thrown at it, but no
-device requests.
+[[GUSINullDevice]] will handle only the open request.
 <<Member functions for class [[GUSINullDevice]]>>=
 bool GUSINullDevice::Want(GUSIFileToken & file)
 {
 	const char * path = file.Path();
 	
-	return file.WhichRequest() == GUSIFileToken::kWillOpen &&
-		(path[4] | 0x20) == 'n'
-	 && (path[5] | 0x20) == 'u'
-	 && (path[6] | 0x20) == 'l'
-	 && (path[7] | 0x20) == 'l'
+	return file.WhichRequest() == GUSIFileToken::kWillOpen
+	 &&	file.StrFragEqual(path+4, "null")
 	 && !path[8];
-;
 }
 @
 
@@ -143,10 +140,6 @@ The implementation of [[GUSINullSocket]] is trivial.
 
 <<Member functions for class [[GUSINullSocket]]>>=
 GUSINullSocket::GUSINullSocket()
-{
-}
-
-GUSINullSocket::~GUSINullSocket()
 {
 }
 @

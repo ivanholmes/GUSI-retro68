@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestPipes.nw,v $
+% $Log: TestMutex.nw,v $
+% Revision 1.1  1998/01/25 21:02:55  neeri
+% Engine implemented, except for signals & scheduling
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -22,8 +25,6 @@ This program tests mutexes and condition variables.
 #include <pthread.h>
 #include <unistd.h>
 #include <time.h>
-
-#include <GUSIContext.h>
 
 <<Mutex and condition for [[TestMutex]]>>
 <<Thread procedures for [[TestMutex]]>>
@@ -50,8 +51,6 @@ void main()
 	void *		whocares;
 	
 	srand(time(NULL));
-	
-	GUSIwithThreading();
 	
 	pthread_create(&piggie1, 0, GoToMarket, (void *)1);
 	pthread_create(&piggie2, 0, GoToMarket, (void *)2);

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocketMixins.nw,v $
+% Revision 1.4  1998/10/11 16:45:24  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.3  1998/01/25 20:53:59  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -38,7 +41,7 @@ This section contains some building block classes for sockets:
 #include "GUSISocket.h"
 #include "GUSIBuffer.h"
 
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <sys/ioctl.h>
 
 <<Definition of class [[GUSISMBlocking]]>>
@@ -81,14 +84,17 @@ public:
 @ %def GUSISMBlocking::DoIoctl
 
 [[GUSISMState]] captures the state of a socket over its lifetime. It starts out
-as [[Unconnected]]. [[listen()]] will put it into [[Listening]] state. [[accept()]] 
-starts a [[Connected]]Ênew socket. [[connect()]] puts an [[Unconnected]] socket 
-into [[Connecting]] state from where it emerges [[Connected]]. [[fReadShutdown]] 
-and [[fWriteShutdown]] record shutdown promises.
+as [[Unbound]]. [[bind()]] will put it into [[Unconnected]] state, though few
+socket classes care about this distinction. [[listen()]] will put it into 
+[[Listening]] state. [[accept()]] starts a [[Connected]]Ênew socket. 
+[[connect()]] puts an [[Unconnected]] socket into [[Connecting]] state from
+where it emerges [[Connected]]. [[fReadShutdown]] and [[fWriteShutdown]] record
+shutdown promises.
 <<Definition of class [[GUSISMState]]>>=
 class GUSISMState {
 public:
 	enum State {
+		Unbound,
 		Unconnected, 	
 		Listening,
 		Connecting,
@@ -178,7 +184,7 @@ inline bool GUSISMBlocking::DoIoctl(int * result, unsigned int request, va_list 
 Sockets start out as unconnected.
 <<Inline member functions for class [[GUSISMState]]>>=
 inline GUSISMState::GUSISMState() : 
-	fState(Unconnected), fReadShutdown(false), fWriteShutdown(false)		{}
+	fState(Unbound), fReadShutdown(false), fWriteShutdown(false)		{}
 @
 
 <<Inline member functions for class [[GUSISMState]]>>=

@@ -50,7 +50,7 @@ DIR *opendir __P((const char *));
 struct dirent *readdir __P((DIR *));
 void rewinddir __P((DIR *));
 int closedir __P((DIR *));
-long telldir __P((const DIR *));
+long telldir __P((DIR *));
 void seekdir __P((DIR *, long));
 __END_DECLS
 

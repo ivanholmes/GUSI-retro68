@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.11  1998/11/22 23:06:50  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.10  1998/10/25 11:28:43  neeri
 % Added MSG_PEEK support, recursive locks.
 %
@@ -57,7 +60,7 @@ normal code and the other interrupt level code.
 #include <sys/types.h>
 #include <sys/uio.h>
 
-#include <Types.h>
+#include <MacTypes.h>
 
 #include "GUSIDiag.h"
 
@@ -179,7 +182,7 @@ On construction of a [[GUSIRingBuffer]], a buffer of the specified size is
 allocated and not released until destruction. [[operator void*]] may be used
 to determine whether construction was successful.
 <<Constructor and destructor for [[GUSIRingBuffer]]>>=
-GUSIRingBuffer(long bufsiz);
+GUSIRingBuffer(size_t bufsiz);
 ~GUSIRingBuffer();
 operator void*();
 @ %def GUSIRingBuffer::GUSIRingBuffer GUSIRingBuffer::~GUSIRingBuffer
@@ -189,14 +192,14 @@ memory into the buffer, [[Consume()]]Êcopies memory from the buffer, [[Free()]]
 determines how much space there is for [[Produce()]]Êand [[Valid()]]Êdetermines
 how much space there is for [[Consume()]].
 <<Direct interface for [[GUSIRingBuffer]]>>=
-void	Produce(Ptr from, long & len);
-void 	Produce(const GUSIGatherer & gather, long & len, long & offset);
-void 	Produce(const GUSIGatherer & gather, long & len);
-void	Consume(Ptr to, long & len);
-void 	Consume(const GUSIScatterer & scatter, long & len, long & offset);
-void 	Consume(const GUSIScatterer & scatter, long & len);
-long	Free();	
-long	Valid();
+void	Produce(void * from, size_t & len);
+void 	Produce(const GUSIGatherer & gather, size_t & len, size_t & offset);
+void 	Produce(const GUSIGatherer & gather, size_t & len);
+void	Consume(void * to, size_t & len);
+void 	Consume(const GUSIScatterer & scatter, size_t & len, size_t & offset);
+void 	Consume(const GUSIScatterer & scatter, size_t & len);
+size_t	Free();	
+size_t	Valid();
 @ %def GUSIRingBuffer::Produce GUSIRingBuffer::Consume GUSIRingBuffer::Free GUSIRingBuffer::Valid
 
 [[ProduceBuffer()]]Êtries to find in the ring buffer a contiguous free block of
@@ -209,10 +212,10 @@ the minimum of the number of contiguous valid bytes and the value of len on
 entry. [[FreeBuffer()]] specifies that the next [[len]] bytes of the ring 
 buffer were consumed and are no longer needed.
 <<Indirect interface for [[GUSIRingBuffer]]>>=
-Ptr		ProduceBuffer(long & len);
-Ptr		ConsumeBuffer(long & len);
-void	ValidBuffer(Ptr buffer, long len);
-void 	FreeBuffer(Ptr buffer, long len);
+void *	ProduceBuffer(size_t & len);
+void *	ConsumeBuffer(size_t & len);
+void	ValidBuffer(void * buffer, size_t len);
+void 	FreeBuffer(void * buffer, size_t len);
 @ %def GUSIRingBuffer::ProduceBuffer GUSIRingBuffer::ConsumeBuffer GUSIRingBuffer::ValidBuffer GUSIRingBuffer::FreeBuffer
 
 Before the nonpreemptive partner changes any of the buffer's data structures,
@@ -237,8 +240,8 @@ have to be somewhat careful, since some asynchronous call may still be writing
 into the old buffer. [[PurgeBuffers()]], called at safe times, cleans up old
 buffers.
 <<Buffer switching for [[GUSIRingBuffer]]>>=
-void		SwitchBuffer(long bufsiz);
-long		Size();
+void		SwitchBuffer(size_t bufsiz);
+size_t		Size();
 void		PurgeBuffers();
 @ %def GUSIRingBuffer::SwitchBuffer
 
@@ -250,15 +253,15 @@ public:
 	Peeker(GUSIRingBuffer & buffer);
 	~Peeker();
 	
-	void	Peek(Ptr to, long & len);
-	void 	Peek(const GUSIScatterer & scatter, long & len);
+	void	Peek(void * to, size_t & len);
+	void 	Peek(const GUSIScatterer & scatter, size_t & len);
 private:
 	<<Privatissima of [[GUSIRingBuffer::Peeker]]>>
 };
 friend class Peeker;
 
-void	Peek(Ptr to, long & len);
-void 	Peek(const GUSIScatterer & scatter, long & len);
+void	Peek(void * to, size_t & len);
+void 	Peek(const GUSIScatterer & scatter, size_t & len);
 @ %def GUSIRingBuffer::Peeker
  
 \subsection{Implementation of scattering/gathering}
@@ -410,7 +413,7 @@ fBuf 	 = other.fScratch ? nil : other.fBuf;
 @
 
 <<Gather [[fIo]] contents in [[fBuf]]>>=
-char *			buffer = reinterpret_cast<char *>(fBuf);
+char *			buffer = static_cast<char *>(fBuf);
 const iovec *	io 	   = fIo;
 for (int count = fCount; count--; ++io)	{
 	memcpy(buffer, io->iov_base, io->iov_len);
@@ -420,7 +423,7 @@ for (int count = fCount; count--; ++io)	{
 @
 
 <<Scatter [[fBuf]] contents to [[fIo]]>>=
-char *			buffer = reinterpret_cast<char *>(fBuf);
+char *			buffer = static_cast<char *>(fBuf);
 const iovec *	io 	   = fIo;
 int				length = fLen;
 for (int count = fCount; count-- && length; ++io)	{
@@ -445,9 +448,9 @@ Ptr		fBuffer;
 Ptr		fEnd;
 Ptr 	fConsume;
 Ptr		fProduce;
-long	fFree;
-long	fValid;
-long	fSpare;
+size_t	fFree;
+size_t	fValid;
+size_t	fSpare;
 bool	fInUse;
 @ %def GUSIRingBuffer::fBuffer GUSIRingBuffer::fEnd GUSIRingBuffer::fConsume GUSIRingBuffer::fProduce GUSIRingBuffer::fFree GUSIRingBuffer::fValid GUSIRingBuffer::fSpare
 <<Initialize buffer of [[GUSIRingBuffer]]>>=
@@ -465,11 +468,11 @@ uses the auxiliary function [[Distance()]] to determine the distance between two
 pointers in the presence of wrap around areas.
 <<Privatissima of [[GUSIRingBuffer]]>>=
 bool	Invariant();
-long	Distance(Ptr from, Ptr to);
+size_t	Distance(Ptr from, Ptr to);
 @ %def GUSIRingBuffer::Invariant GUSIRingBuffer::Distance
 
 <<Member functions for class [[GUSIRingBuffer]]>>=
-long GUSIRingBuffer::Distance(Ptr from, Ptr to)
+size_t GUSIRingBuffer::Distance(Ptr from, Ptr to)
 {
 	if (from > to)
 		return (fEnd - from) + (to - fBuffer);
@@ -486,9 +489,6 @@ bool GUSIRingBuffer::Invariant()
 	bool invariant = 
 		GUSI_CASSERT_INTERNAL(fProduce >= fBuffer && fProduce < fEnd)
 	 &&	GUSI_CASSERT_INTERNAL(fConsume >= fBuffer && fConsume < fEnd)
-	 &&	GUSI_CASSERT_INTERNAL(fFree  >= 0)
-	 &&	GUSI_CASSERT_INTERNAL(fValid >= 0)
-	 &&	GUSI_CASSERT_INTERNAL(fSpare >= 0)
 	 &&	GUSI_CASSERT_INTERNAL(fFree + fValid + fSpare == fEnd - fBuffer)
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fConsume, fProduce) == (fValid + fSpare) % (fEnd - fBuffer))
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fProduce, fConsume) == fFree % (fEnd - fBuffer));
@@ -514,7 +514,7 @@ fDeferredArg	=	nil;
 
 The constructor initializes everything.
 <<Member functions for class [[GUSIRingBuffer]]>>=
-GUSIRingBuffer::GUSIRingBuffer(long bufsiz)
+GUSIRingBuffer::GUSIRingBuffer(size_t bufsiz)
 {
 	<<Initialize buffer of [[GUSIRingBuffer]]>>
 	<<Initialize fields of [[GUSIRingBuffer]]>>	
@@ -535,7 +535,7 @@ void 				ObsoleteBuffer();
 fNewBuffer	=	nil;
 fOldBuffer	=	nil;
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::SwitchBuffer(long bufsiz)
+void GUSIRingBuffer::SwitchBuffer(size_t bufsiz)
 {
 	PurgeBuffers();
 	Lock();
@@ -598,18 +598,18 @@ Since the direct interface is built on the indirect interface, we deal with the 
 first. [[ProduceBuffer()]]Êis the most complicated member function, as it has the most
 freedom in how to do its job.
 <<Member functions for class [[GUSIRingBuffer]]>>=
-Ptr GUSIRingBuffer::ProduceBuffer(long & len)
+void * GUSIRingBuffer::ProduceBuffer(size_t & len)
 {
 	Lock();
 	<<Forward [[ProduceBuffer]] to [[fNewBuffer]]>>
-	long	requested_length	=	len;
+	size_t	requested_length	=	len;
 
 	<<Reset pointers if [[GUSIRingBuffer]] is empty>>	
 	<<Calculate the size of a free block in [[GUSIRingBuffer]] and adjust [[len]]>>
 	GUSI_SASSERT_INTERNAL(
 		Invariant(), "Invariant violated in GUSIRingBuffer::ProduceBuffer()!\n");
 	GUSI_CASSERT_INTERNAL(len <= requested_length);
-	Ptr	result 	= fProduce;
+	void *	result 	= fProduce;
 	fInUse		= true;
 	Release();
 	return result;
@@ -622,7 +622,7 @@ while (fNewBuffer) {
 	if (!fValid)
 		ObsoleteBuffer();
 	else {
-		Ptr buf = fNewBuffer->ProduceBuffer(len);
+		void * buf = fNewBuffer->ProduceBuffer(len);
 		Release();
 		return buf;
 	}
@@ -632,7 +632,7 @@ while (fNewBuffer) {
 At the core of [[ProduceBuffer()]] is the code to calculate the best possible free block
 in [[streak]] and adjust [[len]].
 <<Calculate the size of a free block in [[GUSIRingBuffer]] and adjust [[len]]>>=
-long	streak	=	fEnd - fProduce;
+size_t	streak	=	fEnd - fProduce;
 if (streak >= fFree)
 	streak = fFree;
 else 
@@ -669,12 +669,12 @@ if (streak < (fFree >> 1) && streak < len) {
 Compared to [[ProduceBuffer()]], [[ConsumeBuffer()]]Êis quite simple as we don't have the 
 option of skipping anything.
 <<Member functions for class [[GUSIRingBuffer]]>>=
-Ptr GUSIRingBuffer::ConsumeBuffer(long & len)
+void * GUSIRingBuffer::ConsumeBuffer(size_t & len)
 {
 	Lock();
-	long	requested_length	=	len;
+	size_t	requested_length	=	len;
 	<<[[ObsoleteBuffer]] if possible>>
-	long	streak	=	fEnd - fConsume - fSpare;
+	size_t	streak	=	fEnd - fConsume - fSpare;
 	if (streak > fValid)
 		streak = fValid;
 	if (len > streak)
@@ -682,7 +682,7 @@ Ptr GUSIRingBuffer::ConsumeBuffer(long & len)
 	GUSI_SASSERT_INTERNAL(
 		Invariant(), "Invariant violated in GUSIRingBuffer::ConsumeBuffer()!\n");
 	GUSI_CASSERT_INTERNAL(len <= requested_length);
-	Ptr	result = fConsume;
+	void *	result = fConsume;
 	Release();
 	return result;
 }
@@ -696,7 +696,7 @@ while (fNewBuffer && !fValid && !fInUse)
 
 [[ValidBuffer()]] concludes an action started by [[ProduceBuffer]]Êby advancing [[fProduce]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::ValidBuffer(Ptr buffer, long len)
+void GUSIRingBuffer::ValidBuffer(void * buffer, size_t len)
 {
 	Lock();
 	if (fNewBuffer && (buffer < fBuffer || buffer >= fEnd)) {
@@ -721,7 +721,7 @@ void GUSIRingBuffer::ValidBuffer(Ptr buffer, long len)
 
 [[FreeBuffer()]] concludes an action started by [[ConsumeBuffer]]Êby advancing [[fConsume]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::FreeBuffer(Ptr, long len)
+void GUSIRingBuffer::FreeBuffer(void *, size_t len)
 {
 	Lock();
 	fFree 		+=	len;
@@ -742,11 +742,11 @@ void GUSIRingBuffer::FreeBuffer(Ptr, long len)
 
 Now for the direct interface. [[Produce()]] combines [[ProduceBuffer]]Êwith [[ValidBuffer]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::Produce(Ptr from, long & len)
+void GUSIRingBuffer::Produce(void * from, size_t & len)
 {
-	long	part;
-	long	rest;
-	Ptr		buf;
+	size_t	part;
+	size_t	rest;
+	void *	buf;
 	
 	PurgeBuffers();
 	for (rest = len; (part = rest) && fFree; rest -= part)	{
@@ -754,7 +754,7 @@ void GUSIRingBuffer::Produce(Ptr from, long & len)
 		BlockMoveData(from, buf, part);
 		ValidBuffer(buf, part);
 		
-		from	+= part;
+		from	= static_cast<char *>(from)+part;
 	}
 	len	-=	rest;
 	GUSI_SASSERT_INTERNAL(
@@ -764,18 +764,18 @@ void GUSIRingBuffer::Produce(Ptr from, long & len)
 
 [[Consume()]] combines [[ConsumeBuffer]]Êwith [[FreeBuffer]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::Consume(Ptr to, long & len)
+void GUSIRingBuffer::Consume(void * to, size_t & len)
 {
-	long	part;
-	long	rest;
-	Ptr		buf;
+	size_t	part;
+	size_t	rest;
+	void *	buf;
 	
 	PurgeBuffers();
 	for (rest = len; (part = rest) && fValid; rest -= part)	{
-		buf		=	ConsumeBuffer(part);
+		buf	= ConsumeBuffer(part);
 		BlockMoveData(buf, to, part);
 		FreeBuffer(buf, part);
-		to		+=	part;
+		to	= static_cast<char *>(to)+part;
 	}
 	
 	len	-=	rest;
@@ -787,9 +787,9 @@ void GUSIRingBuffer::Consume(Ptr to, long & len)
 The scatter/gather variants of [[Produce]] and [[Consume]] rely on a common
 strategy.
 <<Privatissima of [[GUSIRingBuffer]]>>=
-void IterateIOVec(const GUSIScattGath & sg, long & len, long & offset, bool produce);
+void IterateIOVec(const GUSIScattGath & sg, size_t & len, size_t & offset, bool produce);
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::IterateIOVec(const GUSIScattGath & sg, long & len, long & offset, bool produce)
+void GUSIRingBuffer::IterateIOVec(const GUSIScattGath & sg, size_t & len, size_t & offset, bool produce)
 {
 	const iovec *	vec = sg.IOVec();
 	iovec 			io  = vec[0];
@@ -799,10 +799,10 @@ void GUSIRingBuffer::IterateIOVec(const GUSIScattGath & sg, long & len, long & o
 	
 	Lock();
 	<<Skip [[offset]] bytes from beginning of [[vec]]>>
-	long part;
-	long rest = len;
-	while (part = min(rest, (long)io.iov_len)) {
-		long donepart = part;
+	size_t part;
+	size_t rest = len;
+	while (part = min(rest, io.iov_len)) {
+		size_t donepart = part;
 		if (produce)
 			Produce(io.iov_base, donepart);
 		else
@@ -821,7 +821,7 @@ void GUSIRingBuffer::IterateIOVec(const GUSIScattGath & sg, long & len, long & o
 @
 
 <<Skip [[offset]] bytes from beginning of [[vec]]>>=
-long			off = offset;
+size_t		off = offset;
 
 while (off >= io.iov_len) {
 	off -= io.iov_len;
@@ -829,31 +829,31 @@ while (off >= io.iov_len) {
 		io = *++vec;
 	} while (!io.iov_len);
 }
-io.iov_base += off;
-io.iov_len  -= off;
+io.iov_base	= static_cast<char *>(io.iov_base)+off;
+io.iov_len  = io.iov_len-off;
 @
 
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
-inline void GUSIRingBuffer::Produce(const GUSIGatherer & gather, long & len, long & offset)
+inline void GUSIRingBuffer::Produce(const GUSIGatherer & gather, size_t & len, size_t & offset)
 {
 	IterateIOVec(gather, len, offset, true);
 }
 
-inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, long & len, long & offset)
+inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, size_t & len, size_t & offset)
 {
 	IterateIOVec(scatter, len, offset, false);
 }
 
-inline void GUSIRingBuffer::Produce(const GUSIGatherer & gather, long & len)
+inline void GUSIRingBuffer::Produce(const GUSIGatherer & gather, size_t & len)
 {
-	long offset = 0;
+	size_t offset = 0;
 	
 	IterateIOVec(gather, len, offset, true);
 }
 
-inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, long & len)
+inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, size_t & len)
 {
-	long offset = 0;
+	size_t offset = 0;
 	
 	IterateIOVec(scatter, len, offset, false);
 }
@@ -861,7 +861,7 @@ inline void GUSIRingBuffer::Consume(const GUSIScatterer & scatter, long & len)
 
 [[Free]] returns the free buffer space of the most recent buffer.
 <<Member functions for class [[GUSIRingBuffer]]>>=
-long GUSIRingBuffer::Free()		
+size_t GUSIRingBuffer::Free()		
 { 
 	if (fNewBuffer)
 		return fNewBuffer->Free();
@@ -872,7 +872,7 @@ long GUSIRingBuffer::Free()
 
 [[Free]] returns the sum of the valid bytes of all buffers.
 <<Member functions for class [[GUSIRingBuffer]]>>=
-long GUSIRingBuffer::Valid()
+size_t GUSIRingBuffer::Valid()
 { 
 	if (fNewBuffer)
 		return fNewBuffer->Valid()+fValid;
@@ -901,7 +901,7 @@ inline void		GUSIRingBuffer::Defer(Deferred def, void * ar)
 
 The size is stored only implicitely.
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
-inline long GUSIRingBuffer::Size()				{	return fEnd - fBuffer;	}
+inline size_t GUSIRingBuffer::Size()				{	return fEnd - fBuffer;	}
 @
 
 A [[GUSIRingBuffer::Peeker]] has to keep its associated [[GUSIRingBuffer]] locked during
@@ -929,11 +929,11 @@ GUSIRingBuffer::Peeker::~Peeker()
 The core routine for reading is [[PeekBuffer]] which automatically advances the
 peeker as well.
 <<Privatissima of [[GUSIRingBuffer::Peeker]]>>=
-Ptr	PeekBuffer(long & len);
+void *	PeekBuffer(size_t & len);
 <<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
-Ptr	GUSIRingBuffer::Peeker::PeekBuffer(long & len)
+void *	GUSIRingBuffer::Peeker::PeekBuffer(size_t & len)
 {
-	long	streak;
+	size_t	streak;
 	
 	if (!fCurBuffer)
 		return nil;
@@ -946,7 +946,7 @@ Ptr	GUSIRingBuffer::Peeker::PeekBuffer(long & len)
 		streak = fCurBuffer->fValid;
 	if (len > streak)
 		len	=	streak;
-	Ptr	result = fPeek;
+	void *	result = fPeek;
 	<<Advance [[fPeek]] by [[len]]>>
 	
 	return result;
@@ -967,15 +967,15 @@ if (fPeek == fCurBuffer->fConsume) {
 
 The implementation of [[Peek]] itself is then fairly simple.
 <<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
-void GUSIRingBuffer::Peeker::Peek(Ptr to, long & len)
+void GUSIRingBuffer::Peeker::Peek(void * to, size_t & len)
 {
-	long	part;
-	long	rest;
-	Ptr		buf;
+	size_t	part;
+	size_t	rest;
+	void *	buf;
 	
 	for (rest = len; (part = rest) && (buf = PeekBuffer(part)); rest -= part) {
 		BlockMoveData(buf, to, part);
-		to		+=	part;
+		to	= static_cast<char *>(to)+part;
 	}
 	
 	len	-=	rest;
@@ -983,7 +983,7 @@ void GUSIRingBuffer::Peeker::Peek(Ptr to, long & len)
 @
 
 <<Member functions for class [[GUSIRingBuffer::Peeker]]>>=
-void GUSIRingBuffer::Peeker::Peek(const GUSIScatterer & scatter, long & len)
+void GUSIRingBuffer::Peeker::Peek(const GUSIScatterer & scatter, size_t & len)
 {
 	const iovec *	vec = scatter.IOVec();
 	iovec 			io  = vec[0];
@@ -991,10 +991,10 @@ void GUSIRingBuffer::Peeker::Peek(const GUSIScatterer & scatter, long & len)
 	while (!io.iov_len)
 		io = *++vec;
 
-	long part;
-	long rest = len;
-	while (part = min(rest, (long)io.iov_len)) {
-		long donepart = part;
+	size_t part;
+	size_t rest = len;
+	while (part = min(rest, io.iov_len)) {
+		size_t donepart = part;
 		Peek(io.iov_base, donepart);
 		rest   -= donepart;
 		if (donepart != part)
@@ -1008,14 +1008,14 @@ void GUSIRingBuffer::Peeker::Peek(const GUSIScatterer & scatter, long & len)
 @
 
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
-inline void GUSIRingBuffer::Peek(Ptr to, long & len)
+inline void GUSIRingBuffer::Peek(void * to, size_t & len)
 {
 	Peeker	peeker(*this);
 	
 	peeker.Peek(to, len);
 }
 
-inline void GUSIRingBuffer::Peek(const GUSIScatterer & scatter, long & len)
+inline void GUSIRingBuffer::Peek(const GUSIScatterer & scatter, size_t & len)
 {
 	Peeker	peeker(*this);
 	

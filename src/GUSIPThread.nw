@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.2  1998/08/01 21:32:10  neeri
+% About ready for 2.0a1
+%
 % Revision 1.1  1998/01/25 21:02:51  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -22,41 +25,66 @@ Pthreads, so I'm going by what I learned from
 \item Reading B. Nicols, D. Buttlar, and Jacqueline Proulx, Farrell, 
       _Pthreads Programming_, O'Reilly & Associates
 \item Taking a few glimpses at Chris Provenzano's pthreads implementation.
-\item Reading the news:comp.programming.threads.
+\item Reading the news:comp.programming.threads newsgroup.
 \end{itemize}
 
 If you believe that I've misunderstood Pthreads in my implementation, feel free
 to contact me.
 
-As opposed to most other modules, the header file we're generating here doesn't
+As opposed to most other modules, the header files we're generating here don't
 have GUSI in its name.
 <<pthread.h>>=
-#ifndef _GUSIPThread_
-#define _GUSIPThread_
+#ifndef _PTHREAD_H_
+#define _PTHREAD_H_
 
 #include <sys/cdefs.h>
+#include <sys/types.h>
 #include <sys/time.h>
-
-#include "GUSIContext.h"
-#include "GUSIContextQueue.h"
-#include "GUSISpecific.h"
+#include <GUSIPThread.h>
 
 __BEGIN_DECLS
-<<Pthreads data types>>
 <<Pthreads function declarations>>
 __END_DECLS
 
-#endif // _GUSIPThread_
+#endif _PTHREAD_H_
+@
+
+<<sched.h>>=
+#ifndef _SCHED_H_
+#define _SCHED_H_
+
+#include <sys/cdefs.h>
+/* Required by UNIX 98 */
+#include <time.h>
+
+__BEGIN_DECLS
+<<Sched function declarations>>
+__END_DECLS
+
+#endif _SCHED_H_
 @
 
 <<GUSIPThread.h>>=
-#include <pthread.h>
+#ifndef _GUSIPThread_
+#define _GUSIPThread_
+
+#include <GUSISpecific.h>
+#include <GUSIContext.h>
+#include <GUSIContextQueue.h>
+
+__BEGIN_DECLS
+<<Pthreads data types>>
+__END_DECLS
+
+#endif _GUSIPThread_
 @
 
 <<GUSIPThread.cp>>=
 #include "GUSIInternal.h"
+#include "GUSITimer.h"
 
 #include <pthread.h>
+#include <sched.h>
 
 <<Implementation of Pthread attribute management>>
 <<Implementation of Pthread creation and destruction>>
@@ -102,9 +130,7 @@ an unlocked mutex. No attributes are supported so far.
 typedef GUSIContextQueue * 	pthread_mutex_t;
 typedef void *				pthread_mutexattr_t;
 
-enum {
-	PTHREAD_MUTEX_INITIALIZER = 0
-};
+#define	PTHREAD_MUTEX_INITIALIZER	0
 @ %def pthread_mutex_t PTHREAD_MUTEX_INITIALIZER
 
 A [[pthread_cond_t]] is a condition variable, which looks rather similar
@@ -113,9 +139,7 @@ to a mutex, but has different semantics. No attributes are supported so far.
 typedef GUSIContextQueue * pthread_cond_t;
 typedef void *			   pthread_condattr_t;
 
-enum {
-	PTHREAD_COND_INITIALIZER = 0
-};
+#define PTHREAD_COND_INITIALIZER	0
 @ %def pthread_cond_t PTHREAD_COND_INITIALIZER
 
 \subsection{PThread Attribute Management}
@@ -257,7 +281,7 @@ int pthread_create(
 		
 	GUSIContext::Setup(true);
 	*thread = 
-		new GUSIContext(
+		GUSIContextFactory::Instance()->CreateContext(
 				reinterpret_cast<ThreadEntryProcPtr>(GUSIThreadEntryProcWrapper),
 				new CreateArg(proc, arg), 
 				attr[0]->fStackSize);
@@ -335,7 +359,7 @@ int pthread_key_create(pthread_key_t * key, void (*destructor)(void *))
 }
 @ %def pthread_key_create
 
-[[pthread_key_delete]] deletes a key in all running threads.
+[[pthread_key_delete]] deletes a key, but does not call any destructors.
 <<Pthreads function declarations>>=
 int pthread_key_delete(pthread_key_t key);
 <<Implementation of Pthread thread specific data>>=
@@ -464,7 +488,7 @@ int pthread_cond_destroy(pthread_cond_t * cond)
 	
 	return 0;
 }
-@ %def pthread_cond_init
+@ %def pthread_cond_init pthread_cond_destroy
 
 [[pthread_cond_wait]] releases the mutex, sleeps on the condition variable,
 and reacquires the mutex.
@@ -473,8 +497,11 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 {
-	if (int err = pthread_mutex_unlock(mutex))
-		return err;	// We didn't hold the mutex
+	if (!*mutex || mutex[0]->front() != GUSIContext::Current())
+		return EPERM;	// We don't hold that lock
+	mutex[0]->pop();
+	if (GUSIContext * new_boss = mutex[0]->front())
+		new_boss->Wakeup();
 	if (!*cond)
 		*cond = new GUSIContextQueue;
 	cond[0]->push(GUSIContext::Current());
@@ -485,7 +512,8 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 @ %def pthread_cond_wait
 
 [[pthread_cond_timedwait]] adds a timeout value (But it still could block
-indefinitely trying to reacquire the mutex).
+indefinitely trying to reacquire the mutex). Note that the timeout specifies
+an absolute wakeup time, not an interval.
 <<Pthreads function declarations>>=
 int pthread_cond_timedwait(
 		pthread_cond_t * cond, pthread_mutex_t * mutex, 
@@ -496,14 +524,18 @@ int pthread_cond_timedwait(
 		pthread_mutex_t * mutex, 
 		const struct timespec * patience)
 {
-	GUSITimer *	timer = 
-		new GUSITimer;
-	if (int err = pthread_mutex_unlock(mutex))
-		return err;	// We didn't hold the mutex
+	GUSITimer timer;
+	if (!*mutex || mutex[0]->front() != GUSIContext::Current())
+		return EPERM;	// We don't hold that lock
+	mutex[0]->pop();
+	if (GUSIContext * new_boss = mutex[0]->front())
+		new_boss->Wakeup();
 	if (!*cond)
 		*cond = new GUSIContextQueue;
 	cond[0]->push(GUSIContext::Current());
-	timer->Sleep(patience->ts_sec*60+patience->ts_nsec/16666666);
+	GUSITime interval = GUSITime(*patience)-GUSITime::Now();
+	GUSIContext::Current()->ClearWakeups();
+	timer.MicroSleep(interval.Get(GUSITime::usecs));
 	GUSIContext::Yield(true);
 	cond[0]->remove(GUSIContext::Current());
 	return pthread_mutex_lock(mutex);
@@ -547,7 +579,7 @@ int pthread_cond_broadcast(pthread_cond_t * cond)
 
 [[pthread_self]] returns the current thread.
 <<Pthreads function declarations>>=
-pthread_t pthread_self();
+pthread_t pthread_self(void);
 <<Implementation of Pthread varia>>=
 pthread_t pthread_self()
 {
@@ -579,5 +611,17 @@ int pthread_once(pthread_once_t * once_block, void (*proc)(void))
 	return 0;
 }
 @ %def pthread_once
+
+[[sched_yield]] yields the processor for other runnable threads.
+<<Sched function declarations>>=
+int sched_yield();
+<<Implementation of Pthread varia>>=
+int sched_yield()
+{
+	GUSIContext::Yield(false);
+	
+	return 0;
+}
+@ %def sched_yield
 
 \end{document}

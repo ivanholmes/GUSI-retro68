@@ -25,75 +25,25 @@
 // \item Reading B. Nicols, D. Buttlar, and Jacqueline Proulx, Farrell,    
 //       _Pthreads Programming_, O'Reilly & Associates                     
 // \item Taking a few glimpses at Chris Provenzano's pthreads implementation.
-// \item Reading the news:comp.programming.threads.                        
+// \item Reading the news:comp.programming.threads newsgroup.              
 // \end{itemize}                                                           
 //                                                                         
 // If you believe that I've misunderstood Pthreads in my implementation, feel free
 // to contact me.                                                          
 //                                                                         
-// As opposed to most other modules, the header file we're generating here doesn't
+// As opposed to most other modules, the header files we're generating here don't
 // have GUSI in its name.                                                  
 //                                                                         
 // <pthread.h>=                                                            
-#ifndef _GUSIPThread_
-#define _GUSIPThread_
+#ifndef _PTHREAD_H_
+#define _PTHREAD_H_
 
 #include <sys/cdefs.h>
+#include <sys/types.h>
 #include <sys/time.h>
-
-#include "GUSIContext.h"
-#include "GUSIContextQueue.h"
-#include "GUSISpecific.h"
+#include <GUSIPThread.h>
 
 __BEGIN_DECLS
-// \subsection{Definition of Pthreads data types}                          
-//                                                                         
-// A shocking revelation right at the beginning: A [[pthread_t]] is in fact a 
-// pointer to a [[GUSIContext]], but no non-GUSI specific code shall ever know
-// details about that.                                                     
-//                                                                         
-// <Pthreads data types>=                                                  
-typedef GUSIContext *	pthread_t;
-// A [[pthread_attr_t]] collects thread creation attributes. This is implemented
-// as a pointer so it's easier to change the size of the underlying data structure.
-//                                                                         
-// <Pthreads data types>=                                                  
-typedef struct GUSIPThreadAttr	* pthread_attr_t;
-// A [[pthread_key_t]] is a key to look up thread specific data.           
-//                                                                         
-// <Pthreads data types>=                                                  
-typedef GUSISpecific *	pthread_key_t;
-// A [[pthread_once_t]] registers whether some routine has run once. It must always
-// be statically initialized to [[PTHREAD_ONCE_INIT]] (Although in our implementation,
-// it doesn't matter).                                                     
-//                                                                         
-// <Pthreads data types>=                                                  
-typedef char	pthread_once_t;
-
-enum {
-	PTHREAD_ONCE_INIT = 0
-};
-// A [[pthread_mutex_t]] is a mutual exclusion variable, implemented as a pointer
-// to a [[GUSIContextQueue]]. For initialization convenience, a 0 value means 
-// an unlocked mutex. No attributes are supported so far.                  
-//                                                                         
-// <Pthreads data types>=                                                  
-typedef GUSIContextQueue * 	pthread_mutex_t;
-typedef void *				pthread_mutexattr_t;
-
-enum {
-	PTHREAD_MUTEX_INITIALIZER = 0
-};
-// A [[pthread_cond_t]] is a condition variable, which looks rather similar
-// to a mutex, but has different semantics. No attributes are supported so far.
-//                                                                         
-// <Pthreads data types>=                                                  
-typedef GUSIContextQueue * pthread_cond_t;
-typedef void *			   pthread_condattr_t;
-
-enum {
-	PTHREAD_COND_INITIALIZER = 0
-};
 // [[pthread_attr_init]] initializes an attribute object with the          
 // default values.                                                         
 //                                                                         
@@ -152,7 +102,7 @@ int pthread_exit(void *value);
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_key_create(pthread_key_t * key, void (*destructor)(void *));
-// [[pthread_key_delete]] deletes a key in all running threads.            
+// [[pthread_key_delete]] deletes a key, but does not call any destructors.
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_key_delete(pthread_key_t key);
@@ -198,7 +148,8 @@ int pthread_cond_destroy(pthread_cond_t * cond);
 // <Pthreads function declarations>=                                       
 int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex);
 // [[pthread_cond_timedwait]] adds a timeout value (But it still could block
-// indefinitely trying to reacquire the mutex).                            
+// indefinitely trying to reacquire the mutex). Note that the timeout specifies
+// an absolute wakeup time, not an interval.                               
 //                                                                         
 // <Pthreads function declarations>=                                       
 int pthread_cond_timedwait(
@@ -220,7 +171,7 @@ int pthread_cond_broadcast(pthread_cond_t * cond);
 // [[pthread_self]] returns the current thread.                            
 //                                                                         
 // <Pthreads function declarations>=                                       
-pthread_t pthread_self();
+pthread_t pthread_self(void);
 // [[pthread_equal]] compares two thread handles.                          
 //                                                                         
 // <Pthreads function declarations>=                                       
@@ -232,4 +183,4 @@ int pthread_equal(pthread_t t1, pthread_t t2);
 int pthread_once(pthread_once_t * once_block, void (*proc)(void));
 __END_DECLS
 
-#endif // _GUSIPThread_
+#endif _PTHREAD_H_

@@ -42,10 +42,6 @@
 #include <sys/types.h>
 #include <sys/unistd.h>
 
-#define	 STDIN_FILENO	0	/* standard input file descriptor */
-#define	STDOUT_FILENO	1	/* standard output file descriptor */
-#define	STDERR_FILENO	2	/* standard error file descriptor */
-
 #ifndef NULL
 #define	NULL		0	/* null pointer constant */
 #endif
@@ -91,9 +87,6 @@ int	 unlink __P((const char *));
 ssize_t	 write __P((int, const void *, size_t));
 
 #ifndef	_POSIX_SOURCE
-#ifdef	__STDC__
-struct timeval;				/* select(2) */
-#endif
 int	 acct __P((const char *));
 int	 async_daemon __P((void));
 char	*brk __P((const char *));
@@ -137,7 +130,6 @@ int	 revoke __P((const char *));
 int	 rresvport __P((int *));
 int	 ruserok __P((const char *, int, const char *, const char *));
 char	*sbrk __P((int));
-int	 select __P((int, fd_set *, fd_set *, fd_set *, struct timeval *));
 int	 setegid __P((gid_t));
 int	 seteuid __P((uid_t));
 int	 setgroups __P((int, const gid_t *));

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTNetDB.nw,v $
+% Revision 1.2  1998/10/25 11:57:36  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.1  1998/10/11 16:45:17  neeri
 % Ready to release 2.0a2
 %
@@ -154,8 +157,8 @@ hostent * GUSIMTNetDB::gethostbyname(const char * name)
 		return GUSISetHostError(HOST_NOT_FOUND), static_cast<hostent *>(nil);
 	}
 	<<Declare and initialize [[macHost]] and [[unixHost]]>>
-	if (StrToAddr(name, &macHost, ResultUPP(&uDNRDone), 
-			reinterpret_cast<char *>(GUSIContext::Current())
+	if (StrToAddr(const_cast<char *>(name), &macHost, ResultUPP(&uDNRDone), 
+			reinterpret_cast<Ptr>(GUSIContext::Current())
 	 	) == cacheFault
 	)
 		do {
@@ -184,7 +187,7 @@ for (int i=0; i<NUM_ALT_ADDRS; ++i)
 <<Overridden member functions for [[GUSIMTNetDB]]>>=
 virtual hostent * gethostbyaddr(const void * addr, size_t len, int type);
 <<Member functions for class [[GUSIMTNetDB]]>>=
-hostent * GUSIMTNetDB::gethostbyaddr(const void * addrP, size_t len, int type)
+hostent * GUSIMTNetDB::gethostbyaddr(const void * addrP, size_t, int)
 {
 	<<Open MacTCP DNR or fail lookup>>
 	<<Declare and initialize [[macHost]] and [[unixHost]]>>
@@ -194,7 +197,7 @@ hostent * GUSIMTNetDB::gethostbyaddr(const void * addrP, size_t len, int type)
 		addr = static_cast<ip_addr>(gethostid());
 	
 	if (AddrToName(addr, &macHost, ResultUPP(&uDNRDone), 
-			reinterpret_cast<char *>(GUSIContext::Current())
+			reinterpret_cast<Ptr>(GUSIContext::Current())
 	 	) == cacheFault
 	)
 		do {

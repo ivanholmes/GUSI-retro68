@@ -14,8 +14,7 @@ Internet socket addresses have the following format:
     };
 
     struct sockaddr_in {
-       u_char   sin_len;          /* Ignored */
-       u_char   sin_family;       /* Always C<AF_INET> */
+       u_short  sin_family;       /* Always C<AF_INET> */
        u_short  sin_port;         /* Port number */
        struct   in_addr sin_addr; /* Host ID */
        char     sin_zero[8];

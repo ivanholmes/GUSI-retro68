@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFileSpec.nw,v $
+% Revision 1.3  1998/10/11 16:45:15  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.2  1998/08/01 21:32:04  neeri
 % About ready for 2.0a1
 %
@@ -25,7 +28,7 @@ in GUSI 1.
 #ifndef _GUSIFileSpec_
 #define _GUSIFileSpec_
 
-#include <Types.h>
+#include <MacTypes.h>
 #include <Files.h>
 #include <Folders.h>
 
@@ -417,7 +420,7 @@ char * GUSIFileSpec::CScratch(bool extend)
 		char * newScratch = NewPtr(sScratchSize + 64);
 		if (!newScratch)
 			return nil;
-		BlockMove(sScratch, newScratch+64, sScratchSize);
+		BlockMoveData(sScratch, newScratch+64, sScratchSize);
 		sScratchSize += 64;
 		DisposePtr(sScratch);
 		

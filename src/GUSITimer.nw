@@ -1,0 +1,460 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSITimer.nw		-	Timing functions
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIContext.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Timing functions}
+
+This section defines mechanisms to measure time. The basic mechanism is
+[[GUSITimer]] which can wake up a [[GUSIContext]] at some later time.
+<<GUSITimer.h>>=
+#ifndef _GUSITimer_
+#define _GUSITimer_
+
+#ifndef GUSI_SOURCE
+
+typedef struct GUSITimer GUSITimer;
+
+#else
+#include <errno.h>
+#include <sys/cdefs.h>
+#include <sys/types.h>
+#include <time.h>
+#include <sys/time.h>
+#include <inttypes.h>
+
+#include <MacTypes.h>
+#include <Timer.h>
+#include <Math64.h>
+
+<<Definition of class [[GUSITime]]>>
+<<Definition of class [[GUSITimer]]>>
+
+#endif /* GUSI_SOURCE */
+
+#endif /* _GUSITimer_ */
+@
+
+<<GUSITimer.cp>>=
+#include "GUSIInternal.h"
+#include "GUSITimer.h"
+#include "GUSIContext.h"
+#include "GUSIDiag.h"
+
+#include <errno.h>
+
+<<Member functions for class [[GUSITime]]>>
+<<Member functions for class [[GUSITimer]]>>
+@
+
+
+\subsection{Definition of timing}
+
+[[GUSITime]] is an universal (if somewhat costly) format for 
+the large variety of timing formats used in MacOS and POSIX.
+<<Definition of class [[GUSITime]]>>=
+class GUSITime {
+public:
+	enum Format {seconds, ticks, msecs, usecs, nsecs};
+	
+#if !TYPE_LONGLONG
+	GUSITime(int32_t  val, Format format);
+#endif
+	GUSITime(int64_t val, Format format=nsecs) 	{ Construct(val, format); }
+	GUSITime(const timeval & tv);
+	GUSITime(const timespec & ts);
+	GUSITime(const tm & t);
+	GUSITime() {}
+	
+	int32_t		Get(Format format)		{ return S32Set(Get64(format)); 		}
+	uint32_t	UGet(Format format)		
+							{ return U32SetU(SInt64ToUInt64(Get64(format)));	}
+	int64_t		Get64(Format format);
+	
+	operator int64_t()		{	return fTime;	}
+	operator timeval();
+	operator timespec();
+	operator tm();
+	
+	GUSITime GMTime();
+	GUSITime LocalTime();
+	
+	GUSITime & operator +=(const GUSITime & other) 
+		{ fTime = S64Add(fTime, other.fTime); return *this; }
+	GUSITime & operator -=(const GUSITime & other) 
+		{ fTime = S64Subtract(fTime, other.fTime); return *this; }
+	
+	
+	static GUSITime 	Now();
+	static timezone	&	Zone();
+private:
+	void	Construct(int64_t val, Format format);
+	time_t	Deconstruct(int64_t & remainder);
+	
+	int64_t	fTime;
+	
+	static	int64_t		sTimeOffset;
+	static	timezone	sTimeZone;
+};
+
+inline GUSITime operator+(const GUSITime & a, const GUSITime & b)
+					{ GUSITime t(a); return t+=b; }
+inline GUSITime operator-(const GUSITime & a, const GUSITime & b)
+					{ GUSITime t(a); return t-=b; }
+@ %def GUSITime
+
+A [[GUSITimer]] is a time manager task that wakes up a [[GUSIContext]].
+<<Definition of class [[GUSITimer]]>>=
+#if PRAGMA_ALIGN_SUPPORTED
+#pragma options align=mac68k
+#endif
+class GUSIContext;
+
+extern "C" void GUSIKillTimers(void * timers);
+
+class GUSITimer : public TMTask {
+public:
+	GUSITimer(bool wakeup = true, GUSIContext * context = 0);
+	~GUSITimer();
+	
+	void			Sleep(long ms, bool driftFree = false);
+	void			MicroSleep(long us, bool driftFree = false)
+										{ Sleep(-us, driftFree);				}
+	GUSIContext *	Context()			{ return fContext;						}
+	GUSITimer *		Next()				{ return fNext;							}
+	bool			Primed()			{ return fPrimed; 						}
+	void			Wakeup()			{ fPrimed = false; fContext->Wakeup();	}
+private:
+	GUSIContext *	fContext;
+	GUSITimer * 	fNext;
+	bool			fPrimed;
+	
+	struct Queue {
+		GUSITimer *	fTimer;
+		
+		Queue() : fTimer(0) {}
+	};
+	
+	static GUSISpecificData<Queue,GUSIKillTimers>	sTimerQueue;
+	static TimerUPP									sTimerProc;
+	
+	QElem *	Elem()		{	return reinterpret_cast<QElem *>(this); }
+};
+#if PRAGMA_ALIGN_SUPPORTED
+#pragma options align=reset
+#endif
+@
+
+\subsection{Implementation of [[GUSITime]]}
+
+The constructors need various multiplicators.
+<<Member functions for class [[GUSITime]]>>=
+#if !TYPE_LONGLONG
+GUSITime::GUSITime(int32_t val, Format format)
+{
+	Construct(S64Set(val), format);
+}
+#endif
+
+void GUSITime::Construct(int64_t val, Format format)
+{
+	switch (format) {
+	case seconds:
+		fTime = S64Multiply(val, S64Set(1000000000));
+		break;
+	case ticks:
+		fTime = S64Multiply(val, S64Set(16666667));
+		break;
+	case msecs:
+		fTime = S64Multiply(val, S64Set(1000000));
+		break;
+	case usecs:
+		fTime = S64Multiply(val, S64Set(1000));
+		break;
+	case nsecs:
+		fTime = val;
+		break;
+	}
+}
+@
+
+The struct constructors are simple arithmetic.
+<<Member functions for class [[GUSITime]]>>=
+GUSITime::GUSITime(const timeval & tv)
+{
+	*this = GUSITime(tv.tv_sec, seconds) + GUSITime(tv.tv_usec, usecs);
+}
+
+GUSITime::GUSITime(const timespec & ts)
+{
+	*this = GUSITime(ts.ts_sec, seconds) + GUSITime(ts.ts_nsec, nsecs);
+}
+@
+
+The basic get operation is the one returning an [[int64_t]].
+<<Member functions for class [[GUSITime]]>>=
+int64_t GUSITime::Get64(Format format)
+{
+	switch (format) {
+	case seconds:
+		return S64Div(fTime, S64Set(1000000000));
+	case ticks:
+		return S64Div(fTime, S64Set(16666667));
+	case msecs:
+		return S64Div(fTime, S64Set(1000000));
+	case usecs:
+		return S64Div(fTime, S64Set(1000));
+	default:
+	case nsecs:
+		return fTime;
+	}
+}
+@
+
+The struct casts break down the value into seconds and a remainder. For some
+reason, S64Divide is not defined for native functions.
+<<Member functions for class [[GUSITime]]>>=
+time_t GUSITime::Deconstruct(int64_t & rem)
+{
+#if TYPE_LONGLONG
+	rem = S64Mod(fTime, S64Set(1000000000));
+	return U32SetU(SInt64ToUInt64(S64Div(fTime, S64Set(1000000000))));
+#else
+	return U32SetU(SInt64ToUInt64(S64Divide(fTime, S64Set(1000000000), &rem)));
+#endif
+}
+
+GUSITime::operator timeval()
+{
+	timeval	tv;
+	int64_t	rem;
+	
+	tv.tv_sec	= Deconstruct(rem);
+	tv.tv_usec	= S32Set(S64Div(rem, S64Set(1000)));
+	
+	return tv;
+}
+
+GUSITime::operator timespec()
+{
+	timespec	ts;
+	int64_t		rem;
+	
+	ts.ts_sec	= Deconstruct(rem);
+	ts.ts_nsec	= S32Set(rem);
+	
+	return ts;
+}
+@
+
+We construct a [[struct tm]] via [[LongSecondsToDate]].
+<<Member functions for class [[GUSITime]]>>=
+GUSITime::operator tm()
+{
+	tm				t;
+	LongDateRec		ldr;
+	LongDateTime	ldt;
+	
+	ldt = Get64(seconds);
+	LongSecondsToDate(&ldt, &ldr);
+	t.tm_sec	=	ldr.ld.second;
+	t.tm_min	=	ldr.ld.minute;
+	t.tm_hour	=	ldr.ld.hour;
+	t.tm_mday	=	ldr.ld.day;
+	t.tm_mon	=	ldr.ld.month-1;
+	t.tm_year	=	ldr.ld.year-1900;	
+	t.tm_wday	=	ldr.ld.dayOfWeek-1;
+	t.tm_yday	=	ldr.ld.dayOfYear-1;
+	t.tm_isdst	=	-1;
+	
+	return t;
+}
+@
+
+Constructing a [[GUSITime]] from a [[struct tm]] is a bit trickier because
+field values are not guaranteed to be in range and [[LongDateToSeconds]] is
+not infinitely tolerant.
+<<Member functions for class [[GUSITime]]>>=
+GUSITime::GUSITime(const tm & t)
+{
+	LongDateRec		ldr;
+	LongDateTime	ldt;
+	
+	ldr.ld.era 		= 	0;
+	ldr.ld.year		=	t.tm_year+1900;
+	ldr.ld.month	=	t.tm_mon+1;
+	ldr.ld.day		=	t.tm_mday ? t.tm_mday : 1;
+	ldr.ld.hour		=	t.tm_hour>=0 ? t.tm_hour : 0;
+	ldr.ld.minute	=	t.tm_min>=0 ? t.tm_min : 0;
+	ldr.ld.second	=	t.tm_sec>=0 ? t.tm_sec : 0;
+	
+	LongDateToSeconds(&ldr, &ldt);
+	if (!t.tm_mday)
+		ldt = S64Subtract(ldt, S64Set(86400));
+	if (t.tm_hour < 0)
+		ldt = S64Add(ldt, S64Multiply(t.tm_hour, S64Set(3600)));
+	if (t.tm_min < 0)
+		ldt = S64Add(ldt, S64Multiply(t.tm_min, S64Set(60)));
+	if (t.tm_sec < 0)
+		ldt = S64Add(ldt, t.tm_sec);
+		
+	Construct(ldt, seconds);
+}
+@
+
+To calculate the current time, we need to combine [[GetDateTime]], which gives
+seconds since 1904, with [[Microseconds]], which gives microseconds since startup.
+<<Member functions for class [[GUSITime]]>>=
+int64_t		GUSITime::sTimeOffset;
+timezone 	GUSITime::sTimeZone;
+
+GUSITime GUSITime::Now()
+{
+	if (S64Not(sTimeOffset)) {
+		GUSITime	s;
+		GUSITime	zone;
+		GUSITime	us;
+		
+		{
+			uint32_t	secs;
+			GetDateTime(&secs);
+			s = GUSITime(secs, seconds);
+		}
+		{
+			UnsignedWide	u;
+			Microseconds(&u);
+			us = GUSITime(UnsignedWideToUInt64(u), usecs);
+		}
+		{
+			MachineLocation loc;
+			ReadLocation(&loc);
+			int32_t delta = loc.u.gmtDelta & 0x00FFFFFF;
+			if (delta & 0x00800000)
+				delta |= 0xFF000000;
+			zone = GUSITime(delta, seconds);
+			sTimeZone.tz_minuteswest = zone.Get(seconds) / 60;
+			sTimeZone.tz_dsttime	 = (loc.u.gmtDelta & 0xFF000000) != 0;
+		}
+		s -= zone;
+		sTimeOffset =  s - us;
+		
+		return s;
+	} else {
+		UnsignedWide	us;
+		Microseconds(&us);
+		GUSITime	t(UnsignedWideToUInt64(us), usecs);
+		
+		return S64Add(int64_t(t), sTimeOffset);
+	}
+}
+@
+
+The time zone is cached by [[Now()]].
+<<Member functions for class [[GUSITime]]>>=
+timezone & GUSITime::Zone()
+{
+	Now();
+	return sTimeZone;
+}
+
+GUSITime GUSITime::GMTime()
+{
+	GUSITime zone(sTimeZone.tz_minuteswest, seconds);
+	
+	return *this - zone;
+}
+
+GUSITime GUSITime::LocalTime()
+{
+	GUSITime zone(sTimeZone.tz_minuteswest, seconds);
+	
+	return *this+zone;
+}
+@
+
+\subsection{Implementation of [[GUSITimer]]}
+
+[[GUSITimerProc]] wakes up the context.
+<<Member functions for class [[GUSITimer]]>>=
+#if GENERATINGCFM
+static pascal void GUSITimerProc(GUSITimer * timer)
+#else
+static pascal void GUSITimerProc(GUSITimer * timer : __A1)
+#endif
+{
+	timer->Wakeup();
+}
+@ %def GUSITimerProc
+
+When a process terminates, all remaining timers get destroyed.
+<<Member functions for class [[GUSITimer]]>>=
+void GUSIKillTimers(void * timers)
+{
+	GUSITimer::Queue * q = static_cast<GUSITimer::Queue *>(timers);
+	
+	while (q->fTimer)
+		delete q->fTimer;
+		
+	delete q;
+}
+@ %def KillTimers
+
+On constructing the first [[GUSITimer]] in a program, we initialize [[sTimerProc]].
+<<Member functions for class [[GUSITimer]]>>=
+TimerUPP 											GUSITimer::sTimerProc = (TimerUPP)0;
+GUSISpecificData<GUSITimer::Queue, GUSIKillTimers>	GUSITimer::sTimerQueue;
+
+GUSITimer::GUSITimer(bool wakeup, GUSIContext * context)
+	: fContext(context ? context : GUSIContext::Current())
+{
+	if (wakeup) {
+		if (!sTimerProc)
+			sTimerProc = NewTimerProc(GUSITimerProc);
+		tmAddr 		= sTimerProc;
+	} else
+		tmAddr  = 0;
+	tmCount		= 0;
+	tmWakeUp	= 0;
+	tmReserved	= 0;
+	InsXTime(Elem());
+	Queue & queue = *(sTimerQueue.get(fContext));
+	fNext = queue.fTimer;
+	queue.fTimer = this;
+}
+@
+
+We support both normal timing and drift free timers.
+<<Member functions for class [[GUSITimer]]>>=
+void GUSITimer::Sleep(long ms, bool driftFree)
+{
+	if (!driftFree)
+		tmWakeUp = 0;
+	fPrimed = true;
+	PrimeTime(Elem(), ms);
+}
+@
+
+Upon destruction, we remove the time manager task.
+<<Member functions for class [[GUSITimer]]>>=
+GUSITimer::~GUSITimer()
+{
+	RmvTime(Elem());
+	GUSITimer *& queue = sTimerQueue.get(fContext)->fTimer;
+	
+	while (queue)
+		if (queue == this) {
+			queue = fNext; 
+			
+			break;
+		} else
+			queue = queue->fNext;
+}
+@
+
+\end{document}

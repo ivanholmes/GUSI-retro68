@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.4  1998/10/25 11:35:19  neeri
+% chdir, getcwd, setxxxent
+%
 % Revision 1.3  1998/10/11 16:45:22  neeri
 % Ready to release 2.0a2
 %
@@ -30,7 +33,7 @@ or [[sys/socket.h]] already.
 
 #include <unistd.h>
 #include <sys/socket.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <netdb.h>
 #include <arpa/inet.h>
 
@@ -38,8 +41,8 @@ or [[sys/socket.h]] already.
 @
 
 We try to distinguish between functions mentioned in the POSIX.1 standard,
-those who are just considered traditionally part of the BSD socket interfaces,
-and a few MPW specific functions.
+BSD functions which later became part of UNIX 98, and a few MPW specific 
+functions.
 <<GUSIPOSIX.cp>>=
 #include "GUSIInternal.h"
 #include "GUSISocket.h"
@@ -51,6 +54,7 @@ and a few MPW specific functions.
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
 #include "GUSINetDB.h"
+#include "GUSITimer.h"
 
 #include <signal.h>
 #include <errno.h>
@@ -237,19 +241,20 @@ special case sleep(0) as a yield.
 <<POSIX function wrappers>>=
 u_int sleep(u_int seconds) 
 {
+	GUSIContext::Current()->ClearWakeups();
+	
 	if (!seconds) {
 		GUSIContext::Yield(false);
 		
 		return 0;
 	}
-	long ticks = LMGetTicks();
+	GUSITime start(GUSITime::Now());
 	GUSITimer * timer = new GUSITimer;
-	timer->Sleep(seconds*1000);
+	timer->Sleep(GUSITime(seconds, GUSITime::seconds).Get(GUSITime::msecs));
 	GUSIContext::Yield(true);
 	delete timer;
-	ticks = seconds*60-(LMGetTicks()-ticks);
 	
-	return ticks<0 ? 0 : ticks/60;
+	return (GUSITime::Now() - start).Get(GUSITime::seconds);
 }
 @ %def sleep
 
@@ -453,6 +458,68 @@ char *getcwd(char * buf, size_t size)
 }
 @ %def getcwd
 
+[[time]] returns the time in seconds since 1904. The MSL version uses 1970; the
+present version conforms more to my Mac traditionalistic outlook.
+<<POSIX function wrappers>>=
+time_t time(time_t * timer)
+{
+	time_t t;
+	
+	if (!timer) 
+		timer = &t;
+		
+	GetDateTime(&t);
+	
+	return t;
+}
+@ %def time
+
+[[gettimeofday]] returns a somewhat more accurate time than [[time]].
+<<POSIX function wrappers>>=
+int	gettimeofday(struct timeval * tv, struct timezone * tz)
+{
+	*tv = (timeval)GUSITime::Now();
+	*tz = GUSITime::Zone();
+	
+	return 0;
+}
+@ %def gettimeofday
+
+[[localtime]] returns the local time in a broken down record, [[gmtime]] does the
+same with UTC time. Our versions measure from 1904 and are thread safe.
+<<POSIX function wrappers>>=
+static tm * get_tm()
+{
+	static GUSISpecificData<tm>	sTM;
+	
+	return sTM.get();
+}
+
+struct tm * localtime(const time_t * timer)
+{
+	tm * t = get_tm();
+	*t = GUSITime(*timer, GUSITime::seconds);
+	t->tm_isdst = GUSITime::Zone().tz_dsttime != 0;	
+	return t;
+}
+
+struct tm * gmtime(const time_t * timer)
+{
+	tm * t = get_tm();
+	*t = GUSITime(*timer, GUSITime::seconds).GMTime();
+	t->tm_isdst = 0;	
+	return t;
+}
+@ %def localtime gmtime
+
+[[mktime]] parses a [[struct tm]].
+<<POSIX function wrappers>>=
+time_t mktime(struct tm *timeptr)
+{
+	return GUSITime(*timeptr).UGet(GUSITime::seconds);
+}
+@ %def mktime
+
 \subsection{Implementation of Socket wrappers}
 
 [[getdtablesize]] returns the size of the descriptor table.
@@ -646,73 +713,146 @@ ssize_t sendmsg(int s, const struct msghdr *msg, int flags)
 }
 @ %def sendmsg
 
+[[select]] is quite complex, so we break it up. [[select_once]] polls all 
+file descriptors once.
+<<Socket function wrappers>>=
+static int select_once(int width,
+	fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
+	fd_set *readres, fd_set *writeres, fd_set *exceptres)
+{
+	bool 	r, w, e;
+	bool *	canRead;
+	bool *	canWrite;
+	bool *	canExcept;
+	int		count = 0;
+	
+	for (int s = 0; s < width ; ++s)  {
+		canRead = (readfds && FD_ISSET(s,readfds)) ? &r : nil;
+		canWrite = (writefds && FD_ISSET(s,writefds)) ? &w : nil;
+		canExcept = (exceptfds && FD_ISSET(s,exceptfds)) ? &e : nil;
+		if (canRead || canWrite || canExcept) {
+			GUSISocket * sock = GUSIDescriptorTable::LookupSocket(s);
+			
+			if (!GUSI_ASSERT_EXTERNAL(sock, ("Socket %d closed in select\n", s)))
+				return count ? count : -1;
+				
+			r = w = e = false;
+			if (sock->select(canRead, canWrite, canExcept))
+				++count;
+			if (r)
+				FD_SET(s,readres);
+			if (w)
+				FD_SET(s,writeres);
+			if (e)
+				FD_SET(s,exceptres);
+		}
+	}
+	
+	return count;
+}
+@ %def select_once
+
+[[select_sleep]] sleeps as long as [[canSleep]] allows.
+<<Socket function wrappers>>=
+static void select_sleep(bool canSleep)
+{
+	if (canSleep) {
+		GUSIContext::Yield(true);
+	} else {
+		GUSITimer	sleepTimer;
+		sleepTimer.Sleep(200);
+		GUSIContext::Yield(true);
+	}
+}
+@ %def select_sleep
+[[select_forever]] keeps calling [[select_once]] until one of the file
+descriptors triggers.
+<<Socket function wrappers>>=
+static int select_forever(bool canSleep, int width, 
+	fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
+	fd_set *readres, fd_set *writeres, fd_set *exceptres)
+{
+	int 		count;
+	
+	for (;;) {
+		count = 
+			select_once(width, 
+				readfds, writefds, exceptfds,
+				readres, writeres, exceptres);
+		if (count)
+			break;
+		select_sleep(canSleep);
+	} 
+	
+	return count;			
+}
+@ %def select_forever
+
+[[select_timed]] keeps calling [[select_once]] until one of the file
+descriptors triggers or the timer runs out.
+<<Socket function wrappers>>=
+static int select_timed(bool canSleep, int width,
+	fd_set *readfds, fd_set *writefds, fd_set *exceptfds,
+	fd_set *readres, fd_set *writeres, fd_set *exceptres,
+	struct timeval *timeout)
+{
+	int 		count;
+	GUSITimer	timer;
+	
+	timer.MicroSleep(GUSITime(*timeout).Get(GUSITime::usecs));
+	for (;;) {
+		count = 
+			select_once(width, 
+				readfds, writefds, exceptfds,
+				readres, writeres, exceptres);
+		if (count || !timer.Primed())
+			break;
+		select_sleep(canSleep);
+	}
+	
+	return count;			
+}
+@ %def select_timed
+
+Even so, [[select]] is still a heavyweight.
 <<Socket function wrappers>>=
 int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
 {
-	GUSISocket *sock;
-	GUSITimer *	timer = static_cast<GUSITimer *>(0);
-	int 		s;
-	bool		canSleep = true;
-	bool		r,w,e;
-	bool *		canRead;
-	bool *		canWrite;
-	bool *		canExcept;
-
-	<<Initialize our file descriptor sets>>
-	<<Initialize [[startTime]] and [[waitTime]]>>
+	bool		canSleep;
+	int 		count = 0;
+	fd_set 		readres;	FD_ZERO(&readres);
+	fd_set 		writeres;	FD_ZERO(&writeres);
+	fd_set 		exceptres;	FD_ZERO(&exceptres);
+	
 	<<Check that all specified file descriptors are valid or [[return -1]]>>
-	<<Call [[pre_select]] for all file descriptors>>
-		
-	do {
-		<<Poll file descriptors>>
-		
-		if (count)
-			break;
-
-		if (waitTime) {
-			if (!timer)
-				timer = new GUSITimer;
-			timer->Sleep(canSleep ? (waitTime << 4) : 200);
-			GUSIContext::Yield(true);
-		} else
-			GUSIContext::Yield(false);	
-			
-		long curTime = static_cast<long>(LMGetTicks());
-		waitTime 	-= curTime-startTime;
-		startTime	= curTime;
-	}  while (waitTime > 0);
-
+	<<Call [[pre_select]] for all file descriptors and determine [[canSleep]]>>
+	if (!timeout) {
+		count = 
+			select_forever(canSleep, width,
+				readfds, writefds, exceptfds,
+				&readres, &writeres, &exceptres);
+	} else if (timeout->tv_sec || timeout->tv_usec) {
+		count = 
+			select_timed(canSleep, width,
+				readfds, writefds, exceptfds,
+				&readres, &writeres, &exceptres,
+				timeout);
+	} else {
+		count = 
+			select_once(width,
+				readfds, writefds, exceptfds,
+				&readres, &writeres, &exceptres);
+		GUSIContext::Yield(false);
+	}
 	<<Call [[post_select]] for all file descriptors>>
 	<<Copy internal descriptor sets to parameters>>	
-
-	if (timer)
-		delete timer;
 
 	return count;
 }
 @ %def select
 
-<<Initialize our file descriptor sets>>=
-int 		count = 0;
-fd_set 		rd, wd, ed;
-FD_ZERO(&rd);
-FD_ZERO(&wd);
-FD_ZERO(&ed);
-@
-
-<<Initialize [[startTime]] and [[waitTime]]>>=
-long startTime, waitTime;
-
-if (timeout)
-	waitTime =  static_cast<u_long>(timeout->tv_sec*60 + timeout->tv_usec/16666);
-else
-	waitTime =	2000000000;	// Slightly more than a year; close enough to "no timeout"
-	
-startTime = static_cast<long>(LMGetTicks());
-@
-
 <<Check that all specified file descriptors are valid or [[return -1]]>>=
-for (s = 0; s < width ; ++s)
+for (int s = 0; s < width ; ++s)
 	if (	(readfds && FD_ISSET(s,readfds))
 		||	(writefds && FD_ISSET(s,writefds))
 		||	(exceptfds && FD_ISSET(s,exceptfds))
@@ -721,12 +861,12 @@ for (s = 0; s < width ; ++s)
 			return -1;
 @
 
-<<Call [[pre_select]] for all file descriptors>>=
-for (s = 0; s < width ; ++s)
-	if (sock = GUSIDescriptorTable::LookupSocket(s)) {
-		r = readfds && FD_ISSET(s,readfds);
-		w = writefds && FD_ISSET(s,writefds);
-		e = exceptfds && FD_ISSET(s,exceptfds);
+<<Call [[pre_select]] for all file descriptors and determine [[canSleep]]>>=
+for (int s = 0; s < width ; ++s)
+	if (GUSISocket * sock = GUSIDescriptorTable::LookupSocket(s)) {
+		bool r = readfds && FD_ISSET(s,readfds);
+		bool w = writefds && FD_ISSET(s,writefds);
+		bool e = exceptfds && FD_ISSET(s,exceptfds);
 
 		if (r || w || e)
 			canSleep = sock->pre_select(r, w, e) && canSleep;
@@ -734,11 +874,11 @@ for (s = 0; s < width ; ++s)
 @
 
 <<Call [[post_select]] for all file descriptors>>=
-for (s = 0; s < width ; ++s)
-	if (sock = GUSIDescriptorTable::LookupSocket(s)) {
-		r = readfds && FD_ISSET(s,readfds);
-		w = writefds && FD_ISSET(s,writefds);
-		e = exceptfds && FD_ISSET(s,exceptfds);
+for (int s = 0; s < width ; ++s)
+	if (GUSISocket * sock = GUSIDescriptorTable::LookupSocket(s)) {
+		bool r = readfds && FD_ISSET(s,readfds);
+		bool w = writefds && FD_ISSET(s,writefds);
+		bool e = exceptfds && FD_ISSET(s,exceptfds);
 
 		if (r || w || e)
 			sock->post_select(r, w, e);
@@ -747,37 +887,11 @@ for (s = 0; s < width ; ++s)
 
 <<Copy internal descriptor sets to parameters>>=
 if (readfds)
-	*readfds = rd;
+	*readfds = readres;
 if (writefds)
-	*writefds = wd;
+	*writefds = writeres;
 if (exceptfds)
-	*exceptfds = ed;
-@
-
-<<Poll file descriptors>>=
-for (s = 0; s < width ; ++s)  {
-	if (sock = GUSIDescriptorTable::LookupSocket(s)) {
-		r = false;
-		w = false;
-		e = false;
-
-		canRead = (readfds && FD_ISSET(s,readfds)) ? &r : nil;
-		canWrite = (writefds && FD_ISSET(s,writefds)) ? &w : nil;
-		canExcept = (exceptfds && FD_ISSET(s,exceptfds)) ? &e : nil;
-
-		if (canRead || canWrite || canExcept) {
-			if (sock->select(canRead, canWrite, canExcept))
-				++count;
-
-			if (r)
-				FD_SET(s,&rd);
-			if (w)
-				FD_SET(s,&wd);
-			if (e)
-				FD_SET(s,&ed);
-		}
-	}
-}
+	*exceptfds = exceptres;
 @
 
 <<Socket function wrappers>>=
@@ -866,6 +980,8 @@ While [[sleep]] is a POSIX function, [[usleep]] is not.
 <<Socket function wrappers>>=
 void usleep(u_int useconds)
 {
+	GUSIContext::Current()->ClearWakeups();
+	
 	if (!useconds) {
 		GUSIContext::Yield(false);
 		

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.8  1998/11/22 23:06:55  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.7  1998/10/25 11:31:42  neeri
 % Add MSG_PEEK support, make releases more orderly.
 %
@@ -70,7 +73,7 @@ __END_DECLS
 #include "GUSIInet.h"
 #include "GUSIDiag.h"
 
-#include <sys/errno.h>
+#include <errno.h>
 
 #include <Devices.h>
 
@@ -218,7 +221,7 @@ If all data has been delivered and a shutdown is requested, send one.
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
 void GUSIMTTSend(GUSIMTTcpSocket * sock)
 {
-	long	valid = sock->fOutputBuffer.Valid();
+	size_t	valid = sock->fOutputBuffer.Valid();
 	
 	sock->fOutputBuffer.ClearDefer();
 	if (!valid) {
@@ -235,10 +238,11 @@ void GUSIMTTSend(GUSIMTTcpSocket * sock)
 			PBControlAsync(ParmBlkPtr(&sock->fSendPB));
 		} 
 	} else {
-		valid = min(valid, min(65535L, sock->fOutputBuffer.Size() >> 1));
+		valid = min(valid, min(65535UL, sock->fOutputBuffer.Size() >> 1));
 
-		sock->fSendWDS.fDataPtr		= sock->fOutputBuffer.ConsumeBuffer(valid);
-		sock->fSendWDS.fLength		= (u_short) valid;
+		sock->fSendWDS.fDataPtr	= 
+			static_cast<Ptr>(sock->fOutputBuffer.ConsumeBuffer(valid));
+		sock->fSendWDS.fLength	= (u_short) valid;
 		
 		sock->fSendPB.ioCompletion					= sock->sSendProc;
 		sock->fSendPB.csCode						= TCPSend;
@@ -291,16 +295,17 @@ guaranteed to be called the next time there is free space in the buffer again.
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>=
 void GUSIMTTRecv(GUSIMTTcpSocket * sock)
 {
-	long	free = sock->fInputBuffer.Free();
+	size_t	free = sock->fInputBuffer.Free();
 	if (!free)
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTRecv), sock);
 	else {
 		sock->fInputBuffer.ClearDefer();
-		free = min(free, min(65535L, sock->fInputBuffer.Size() >> 1));
+		free = min(free, min(65535UL, sock->fInputBuffer.Size() >> 1));
 		
 		sock->fRecvPB.ioCompletion				= sock->sRecvProc;
 		sock->fRecvPB.csCode 					= TCPRcv;
-		sock->fRecvPB.csParam.receive.rcvBuff	= sock->fInputBuffer.ProduceBuffer(free);
+		sock->fRecvPB.csParam.receive.rcvBuff	= 
+			static_cast<Ptr>(sock->fInputBuffer.ProduceBuffer(free));
 		sock->fRecvPB.csParam.receive.rcvBuffLen= free;
 		sock->fRecvPB.csParam.receive.commandTimeoutValue	= 120; 
 		
@@ -374,6 +379,7 @@ void GUSIMTTConnectDone(TCPiopb * pb)
 		sock->fState 					= GUSISMState::Connected;
 	} else
 		sock->fState 					= GUSISMState::Unconnected;
+	GUSI_MESSAGE(("Connect %x\n", sock));
 	sock->Wakeup();
 }
 @
@@ -399,7 +405,7 @@ static TCPIOCompletionUPP sListenProc;
 @ %def GUSIMTTcpSocket::fListeners GUSIMTTcpSocket::fListenLock
 @ %def GUSIMTTcpSocket::fNumListeners GUSIMTTcpSocket::fCurListener 
 @ %def GUSIMTTcpSocket::fNextListener
-@ %def GUSIMTTcpSocket::GUSIMTTConnectDone GUSIMTTcpSocket::sConnectProc
+@ %def GUSIMTTcpSocket::GUSIMTTListenDone GUSIMTTcpSocket::sListenProc
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
 TCPIOCompletionUPP	GUSIMTTcpSocket::sListenProc	= 0;
 <<Initialize fields of [[GUSIMTTcpSocket]]>>=
@@ -470,6 +476,7 @@ void GUSIMTTListenDone(TCPiopb * pb)
 		listener.fPeerAddr.sin_port 		= pb->csParam.open.remotePort;
 		listener.fBusy	= true;
 		sock->fCurListener = (sock->fCurListener+1) % sock->fNumListeners;
+		GUSI_MESSAGE(("Listen %x\n", &listener));
 	} else 
 		switch (sock->fAsyncError) {
 		case commandTimeout:
@@ -618,6 +625,7 @@ case Connecting:
 		return GUSISetPosixError(ECONNREFUSED);	// non-blocking connect failed
 	} else
 		return GUSISetPosixError(EALREADY);		// non-blocking connect in progress
+case Unbound:
 case Unconnected:
 	break;										// Go ahead
 default:
@@ -648,7 +656,7 @@ int GUSIMTTcpSocket::listen(int queueLength)
 @
 
 <<Sanity checks for [[GUSIMTTcpSocket::listen()]]>>=
-if (!GUSI_CASSERT_CLIENT(fState == Unconnected))
+if (!GUSI_CASSERT_CLIENT(fState <= Unconnected))
 	return GUSISetPosixError(EISCONN);
 @
 
@@ -749,13 +757,13 @@ ssize_t GUSIMTTcpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void 
 	<<Sanity checks for [[GUSIMTTcpSocket::recvfrom()]]>>
 	<<Wait for valid data on [[GUSIMTTcpSocket]]>>
 
-	long len 	= buffer.Length();
+	size_t len 	= buffer.Length();
 	if (flags & MSG_PEEK) 
 		fInputBuffer.Peek(buffer, len);
 	else
 		fInputBuffer.Consume(buffer, len);
 	
-	return (int)len;
+	return (ssize_t)len;
 }
 @
 
@@ -763,6 +771,7 @@ ssize_t GUSIMTTcpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void 
 if (fReadShutdown&& !fInputBuffer.Valid())
 	return 0;
 switch (fState) {
+case Unbound:
 case Unconnected:
 case Listening:
 	return GUSISetPosixError(ENOTCONN);
@@ -797,10 +806,10 @@ ssize_t GUSIMTTcpSocket::sendto(const GUSIGatherer & buffer, int flags, const vo
 {
 	<<Sanity checks for [[GUSIMTTcpSocket::sendto()]]>>
 	
-	long rest 	= buffer.Length();
-	long offset = 0;
+	size_t rest 	= buffer.Length();
+	size_t offset = 0;
 	while (rest) {
-		long len = rest;
+		size_t len = rest;
 		<<Wait for free buffer space on [[GUSIMTTcpSocket]]>>
 		fOutputBuffer.Produce(buffer, len, offset);
 		rest -= len;
@@ -817,6 +826,7 @@ if (fWriteShutdown)
 if (!GUSI_SASSERT_CLIENT(!to, "Can't sendto() on a stream socket"))
 	return GUSISetPosixError(EOPNOTSUPP);
 switch (fState) {
+case Unbound:
 case Unconnected:
 case Listening:
 	return GUSISetPosixError(ENOTCONN);
@@ -864,6 +874,11 @@ bool GUSIMTTcpSocket::select(bool * canRead, bool * canWrite, bool *)
 	if (canWrite)
 		if (*canWrite = fWriteShutdown || fOutputBuffer.Free())
 			cond = true;
+	
+	if (cond)
+		GUSI_MESSAGE(("Select%s%s\n", 
+			(canRead && *canRead ? " read" : ""),
+			(canWrite && *canWrite ? " write" : "")));
 		
 	return cond;
 }
@@ -902,7 +917,7 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 		if (fState == Connected)
 			shutdown(2);
 		AddContext();
-		while (fState != Unconnected)
+		while (fState > Unconnected)
 			GUSIContext::Yield(true);
 		RemoveContext();
 		

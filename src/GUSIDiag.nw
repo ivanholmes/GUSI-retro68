@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.5  1999/02/25 03:49:00  neeri
+% Switched to DCon for logging
+%
 % Revision 1.4  1998/01/25 20:53:53  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -117,7 +120,7 @@ module by module basis, or by changing the default setting here.
 #define GUSI_LOG_POS	0
 #endif
 #ifndef GUSI_MESSAGE_LEVEL 
-#define GUSI_MESSAGE_LEVEL	5
+#define GUSI_MESSAGE_LEVEL	3
 #endif
 @ %def GUSI_DIAG
 

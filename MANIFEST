@@ -52,6 +52,7 @@ include/sys/fcntl.h
 include/sys/filio.h
 include/sys/ioccom.h
 include/sys/ioctl.h
+include/sys/ppc.h				Program-to-Program Communication Toolbox sockets
 include/sys/signal.h
 include/sys/socket.h
 include/sys/sockio.h
@@ -79,6 +80,7 @@ src/GUSIBuffer.nw
 src/GUSIConfig.nw
 src/GUSIContext.nw
 src/GUSIContextQueue.nw
+src/GUSIDCon.nw					Interface to DCon debugging console
 src/GUSIDescriptor.nw
 src/GUSIDevice.nw
 src/GUSIDiag.nw
@@ -99,6 +101,7 @@ src/GUSINull.nw
 src/GUSIOpenTransport.nw 
 src/GUSIOTInet.nw 
 src/GUSIOTNetDB.nw
+src/GUSIPPC.nw					Program-to-Program Communication Toolbox sockets
 src/GUSIPOSIX.nw
 src/GUSIPThread.nw
 src/GUSIPipe.nw
@@ -113,6 +116,7 @@ src/tangled/GUSIBuffer.cp			   ... from noweb (.nw) sources.
 src/tangled/GUSIConfig.cp
 src/tangled/GUSIContext.cp
 src/tangled/GUSIContextQueue.cp
+src/tangled/GUSIDCon.cp
 src/tangled/GUSIDescriptor.cp
 src/tangled/GUSIDevice.cp
 src/tangled/GUSIDiag.cp
@@ -131,6 +135,7 @@ src/tangled/GUSINull.cp
 src/tangled/GUSIOpenTransport.cp 
 src/tangled/GUSIOTInet.cp 
 src/tangled/GUSIOTNetDB.cp
+src/tangled/GUSIPPC.cp
 src/tangled/GUSIPOSIX.cp
 src/tangled/GUSIPThread.cp
 src/tangled/GUSIPipe.cp
@@ -139,6 +144,8 @@ src/tangled/GUSISocketMixins.cp
 src/tangled/GUSISpecific.cp
 test/Makefile.mk
 test/Makefile.nw
+test/GUSIConfig_MTINET.c
+test/GUSIConfig_OTINET.c
 test/TestDaytime.nw
 test/TestDuplicate.nw
 test/TestFileSpecs.nw
@@ -165,6 +172,7 @@ web/GUSIBuffer.html					   ... generated from noweb (.nw) sources.
 web/GUSIConfig.html
 web/GUSIContext.html
 web/GUSIContextQueue.html
+web/GUSIDCon.html
 web/GUSIDescriptor.html
 web/GUSIDevice.html
 web/GUSIDiag.html
@@ -181,6 +189,10 @@ web/GUSIMTUdp.html
 web/GUSIMacFile.html
 web/GUSINetDB.html
 web/GUSINull.html
+web/GUSIOpenTransport.html 
+web/GUSIOTInet.html 
+web/GUSIOTNetDB.html
+web/GUSIPPC.html
 web/GUSIPOSIX.html
 web/GUSIPThread.html
 web/GUSIPipe.html

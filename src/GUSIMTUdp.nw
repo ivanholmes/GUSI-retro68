@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.2  1998/11/22 23:06:57  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.1  1998/10/25 11:57:37  neeri
 % Ready to release 2.0a3
 %
@@ -52,7 +55,7 @@ __END_DECLS
 #include "GUSIInet.h"
 #include "GUSIDiag.h"
 
-#include <sys/errno.h>
+#include <errno.h>
 
 #include <Devices.h>
 
@@ -223,9 +226,9 @@ void GUSIMTUSend(GUSIMTUdpSocket * sock)
 		sock->fOutputBuffer.ClearDefer();
 		
 		GUSIUDPHeader	header;
-		long			len = sizeof(GUSIUDPHeader);
+		size_t			len = sizeof(GUSIUDPHeader);
 		
-		sock->fOutputBuffer.Consume(reinterpret_cast<Ptr>(&header), len);
+		sock->fOutputBuffer.Consume(&header, len);
 		
 		<<Set up [[fSendWDS]]>>
 		
@@ -246,11 +249,13 @@ Since we have to preserve packet sizes and [[GUSIBuffer]] does not, we sometimes
 might get the packet data in two pieces.
 <<Set up [[fSendWDS]]>>=
 len						= header.fLength;
-sock->fSendWDS.fDataPtr	= sock->fOutputBuffer.ConsumeBuffer(len);
+sock->fSendWDS.fDataPtr	= 
+	static_cast<Ptr>(sock->fOutputBuffer.ConsumeBuffer(len));
 sock->fSendWDS.fLength	= (u_short) len;
 if (len < header.fLength) {
 	len 						= header.fLength - len;
-	sock->fSendWDS.fDataPtr2	= sock->fOutputBuffer.ConsumeBuffer(len);
+	sock->fSendWDS.fDataPtr2	= 
+		static_cast<Ptr>(sock->fOutputBuffer.ConsumeBuffer(len));
 	sock->fSendWDS.fLength2		= (u_short) len;
 } else 
 	sock->fSendWDS.fLength2		= 0;
@@ -302,13 +307,13 @@ if (sock->fRecvPB.csCode == UDPRead) {
 		; // Drop
 	} else {
 		GUSIUDPHeader	header;
-		long			len    = sizeof(GUSIUDPHeader);
+		size_t			len    = sizeof(GUSIUDPHeader);
 		
 		header.fPeerAddr = sock->fRecvPB.csParam.receive.remoteHost;
 		header.fPeerPort = sock->fRecvPB.csParam.receive.remotePort;
 		header.fLength   = sock->fRecvPB.csParam.receive.rcvBuffLen;
 		
-		sock->fInputBuffer.Produce(reinterpret_cast<Ptr>(&header), len);
+		sock->fInputBuffer.Produce(&header, len);
 		len = header.fLength;
 		sock->fInputBuffer.Produce(
 			sock->fRecvPB.csParam.receive.rcvBuff, len);
@@ -419,16 +424,16 @@ ssize_t GUSIMTUdpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void 
 	<<Wait for valid data on [[GUSIMTUdpSocket]]>>
 
 	GUSIUDPHeader	header;
-	long			len = sizeof(GUSIUDPHeader);
+	size_t			len = sizeof(GUSIUDPHeader);
 
 	if (flags & MSG_PEEK) {
 		GUSIRingBuffer::Peeker peeker(fInputBuffer);
 		
-		peeker.Peek(reinterpret_cast<Ptr>(&header), len);
-		len = min(buffer.Length(), (int)header.fLength);
+		peeker.Peek(&header, len);
+		len = min(buffer.Length(), (int) header.fLength);
 		peeker.Peek(buffer, len);
 	} else {
-		fInputBuffer.Consume(reinterpret_cast<Ptr>(&header), len);
+		fInputBuffer.Consume(&header, len);
 
 		len = min(buffer.Length(), (int)header.fLength);
 		fInputBuffer.Consume(buffer, len);
@@ -480,16 +485,16 @@ ssize_t GUSIMTUdpSocket::sendto(const GUSIGatherer & buffer, int flags, const vo
 		header.fPeerAddr = fPeerAddr.sin_addr.s_addr;
 		header.fPeerPort = fPeerAddr.sin_port;
 	} else if (to) {
-		header.fPeerAddr = reinterpret_cast<const sockaddr_in *>(to)->sin_addr.s_addr;
-		header.fPeerPort = reinterpret_cast<const sockaddr_in *>(to)->sin_port;
+		header.fPeerAddr = static_cast<const sockaddr_in *>(to)->sin_addr.s_addr;
+		header.fPeerPort = static_cast<const sockaddr_in *>(to)->sin_port;
 	} else
 		return GUSISetPosixError(ENOTCONN);
 	header.fLength = (uint16_t)buffer.Length();
 	
-	long len    = sizeof(GUSIUDPHeader);
-	fOutputBuffer.Produce(reinterpret_cast<Ptr>(&header), len);
+	size_t len    = sizeof(GUSIUDPHeader);
+	fOutputBuffer.Produce(&header, len);
 	len = buffer.Length();
-	long offset = 0;
+	size_t offset = 0;
 	fOutputBuffer.Produce(buffer, len, offset);
 	
 	return len;
@@ -504,7 +509,7 @@ if (!GUSI_CASSERT_CLIENT(buffer.Length() < 0x10000))
 @
 
 <<Wait for free buffer space on [[GUSIMTUdpSocket]]>>=
-long needed = buffer.Length()+8;
+size_t needed = buffer.Length()+8;
 if (!fBlocking && fOutputBuffer.Free() < needed)
 	return GUSISetPosixError(EWOULDBLOCK);
 if (!fWriteShutdown && fOutputBuffer.Free() < needed) {

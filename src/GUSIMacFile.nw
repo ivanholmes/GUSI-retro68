@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.5  1998/11/22 23:06:57  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.4  1998/10/11 16:45:19  neeri
 % Ready to release 2.0a2
 %
@@ -54,7 +57,7 @@ A [[GUSIMacDirectory]] implements directory handles on mac directories.
 #include "GUSIDiag.h"
 #include "GUSIConfig.h"
 
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <stddef.h>
 #include <unistd.h>
@@ -897,8 +900,8 @@ virtual ssize_t	read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 ssize_t GUSIMacFileSocket::read(const GUSIScatterer & buffer)
 {
-	long	rest 	= buffer.Length();
-	long	offset	= 0;
+	size_t	rest 	= buffer.Length();
+	size_t	offset	= 0;
 	
 	if (fBeyondEOF)
 		return 0;
@@ -906,7 +909,7 @@ ssize_t GUSIMacFileSocket::read(const GUSIScatterer & buffer)
 	<<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>
 	<<Read directly from file into [[buffer]] if necessary>>
 	<<Start read-ahead if necessary>>
-	long done = buffer.Length() - rest;
+	size_t done = buffer.Length() - rest;
 	fPosition += done;
 
 	return int(done);
@@ -917,7 +920,7 @@ As long as there has been no [[fReadShutdown]], we use the read-ahead buffer.
 <<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>=
 while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 	if (fInputBuffer.Valid()) {
-		long len = rest;
+		size_t len = rest;
 		fInputBuffer.Consume(buffer, len, offset);
 		rest 	-= len;
 	} else {
@@ -939,12 +942,12 @@ If there is still data to be read, read it now.
 if (!rest)
 	return buffer.Length();
 do {
-	long len = rest;
+	size_t len = rest;
 	fReadPB.ioParam.ioCompletion 	= sWakeupProc;
 	fReadPB.ioParam.ioBuffer		= 
 		buffer.Count()==1 ? 
-			static_cast<char *>(buffer.Buffer())+offset 
-		  : fInputBuffer.ProduceBuffer(len);
+			static_cast<Ptr>(buffer.Buffer())+offset 
+		  : static_cast<Ptr>(fInputBuffer.ProduceBuffer(len));
 	fReadPB.ioParam.ioReqCount		= len;
 	PBReadAsync(&fReadPB);
 	<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
@@ -956,7 +959,7 @@ do {
 			offset	+= fReadPB.ioParam.ioActCount;
 		} else {
 			fInputBuffer.ValidBuffer(fReadPB.ioParam.ioBuffer, fReadPB.ioParam.ioActCount);
-			fInputBuffer.Consume(buffer, fReadPB.ioParam.ioActCount, offset);
+			fInputBuffer.Consume(buffer, *reinterpret_cast<size_t *>(&fReadPB.ioParam.ioActCount), offset);
 		}
 		if (rest && len == fReadPB.ioParam.ioActCount)
 			continue;
@@ -993,12 +996,12 @@ ssize_t GUSIMacFileSocket::write(const GUSIGatherer & buffer)
 		<<Insert null bytes beyond EOF>>
 	}
 	
-	long rest 	= buffer.Length();
-	long offset = 0;
+	size_t rest   = buffer.Length();
+	size_t offset = 0;
 	if (!fBlocking && fOutputBuffer.Free() < rest)
 		return GUSISetPosixError(EWOULDBLOCK);
 	while (rest) {
-		long len = rest;
+		size_t len = rest;
 		<<Wait for free buffer space on [[GUSIMacFileSocket]]>>
 		fOutputBuffer.Produce(buffer, len, offset);
 		rest -= len;
@@ -1016,8 +1019,8 @@ long	targetPos = fPosition;
 
 for (lseek(0, SEEK_END); fPosition < targetPos; ) {
 	<<Wait for free buffer space on [[GUSIMacFileSocket]]>>
-	long	size = targetPos - fPosition;
-	Ptr		p = fOutputBuffer.ProduceBuffer(size);
+	size_t	size = targetPos - fPosition;
+	Ptr		p = static_cast<Ptr>(fOutputBuffer.ProduceBuffer(size));
 	memset(p, 0, size);
 	fOutputBuffer.ValidBuffer(p, size);
 	fPosition += size;
@@ -1033,6 +1036,23 @@ if (!fWriteShutdown && !fOutputBuffer.Free()) {
 }
 if (fWriteShutdown)
 	return GUSISetMacError(fWritePB.ioParam.ioResult);
+@
+
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+bool GUSIMacFileSocket::select(bool * canRead, bool * canWrite, bool *)
+{
+	bool cond = false;
+	if (canRead)
+		if (*canRead = fBeyondEOF || fReadAhead || fReadShutdown || fInputBuffer.Valid())
+			cond = true;
+	if (canWrite)
+		if (*canWrite = fBeyondEOF || fWriteShutdown || fOutputBuffer.Free())
+			cond = true;
+		
+	return cond;
+}
 @
 
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
@@ -1173,8 +1193,6 @@ virtual int ftruncate(off_t offset);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 int GUSIMacFileSocket::ftruncate(off_t offset)
 {	
-	long pos;
-	
 	if (lseek(offset, SEEK_SET) == -1)
 		return -1;
 	if (fBeyondEOF)
@@ -1360,6 +1378,7 @@ If a write fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFWriteDone(ParamBlockRec * pb)
 {
+	GUSI_SMESSAGE("Write done.\n");
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
@@ -1387,7 +1406,7 @@ If all data has been delivered and a shutdown is requested, terminate.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFWrite(GUSIMacFileSocket * sock)
 {
-	long	valid = sock->fOutputBuffer.Valid();
+	size_t	valid = sock->fOutputBuffer.Valid();
 	if (!valid) {
 		if (!sock->fWriteShutdown)
 			sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWrite), sock);
@@ -1397,10 +1416,12 @@ static void GUSIMFWrite(GUSIMacFileSocket * sock)
 		sock->fOutputBuffer.ClearDefer();
 		valid = min(valid, sock->fOutputBuffer.Size() >> 1);
 
-		sock->fWritePB.ioParam.ioBuffer		= sock->fOutputBuffer.ConsumeBuffer(valid);
+		sock->fWritePB.ioParam.ioBuffer		= 
+			static_cast<Ptr>(sock->fOutputBuffer.ConsumeBuffer(valid));
 		sock->fWritePB.ioParam.ioReqCount	= valid;
 		sock->fWritePB.ioParam.ioActCount	= 0;
 			
+		GUSI_MESSAGE(("Async write (%x bytes).\n", valid));
 		PBWriteAsync(&sock->fWritePB);		
 	}
 }
@@ -1411,6 +1432,7 @@ If a read fails, the whole write buffer is cleared.
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFReadDone(ParamBlockRec * pb)
 {
+	GUSI_SMESSAGE("Read done.\n");
 	GUSIMacFileSocket * sock = 
 		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
 	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
@@ -1433,7 +1455,7 @@ static void GUSIMFReadDone(ParamBlockRec * pb)
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>=
 static void GUSIMFRead(GUSIMacFileSocket * sock)
 {
-	long	free = sock->fInputBuffer.Free();
+	size_t	free = sock->fInputBuffer.Free();
 	if (free < (sock->fInputBuffer.Size() >> 2)) {
 		if (!sock->fReadShutdown)
 			sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFRead), sock);
@@ -1443,10 +1465,12 @@ static void GUSIMFRead(GUSIMacFileSocket * sock)
 		sock->fInputBuffer.ClearDefer();
 		free = min(free, sock->fInputBuffer.Size() >> 1);
 
-		sock->fReadPB.ioParam.ioBuffer		= sock->fInputBuffer.ProduceBuffer(free);
+		sock->fReadPB.ioParam.ioBuffer		= 
+			static_cast<Ptr>(sock->fInputBuffer.ProduceBuffer(free));
 		sock->fReadPB.ioParam.ioReqCount	= free;
 		sock->fReadPB.ioParam.ioActCount	= 0;
 			
+		GUSI_MESSAGE(("Async read (%x bytes).\n", free));
 		PBReadAsync(&sock->fReadPB);		
 	}
 }
@@ -1496,19 +1520,9 @@ dirent *	GUSIMacDirectory::readdir()
 		
 	++fPos;
 	const GUSICatInfo * info(fDir.CatInfo());
-	fEnt.d_fileno 	= info->dirInfo.ioDrDirID;
-	fEnt.d_type     = info->IsAlias() ? DT_LNK
-	                : info->IsFile()  ? DT_REG
-					:                   DT_DIR;
-	fEnt.d_namlen   = fDir->name[0];
-	
-	memcpy(fEnt.d_name, (char *)fDir->name+1, fEnt.d_namlen);
-	int i = fEnt.d_namlen;
-	do {
-		fEnt.d_name[i++]=0;
-	} while (i&3);
-	
-	fEnt.d_reclen    	= i+8;
+	fEnt.d_ino 		= info->dirInfo.ioDrDirID;	
+	memcpy(fEnt.d_name, (char *)fDir->name+1, fDir->name[0]);
+	fEnt.d_name[fDir->name[0]] = 0;
 	
 	return &fEnt;
 }

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISpecific.nw,v $
+% Revision 1.3  1998/10/11 16:45:25  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.2  1998/08/01 21:32:11  neeri
 % About ready for 2.0a1
 %
@@ -101,25 +104,29 @@ private:
 };
 @ %def GUSISpecificTable
 
+To simplify having a particular variable assume a different instance in every
+thread, we define the [[GUSISpecificData]] template.
 <<Definition of template [[GUSISpecificData]]>>=
-template <class T> 
+template <class T, GUSISpecificDestructor D=nil> 
 class GUSISpecificData {
 public:
 	T & operator*() { return *get(); }
 	T * operator->(){ return get();  }
-private:
-	static GUSISpecific	sKey;
-	T * get();
+	
+	GUSISpecific *	Key() const { return &fKey; }
+	T * get(GUSISpecificTable * table);
+	T * get()					{ return get(GUSIContext::Current()); }
+protected:
+	GUSISpecific	fKey;
 };
 
-template <class T> GUSISpecific GUSISpecificData<T>::sKey;
-template <class T> T * GUSISpecificData<T>::get()
+template <class T, GUSISpecificDestructor D> 
+	T * GUSISpecificData<T,D>::get(GUSISpecificTable * table)
 {
-	GUSISpecificTable * table = GUSIContext::Current();
-	void *				data  = table->GetSpecific(&sKey);
+	void *				data  = table->GetSpecific(&fKey);
 	
 	if (!data)
-		table->SetSpecific(&sKey, data = new T());
+		table->SetSpecific(&fKey, data = new T);
 	
 	return static_cast<T *>(data);
 }
@@ -180,8 +187,10 @@ GUSISpecificTable::~GUSISpecificTable()
 	
 	if (fValues)
 		for (unsigned id = 0; id < fAlloc; ++id) 
-			if (data = fValues[0][id])
+			while (data = fValues[0][id]) {
+				fValues[0][id] = 0;
 				sKeys[0][id]->Destruct(data);
+			}
 }
 @
 
@@ -221,11 +230,11 @@ void GUSISpecificTable::SetSpecific(const GUSISpecific * key, void * value)
 void GUSISpecificTable::DeleteSpecific(const GUSISpecific * key)
 {
 	if (fValues && Valid(key)) {
-		void *& data = fValues[0][key->fID];
+		void * data = fValues[0][key->fID];
 		
-		if (data) {
+		if (data && sKeys[0][key->fID]) {
+			fValues[0][key->fID] = nil;
 			sKeys[0][key->fID]->Destruct(data);
-			data = nil;
 		}
 	}
 }
@@ -261,15 +270,10 @@ void GUSISpecificTable::Register(GUSISpecific * key)
 }
 @
 
+Note that this doesn't call any destructors.
 <<Member functions for class [[GUSISpecificTable]]>>=
 void GUSISpecificTable::Destruct(GUSISpecific * key)
 {
-	for (
-		GUSIContextQueue::iterator i = GUSIContext::begin(); 
-		i != GUSIContext::end(); 
-		++i
-	)
-		i->DeleteSpecific(key);	
 	sKeys[0][key->fID] = nil;
 }
 @

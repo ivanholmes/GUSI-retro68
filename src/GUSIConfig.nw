@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.7  1998/10/11 16:45:10  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.6  1998/08/01 21:32:01  neeri
 % About ready for 2.0a1
 %
@@ -30,8 +33,8 @@
 \section{GUSI Configuration settings}
 
 GUSI stores its global configuration settings in the [[GUSIConfiguration]]Ê
-singleton class. 
-
+singleton class. To create the instance, GUSI calls the [[GUSISetupConfig]]
+hook.
 <<GUSIConfig.h>>=
 #ifndef _GUSIConfig_
 #define _GUSIConfig_
@@ -41,6 +44,7 @@ singleton class.
 #include "GUSIFileSpec.h"
 
 <<Definition of class [[GUSIConfiguration]]>>
+<<Definition of [[GUSISetupConfig]] hook>>
 <<Inline member functions for class [[GUSIConfiguration]]>>
 #endif /* GUSI_SOURCE */
 
@@ -56,6 +60,8 @@ singleton class.
 
 #include <PLStringFuncs.h>
 #include <Resources.h>
+#include <QuickDraw.h>
+#include <LowMem.h>
 
 <<Definition of struct [[GUSIConfigRsrc]]>>
 <<Member functions for class [[GUSIConfiguration]]>>
@@ -71,10 +77,11 @@ public:
 	enum { kNoResource = -1, kDefaultResourceID = 10240 };
 	
 	static GUSIConfiguration * 	Instance();
-	static GUSIConfiguration *	CreateInstance(short resourceID);
+	static GUSIConfiguration *	CreateInstance(short resourceID = kDefaultResourceID);
 	
 	<<Type and creator rules for newly created files>>
 	<<Automatic cursor spin>>
+	<<Automatic initialization of QuickDraw>>
 	<<Various flags>>
 protected:
 	GUSIConfiguration(short resourceID = kDefaultResourceID);
@@ -108,10 +115,18 @@ To simplify Macintosh friendly ports of simple, I/O bound programs it is
 possible to specify automatic yielding on read() and write() calls. 
 [[AutoSpin()]] will spin a cursor and/or yield the CPU if desired.
 <<Automatic cursor spin>>=
-	char		fAutoSpin;
+char		fAutoSpin;
 
-	void AutoSpin() const;
+void AutoSpin() const;
 @ %def 	GUSIConfiguration::AutoSpin
+
+GUSI applications can crash hard if QuickDraw is not initialized. Therefore, we
+offer to initialize it automatically with the [[fAutoInitGraf]] feature.
+<<Automatic initialization of QuickDraw>>=
+bool		fAutoInitGraf;
+
+void		AutoInitGraf();
+@ %def GUSIConfiguration::AutoInitGraf
 
 Due to the organization of a UNIX filesystem, it is fairly easy to find
 out how many subdirectories a given directory has, since the [[nlink]] field of 
@@ -123,12 +138,6 @@ stat() gives the total number of entries in the directory[[+2]] as a conservativ
 estimate.
 <<Various flags>>=
 bool 		fAccurateStat;
-@
-
-GUSI applications can crash hard if QuickDraw is not initialized. Therefore, we
-offer to initialize it automatically with the [[fAutoInitGraf]] feature.
-<<Various flags>>=
-bool		fAutoInitGraf;
 @
 
 The [[fSigPipe]] feature causes a signal [[SIGPIPE]] to be raised if an attempt
@@ -148,6 +157,12 @@ event handling routine.
 bool		fHandleAppleEvents;
 @
 
+To create the sole instance of [[GUSIConfiguration]], we call [[GUSISetupConfig]]
+which has to call [[GUSIConfiguration::CreateInstance()]].
+<<Definition of [[GUSISetupConfig]] hook>>=
+extern "C" void GUSISetupConfig();
+@ %def GUSISetupConfig
+
 \subsection{Implementation of configuration settings}
 
 The sole instance of [[GUSIConfiguration]] is created on demand.
@@ -161,6 +176,8 @@ GUSIConfiguration * GUSIConfiguration::sInstance = nil;
 inline GUSIConfiguration * GUSIConfiguration::Instance()
 {
 	if (!sInstance)
+		GUSISetupConfig();
+	if (!sInstance)
 		sInstance = new GUSIConfiguration();
 	
 	return sInstance;
@@ -172,6 +189,15 @@ inline GUSIConfiguration * GUSIConfiguration::CreateInstance(short resourceID)
 		sInstance = new GUSIConfiguration(resourceID);
 	
 	return sInstance;
+}
+@
+
+The default implementation of [[GUSISetupConfig]] simply creates the instance.
+Feel free to override it.
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSISetupConfig()
+{
+	GUSIConfiguration::CreateInstance();
 }
 @
 
@@ -227,6 +253,28 @@ inline void GUSIConfiguration::AutoSpin() const
 void GUSIConfiguration::DoAutoSpin() const
 {
 	GUSIContext::Yield(false);
+}
+@
+
+[[AutoInitGraf()]] works rather similarly to [[AutoSpin]].
+<<Privatissima of [[GUSIConfiguration]]>>=
+void DoAutoInitGraf();
+@
+
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::AutoInitGraf()
+{
+	if (fAutoInitGraf)
+		DoAutoInitGraf();
+}
+@
+
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSIConfiguration::DoAutoInitGraf()
+{
+	if (*(GrafPtr **) LMGetCurrentA5() != &qd.thePort)
+		InitGraf(&qd.thePort);
+	fAutoInitGraf	=	false;	
 }
 @
 
@@ -293,9 +341,9 @@ if (fNumSuffices && (fSuffices = new FileSuffix[fNumSuffices])) {
 }
 @
 
-We enable an automatic spin on read/write by default.
+We disable automatic spin on read/write by default.
 <<Set defaults for [[GUSIConfiguration]] members>>=
-fAutoSpin = 1;
+fAutoSpin = 0;
 <<Read configuration resource into [[GUSIConfiguration]]>>=
 if (size >= 9)
 	fAutoSpin = rsrc[0]->fAutoSpin;

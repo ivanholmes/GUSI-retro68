@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContextQueue.nw,v $
+% Revision 1.3  1998/08/02 11:20:07  neeri
+% Fixed some typos
+%
 % Revision 1.2  1998/08/01 21:32:02  neeri
 % About ready for 2.0a1
 %
@@ -44,6 +47,10 @@ typedef struct GUSIContextQueue GUSIContextQueue;
 
 <<GUSIContextQueue.cp>>=
 #include "GUSIInternal.h"
+
+#define GUSI_DIAG GUSI_DIAG_CAUTIOUS
+#include "GUSIDiag.h"
+
 #include "GUSIContextQueue.h"
 #include "GUSIContext.h"
 
@@ -171,7 +178,7 @@ are enough other free elements.
 <<Implementation of context queues>>=
 void GUSIContextQueue::element::operator delete(void * elem, size_t)
 {
-	header * h = reinterpret_cast<header *>(elem);
+	header * h = static_cast<header *>(elem);
 	header * b;
 	header * p = 0;
 	
@@ -295,6 +302,7 @@ void GUSIContextQueue::push_back(GUSIContext * context)
 <<Implementation of context queues>>=
 void GUSIContextQueue::Wakeup()
 {
+	GUSI_MESSAGE(("Wakeup #%h\n", this));
 	for (element * cur = fFirst; cur; cur = cur->fNext) 
 		cur->fContext->Wakeup();
 }

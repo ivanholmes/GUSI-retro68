@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestHttpD.nw,v $
+% Revision 1.3  1998/10/25 11:57:42  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.2  1998/10/11 16:45:28  neeri
 % Ready to release 2.0a2
 %
@@ -31,7 +34,7 @@ This program implements an extremely primitive HTTP daemon.
 #include <fcntl.h>
 #include <stdio.h>
 
-#include <GUSIMTTcp.h>
+#include <GUSIDiag.h>
 
 <<Global state for [[TestHttpD]]>>
 <<Auxiliary procedures for [[TestHttpD]]>>
@@ -48,8 +51,11 @@ pthread_cond_t	gPendingCond		= PTHREAD_COND_INITIALIZER;
 @
 
 <<Main program for [[TestHttpD]]>>=
+extern char * GUSI_diag_log;
+
 void main()
 {
+	GUSI_diag_log = "TestHTTPd";
 	<<Create listener socket>>
 	<<Create completion pipe>>
 	<<Handle events>>
@@ -92,6 +98,7 @@ for (;;) {
 	if (select(32, &fd, NULL, NULL, NULL)) {
 		if (FD_ISSET(listener, &fd)) {
 			<<Create a new client>>
+			<<Report connection>>
 		}
 		if (FD_ISSET(done[0], &fd)) 
 			break;
@@ -103,6 +110,18 @@ Each incoming connection is immediately delegated to a new thread.
 <<Create a new client>>=
 int 		client = accept(listener, NULL, NULL);
 pthread_t	thread;
+
+pthread_create(&thread, 0, Handler, (void *)client);
+pthread_detach(thread);
+
+pthread_mutex_lock(&gPendingMutex);
+++gPending;
+pthread_mutex_unlock(&gPendingMutex);
+@
+
+Looking up the IP number is quite slow, so we only do that after starting the 
+thread.
+<<Report connection>>=
 sockaddr_in	peer;
 socklen_t	len = sizeof(sockaddr_in);
 
@@ -111,18 +130,10 @@ if (getpeername(client, (sockaddr *)&peer, &len)) {
 } else {
 	hostent * host = gethostbyaddr(&peer.sin_addr, sizeof(in_addr), AF_INET);
 	if (host)
-		cerr << "Connection from " << host->h_name << " [" 
-			 << inet_ntoa(peer.sin_addr) << "]" << endl;
+		GUSI_MESSAGE(("Connection from %s [%s]\n", host->h_name, inet_ntoa(peer.sin_addr)));
 	else
-		cerr << "Connection from " << inet_ntoa(peer.sin_addr) << endl;
+		GUSI_MESSAGE(("Connection from %s\n", inet_ntoa(peer.sin_addr)));
 }
-
-pthread_mutex_lock(&gPendingMutex);
-++gPending;
-pthread_mutex_unlock(&gPendingMutex);
-
-pthread_create(&thread, 0, Handler, (void *)client);
-pthread_detach(thread);
 @
 
 Finally, we wait for [[gPending]] to reach zero again, at which point all
@@ -210,6 +221,9 @@ All our replies use the same header
 const char * gReplyHeader = 
 	"HTTP/1.0 200 OK\015\012"
 	"Content-Type: text/plain\015\012\015\012";
+const char * gErrorHeader = 
+	"HTTP/1.0 404 Not Found\015\012"
+	"Content-Type: text/plain\015\012\015\012";
 <<Auxiliary procedures for [[TestHttpD]]>>=
 void HandleCGI(int socket, char * request)
 {
@@ -236,19 +250,36 @@ void HandleFile(int socket, char * request)
 {
 	for (char * slash = request; slash = strchr(slash, '/'); )
 		*slash = ':';
-	write(socket, gReplyHeader, strlen(gReplyHeader));
 	FILE * file = fopen(request, "r");
 	FILE * sock = fdopen(socket, "w");
-	int    ch;
 	
-	while ((ch = fgetc(file)) != EOF) {
-		fputc(ch, sock);
-		if (ch == '\015')
-			fputc('\012', sock);
+	if (file) {
+		fputs(gReplyHeader, sock);
+		<<Copy [[file]] to [[sock]] with EOL translation>>
+	} else {
+		fputs(gErrorHeader, sock);
+		<<Report an error>>
 	}
 	fclose(file);
 	fclose(sock);
 }
+@
+
+<<Copy [[file]] to [[sock]] with EOL translation>>=
+int    ch;
+
+while ((ch = fgetc(file)) != EOF) {
+	fputc(ch, sock);
+	if (ch == '\015') {
+		fputc('\012', sock);
+		if (ferror(sock))
+			break;
+	}
+}
+@
+
+<<Report an error>>=
+fputs("Yo! That URL is busted!\015\012", sock);
 @
 
 \end{document}

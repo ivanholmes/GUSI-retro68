@@ -1,0 +1,290 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIOpenTransport.nw-	OpenTransport sockets
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIOpenTransport.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Open Transport TCP/IP sockets}
+
+For TCP and UDP, we don't need to define any socket classes, just 
+strategy classes.
+<<GUSIOTInet.h>>=
+#ifndef _GUSIOTInet_
+#define _GUSIOTInet_
+
+#ifdef GUSI_SOURCE
+
+#include <sys/cdefs.h>
+
+__BEGIN_DECLS
+<<Definition of [[GUSIwithOTInetSockets]]>>
+__END_DECLS
+
+#endif /* GUSI_SOURCE */
+
+#endif // _GUSIOTInet_
+@
+
+<<GUSIOTInet.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIOTInet.h"
+#include "GUSIOpenTransport.h"
+#include "GUSIOTNetDB.h"
+#include "GUSIInet.h"
+#include "GUSIDiag.h"
+
+#include <stdlib.h>
+#include <errno.h>
+#include <netinet/in.h>
+
+#undef AF_INET
+#undef IP_OPTIONS
+#undef IP_TOS
+#undef IP_TTL
+#undef IP_HDRINCL
+#undef IP_MULTICAST_IF
+#undef IP_MULTICAST_TTL
+#undef IP_MULTICAST_LOOP
+#undef IP_ADD_MEMBERSHIP
+#undef IP_DROP_MEMBERSHIP
+
+#include <OpenTptInternet.h>
+
+<<Definition of class [[GUSIOTTcpFactory]]>>
+<<Definition of class [[GUSIOTUdpFactory]]>>
+<<Definition of class [[GUSIOTInetStrategy]]>>
+<<Definition of class [[GUSIOTTcpStrategy]]>>
+<<Definition of class [[GUSIOTUdpStrategy]]>>
+<<Member functions for class [[GUSIOTTcpFactory]]>>
+<<Member functions for class [[GUSIOTUdpFactory]]>>
+<<Member functions for class [[GUSIOTInetStrategy]]>>
+<<Member functions for class [[GUSIOTTcpStrategy]]>>
+<<Member functions for class [[GUSIOTUdpStrategy]]>>
+<<Implementation of [[GUSIwithOTInetSockets]]>>
+@
+
+\subsection{Definition of Open Transport Internet hooks}
+
+<<Definition of [[GUSIwithOTInetSockets]]>>=
+void GUSIwithOTInetSockets();
+void GUSIwithOTTcpSockets();
+void GUSIwithOTUdpSockets();
+@ %def GUSIwithOTInetSockets
+
+\subsection{Definition of [[GUSIOTTcpFactory]]}
+
+The only way that the [[GUSIOTTcpFactory]] differs from the [[GUSIOTFactory]]
+is that it defines a strategy and an instantiation mechanism.
+<<Definition of class [[GUSIOTTcpFactory]]>>=
+class GUSIOTTcpFactory : public GUSIOTStreamFactory {
+public:
+	static GUSISocketFactory * Instance();
+protected:
+	GUSIOTTcpFactory()				{}
+	
+	virtual GUSIOTStrategy *Strategy(int domain, int type, int protocol);
+private:
+	<<Privatissima of [[GUSIOTTcpFactory]]>>
+};
+@ %def GUSIOTTcpFactory
+
+\subsection{Definition of [[GUSIOTUdpFactory]]}
+
+The [[GUSIOTUdpFactory]] is the datagram equivalent of [[GUSIOTTcpFactory]].
+<<Definition of class [[GUSIOTUdpFactory]]>>=
+class GUSIOTUdpFactory : public GUSIOTDatagramFactory {
+public:
+	static GUSISocketFactory * Instance();
+protected:
+	GUSIOTUdpFactory()				{}
+	
+	virtual GUSIOTStrategy *Strategy(int domain, int type, int protocol);
+private:
+	<<Privatissima of [[GUSIOTUdpFactory]]>>
+};
+@ %def GUSIOTUdpFactory
+
+\subsection{Definition of [[GUSIOTInetStrategy]]}
+
+TCP and UDP sockets use different creation configurations, but the same 
+address packing routines.
+<<Definition of class [[GUSIOTInetStrategy]]>>=
+class GUSIOTInetStrategy : public GUSIOTStrategy {
+protected:
+	virtual	int	PackAddress(const void * address, socklen_t len, TNetbuf & addr, bool non_null);
+	virtual	int	UnpackAddress(const TNetbuf & addr, void * address, socklen_t * len);
+};
+@ %def GUSIOTInetStrategy
+
+\subsection{Definition of [[GUSIOTTcpStrategy]]}
+
+The [[GUSIOTTcpStrategy]] defines the configuration for TCP sockets
+<<Definition of class [[GUSIOTTcpStrategy]]>>=
+class GUSIOTTcpStrategy : public GUSIOTInetStrategy {
+protected:
+	virtual const char *	ConfigPath();
+};
+@ %def GUSIOTTcpStrategy
+
+\subsection{Definition of [[GUSIOTUdpStrategy]]}
+
+The [[GUSIOTUdpStrategy]] defines the configuration for UDP sockets
+<<Definition of class [[GUSIOTUdpStrategy]]>>=
+class GUSIOTUdpStrategy : public GUSIOTInetStrategy {
+protected:
+	virtual const char *	ConfigPath();
+};
+@ %def GUSIOTUdpStrategy
+
+\subsection{Implementation of [[GUSIOTTcpFactory]]}
+
+<<Privatissima of [[GUSIOTTcpFactory]]>>=
+static GUSISocketFactory *	sInstance;
+<<Member functions for class [[GUSIOTTcpFactory]]>>=
+GUSISocketFactory *	GUSIOTTcpFactory::sInstance;
+
+GUSISocketFactory * GUSIOTTcpFactory::Instance()
+{
+	if (!sInstance)
+		sInstance = new GUSIOTTcpFactory;
+	return sInstance;
+}
+@
+
+The real smarts of [[GUSIOTTcpFactory]] are in the [[Strategy]] member
+function.
+<<Member functions for class [[GUSIOTTcpFactory]]>>=
+GUSIOTStrategy * GUSIOTTcpFactory::Strategy(int, int, int)
+{
+	static GUSIOTStrategy * tcpStrategy = new GUSIOTTcpStrategy;
+		
+	return tcpStrategy;
+}
+@
+
+\subsection{Implementation of [[GUSIOTUdpFactory]]}
+
+<<Privatissima of [[GUSIOTUdpFactory]]>>=
+static GUSISocketFactory *	sInstance;
+<<Member functions for class [[GUSIOTUdpFactory]]>>=
+GUSISocketFactory *	GUSIOTUdpFactory::sInstance;
+
+GUSISocketFactory * GUSIOTUdpFactory::Instance()
+{
+	if (!sInstance)
+		sInstance = new GUSIOTUdpFactory;
+	return sInstance;
+}
+@
+
+The real smarts of [[GUSIOTUdpFactory]] are in the [[Strategy]] member
+function.
+<<Member functions for class [[GUSIOTUdpFactory]]>>=
+GUSIOTStrategy * GUSIOTUdpFactory::Strategy(int, int, int)
+{
+	static GUSIOTStrategy * udpStrategy = new GUSIOTUdpStrategy;
+		
+	return udpStrategy;
+}
+@
+
+\subsection{Implementation of [[GUSIOTInetStrategy]]}
+
+[[GUSIOTInetStrategy]] defines the packing and unpacking functions.
+<<Member functions for class [[GUSIOTInetStrategy]]>>=
+int	GUSIOTInetStrategy::PackAddress(const void * address, socklen_t len, TNetbuf & addr, bool non_null)
+{
+	const sockaddr_in *name	=	(const sockaddr_in *)address;
+	<<Sanity checks for [[GUSIOTInetStrategy::PackAddress]]>>
+	OTInitInetAddress(
+		reinterpret_cast<InetAddress *>(addr.buf), 
+		name->sin_port, name->sin_addr.s_addr);
+	addr.len = 16;
+	
+	return 0;
+}
+<<Sanity checks for [[GUSIOTInetStrategy::PackAddress]]>>=
+if (!GUSI_ASSERT_CLIENT(
+		len >= sizeof(struct sockaddr_in),
+		("PackAddress: address len %d < %d\n", len, sizeof(struct sockaddr_in)))
+)
+	return GUSISetPosixError(EINVAL);
+if (!GUSI_ASSERT_CLIENT(
+		name->sin_family == AF_INET,
+		("PackAddress: family %d != %d\n", name->sin_family, AF_INET))
+)
+	return GUSISetPosixError(EAFNOSUPPORT);
+if (non_null && (!name->sin_addr.s_addr || !name->sin_port))
+	return GUSISetPosixError(EADDRNOTAVAIL);
+@
+
+<<Member functions for class [[GUSIOTInetStrategy]]>>=
+int	GUSIOTInetStrategy::UnpackAddress(const TNetbuf & addr, void * address, socklen_t * len)
+{
+	sockaddr_in *name	=	(sockaddr_in *)address;
+	<<Sanity checks for [[GUSIOTInetStrategy::UnpackAddress]]>>
+	const InetAddress * otaddr = reinterpret_cast<InetAddress *>(addr.buf);
+	name->sin_family 		= AF_INET;
+	name->sin_port   		= otaddr->fPort;
+	name->sin_addr.s_addr 	= otaddr->fHost;
+	*len					= sizeof(struct sockaddr_in);
+	
+	return 0;
+}
+<<Sanity checks for [[GUSIOTInetStrategy::UnpackAddress]]>>=
+if (!GUSI_ASSERT_CLIENT(
+		*len >= sizeof(struct sockaddr_in),
+		("UnpackAddress: address len %d < %d\n", len, sizeof(struct sockaddr_in)))
+)
+	return GUSISetPosixError(EINVAL);
+@
+
+\subsection{Implementation of [[GUSIOTTcpStrategy]]}
+
+[[GUSIOTTcpStrategy]] merely needs to define the creation options.
+<<Member functions for class [[GUSIOTTcpStrategy]]>>=
+const char * GUSIOTTcpStrategy::ConfigPath()
+{
+	return kTCPName;
+}
+@
+
+\subsection{Implementation of [[GUSIOTUdpStrategy]]}
+
+[[GUSIOTUdpStrategy]] merely needs to define the creation options.
+<<Member functions for class [[GUSIOTUdpStrategy]]>>=
+const char * GUSIOTUdpStrategy::ConfigPath()
+{
+	return kUDPName;
+}
+@
+
+\subsection{Implementation of Open Transport Internet hooks}
+
+
+<<Implementation of [[GUSIwithOTInetSockets]]>>=
+void GUSIwithOTTcpSockets()
+{
+	gGUSIInetFactories.AddFactory(SOCK_STREAM, 0, GUSIOTTcpFactory::Instance());
+	GUSIOTNetDB::Instantiate();
+}
+
+void GUSIwithOTUdpSockets()
+{
+	gGUSIInetFactories.AddFactory(SOCK_DGRAM, 0, GUSIOTUdpFactory::Instance());
+	GUSIOTNetDB::Instantiate();
+}
+
+void GUSIwithOTInetSockets()
+{
+	GUSIwithOTTcpSockets();
+	GUSIwithOTUdpSockets();
+}
+@
+
+\end{document}

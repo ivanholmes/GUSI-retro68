@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.7  1998/10/25 11:57:33  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.6  1998/10/11 16:45:09  neeri
 % Ready to release 2.0a2
 %
@@ -61,7 +64,6 @@ first by all GUSI source files.
 #ifdef GUSI_SOURCE
 
 #include <errno.h>
-#include <sys/errno.h>
 #include <sys/cdefs.h>
 
 #include <memory>
@@ -83,10 +85,10 @@ first by all GUSI source files.
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
 
-#include <sys/errno.h>
+#include <errno.h>
 #include <netdb.h>
 
-#include <Types.h>
+#include <MacTypes.h>
 #include <Events.h>
 #include <Files.h>
 #include <OSUtils.h>
@@ -120,7 +122,7 @@ GUSIHook GUSIGetHook(OSType code);
 @ %def GUSIHook GUSIGetHook GUSISetHook
 
 Currently, three hooks are supported: [[GUSI_SpinHook]] defines a function to 
-be called when GUSI waits on an event and the thread manager is not active.
+be called when GUSI waits on an event.
 [[GUSI_ExecHook]] defines a function that determines whether a file is to be 
 considered ``executable''. [[GUSI_EventHook]] defines a routine that is called
 when a certain event happens. To install an event hook, pass [[GUSI_EventHook]]
@@ -128,7 +130,7 @@ plus the event code. A few events, that is mouse-down and high level events,
 are handled automatically by GUSI. Passing [[-1]] for the hook disables default
 handling of an event.
 <<Definition of hook handling>>=
-typedef bool	(*GUSISpinFn)(long msec);
+typedef bool	(*GUSISpinFn)(bool wait);
 #define GUSI_SpinHook	'spin'
 
 struct FSSpec;
@@ -253,12 +255,10 @@ case GUSI_SpinHook:
 Here is the exec hook. I guess you see the pattern now
 <<Hook variables>>=
 GUSIExecFn gGUSIExecHook;
-@
 <<Hook setter code>>=
 case GUSI_ExecHook:
 	gGUSIExecHook = (GUSIExecFn) hook;
 	break;
-@
 <<Hook getter code>>=
 case GUSI_ExecHook:
 	return (GUSIHook) gGUSIExecHook;
@@ -269,7 +269,6 @@ The event hook is somewhat different as it is a whole array of hooks.
 const short kGUSIDefaultEventMask = mDownMask+highLevelEventMask;
 short		gGUSIEventMask		  = kGUSIDefaultEventMask;
 GUSIEventFn	gGUSIEventHook[16];
-@
 <<Hook setter code>>=
 case GUSI_EventHook + nullEvent:
 case GUSI_EventHook + mouseDown:
@@ -313,7 +312,7 @@ case GUSI_EventHook + activateEvt:
 case GUSI_EventHook + osEvt:
 	return (GUSIHook) gGUSIEventHook[code - GUSI_EventHook];
 case GUSI_EventHook + kHighLevelEvent:
-	return (GUSIHook) 0;
+	return (GUSIHook) ((gGUSIEventMask & highLevelEventMask) ? 0 : -1);
 @
 
 \subsection{Implementation of error handling}
@@ -425,12 +424,9 @@ void GUSIHandleNextEvent(long sleepTime)
 			}
 			break;
 		case kHighLevelEvent:
-			if (!gGUSIEventHook[kHighLevelEvent]) {
-				AEProcessAppleEvent(&event);	// Ignore errors
+			AEProcessAppleEvent(&event);	// Ignore errors
 				
-				return;
-			}
-			break;
+			return;
 		}
 
 	if (gGUSIEventHook[event.what])

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.5  1998/11/22 23:07:00  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.4  1998/10/25 11:57:38  neeri
 % Ready to release 2.0a3
 %
@@ -49,7 +52,7 @@ The [[GUSIPipeFactory]] singleton creates pairs of [[GUSIPipeSockets]].
 #include "GUSIBasics.h"
 #include "GUSIBuffer.h"
 
-#include <sys/errno.h>
+#include <errno.h>
 
 <<Definition of class [[GUSIPipeSocket]]>>
 <<Inline member functions for class [[GUSIPipeSocket]]>>
@@ -178,7 +181,7 @@ virtual ssize_t read(const GUSIScatterer & buffer);
 <<Member functions for class [[GUSIPipeSocket]]>>=
 ssize_t GUSIPipeSocket::read(const GUSIScatterer & buffer)
 {
-	long	len 	= buffer.Length();
+	size_t	len 	= buffer.Length();
 	
 	if (!fBuffer.Valid()) {
 		<<No more data in [[GUSIPipeSocket]], check for EOF and consider waiting>>
@@ -213,9 +216,9 @@ virtual ssize_t	write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSIPipeSocket]]>>=
 ssize_t GUSIPipeSocket::write(const GUSIGatherer & buffer)
 {
-	long buflen = buffer.Length();
-	long len;
-	long offset = 0;
+	size_t buflen = buffer.Length();
+	size_t len;
+	size_t offset = 0;
 	
 restart:
 	if (Shutdown())
@@ -226,7 +229,7 @@ restart:
 	fPeer->fBuffer.Produce(buffer, buflen, offset);
 	WakeupPeer();
 	
-	return (int) buffer.Length();
+	return (size_t) buffer.Length();
 }
 @
 

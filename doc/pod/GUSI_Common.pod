@@ -260,12 +260,12 @@ The descriptor table is full.
 removes the access path associated with the descriptor, and
 closes the file or socket if the last access path referring to it was removed.
 
-=item C<int socketpair(int domain, int type, int protocol, int *fds)>
+=item C<int socketpair(int domain, int type, int protocol, int fds[2])>
 
 creates, in C<fds[0]> and C<fds[1]>, an unnamed pair if indistinguishable sockets
 in the indicated domain (currently only C<AF_LOCAL> is accepted).
 
-=item C<int pipe(int *fds)>
+=item C<int pipe(int fds[2])>
 
 is a shorthand notion for 
 
@@ -289,7 +289,7 @@ It is possible, but not required, to call C<connect()> for datagram sockets.
 
 =over 4
 
-=item C<int bind(int s, const struct sockaddr *name, int namelen)> 
+=item C<int bind(int s, const struct sockaddr *name, socklen_t namelen)> 
 
 binds a socket to its address. The format of the address is different for every 
 socket family. 
@@ -313,7 +313,7 @@ There is already another socket with this address.
 turns a socket into a listener. C<qlen> determines how many clients can 
 concurrently wait for a connection.
 
-=item C<int accept(int s, struct sockaddr *addr, int *addrlen)> 
+=item C<int accept(int s, struct sockaddr *addr, socklen_t *addrlen)> 
 
 accepts a connection for a socket I<on a new socket> and returns the descriptor 
 of the new socket. If C<addr> is not C<NULL>, the address of the connecting socket
@@ -336,7 +336,7 @@ The socket is nonblocking and no socket is trying to connect.
 
 =back
 
-=item C<int connect(int s, const struct sockaddr *addr, int addrlen)> 
+=item C<int connect(int s, const struct sockaddr *addr, socklen_t addrlen)> 
 
 tries to connect to the socket whose address is in C<addr>. If the socket is 
 nonblocking and the connection cannot be made immediately, C<connect()> returns 
@@ -379,7 +379,7 @@ C<readv()>, C<recv()>, C<recvfrom()>, or C<recvmsg()>.
 
 =over 4
 
-=item C<int read(int s, char *buffer, unsigned buflen)> 
+=item C<int read(int s, void *buffer, size_t buflen)> 
 
 reads up to C<buflen> bytes from the socket. C<read()> for sockets differs from 
 C<read()> for files mainly in that it may read fewer than the requested number 
@@ -402,17 +402,17 @@ the C<iov>Êarray, always filling one buffer completely before proceeding to the
 next. C<iovec> is defined as follows:
 
     struct iovec {
-      caddr_t  iov_base;   /* Address of this buffer */
-      int   iov_len;       /* Length of the buffer */
+      void *  iov_base;  /* Address of this buffer */
+      size_t  iov_len;   /* Length of the buffer */
     };
 
-=item C<int recv(int s, void *buffer, int buflen, int flags)> 
+=item C<int recv(int s, void *buffer, size_t buflen, int flags)> 
 
 is identical to C<read()>, except for the C<flags> parameter. If the C<MSG_OOB> 
 flag is set for a stream socket that supports out-of-band data, C<recv()> reads 
 out-of-band data.
 
-=item C<int recvfrom(int s, void *buffer, int buflen, int flags, void *from, int *fromlen)>
+=item C<int recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, socklen_t *fromlen)>
 
 is the equivalent of C<recv()> for unconnected datagram sockets. If C<from> is not
 C<NULL>, it will be set to the address of the sender of the message.
@@ -431,7 +431,7 @@ C<recvfrom()>. C<msghdr> is defined as follows:
       int      msg_accrightslen;
     };
 
-=item C<int write(int s, char *buffer, unsigned buflen)> 
+=item C<int write(int s, void *buffer, size_t buflen)> 
 
 writes up to C<buflen> bytes to the socket. As opposed to C<read()>, C<write()> 
 for nonblocking sockets always blocks until all bytes are written or an error 
@@ -453,13 +453,13 @@ performs the same action, but gathers the output data from the C<count> buffers 
 the C<iov>Êarray, always sending one buffer completely before proceeding to the
 next.
 
-=item C<int send(int s, void *buffer, int buflen, int flags)> 
+=item C<int send(int s, void *buffer, size_t buflen, int flags)> 
 
 is identical to C<write()>, except for the C<flags> parameter. If the C<MSG_OOB> 
 flag is set for a stream socket that supports out-of-band data, C<send()> sends 
 an out-of-band message.
 
-=item C<int sendto(int s, void *buffer, int buflen, int flags, void *to, int *tolen)>
+=item C<int sendto(int s, void *buffer, size_t buflen, int flags, struct sockaddr *to, socklen_t tolen)>
 
 is the equivalent of C<send()> for unconnected datagram sockets. The message will
 be sent to the socket whose address is given in C<to>.
@@ -516,31 +516,31 @@ C<dup()> or C<dup2()>.
 
 =over 4
 
-=item C<int getsockname(int s, struct sockaddr *name, int *namelen)> 
+=item C<int getsockname(int s, struct sockaddr *name, socklen_t *namelen)> 
 
 returns in C<*name> the address the socket is bound to. C<*namelen> should be set 
 to the maximum length of C<name> and will be set by C<getsockname()> to the actual 
 length of the name.
 
-=item C<int getpeername(int s, struct sockaddr *name, int *namelen)> 
+=item C<int getpeername(int s, struct sockaddr *name, socklen_t *namelen)> 
 
 returns in C<*name> the address of the socket that this socket is connected to. 
 C<*namelen> should be set to the maximum length of C<name> and will be set by 
 C<getpeername()> to the actual length of the name.
 
-=item C<int ioctl(int d, unsigned int request, long *argp)> 
+=item C<int ioctl(int d, unsigned int request, ...)> 
 
 performs various operations on the socket, depending on the C<request>. The 
 following codes are valid for all socket families:
 
 =over 4
 
-=item C<FIONBIO>
+=item C<ioctl(d, FIONBIO, int * argp)>
 
-Make the socket blocking if the C<long> pointed to by argp is C<0>, else
+Make the socket blocking if the C<int> pointed to by argp is C<0>, else
 make it nonblocking.
 
-=item C<FIONREAD>
+=item C<ioctl(d, FIONREAD, int * argp)>
 
 Set C<*argp> to the number of bytes waiting to be read.
 

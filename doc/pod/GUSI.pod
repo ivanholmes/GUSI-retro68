@@ -25,7 +25,6 @@ For ease of access, the manual has been split up into a number of sections:
    GUSI_Sockets   Routines specific to network descriptors.
    GUSI_Threads   Routines to manage multiple threads of execution in a program.
    GUSI_Misc      Miscellaneous routines
-   GUSI_Advanced  Advanced techniques  
 
 =head2 Copying
 
@@ -104,6 +103,60 @@ a bizzare misinterpetation of the documentation on my part.
 
 The BSD only C<scandir()> function has been dropped.
 
+=item *
+
+Many adjustments were made for UNIX 98 compatibility:
+
+=over 4
+
+=item [[select]] is now in F<sys/time.h>.
+
+=item Socket length arguments are now of type [[socklen_t]].
+
+=back
+
+=back
+
+=head2 Literature
+
+This manual is by no means a complete reference, let alone a suitable tutorial
+for the APIs covered. I found the following books the best texts in their fields:
+
+=over 4
+
+=item *
+
+For POSIX programming in general:
+
+	Advanced Programming in the UNIX Environment
+	W. Richard Stevens, Addison-Wesley
+	
+=item * 
+
+For socket programming:
+
+	UNIX Network Programming, 2nd ed.
+	W. Richard Stevens, Prentice Hall
+	
+=item *
+
+For threads programming:
+
+	Programming with POSIX Threads
+	David R. Butenhof, Addison-Wesley
+
+=item *
+
+As a comprehensive UNIX 98 reference:
+
+	CAE Specification: System Interfaces and Headers Issue 5
+	The Open Group
+	
+A free online version of this document, as well as ordering information for the
+(expensive) hardcopy edition, is available at
+
+	http://www.opengroup.org/pubs/catalog/t912.htm
+
 =back
 
 =head2 Acknowledgements
@@ -115,6 +168,6 @@ in the README file.
 Although probably no trace of it remains in today's code, GUSI grew from a 
 socket library written by Charlie Reiman.
 
-Many of the header files in the C<:include:> subdirectory are adapted from BSD 
+Many of the header files in the F<:include:> subdirectory are adapted from BSD 
 4.4-lite, therefore: This product includes software developed by the University of 
 California, Berkeley and its contributors.

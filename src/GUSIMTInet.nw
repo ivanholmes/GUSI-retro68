@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.6  1998/10/25 11:57:35  neeri
+% Ready to release 2.0a3
+%
 % Revision 1.5  1998/10/11 16:45:16  neeri
 % Ready to release 2.0a2
 %
@@ -66,7 +69,7 @@ __END_DECLS
 #include "GUSIFSWrappers.h"
 
 #include <stdlib.h>
-#include <sys/errno.h>
+#include <errno.h>
 
 #include <Devices.h>
 
@@ -197,7 +200,6 @@ GUSIMTInetSocket::GUSIMTInetSocket()
 {
 	memset(&fSockAddr, 0, sizeof(sockaddr_in));
 	fSockAddr.sin_family	= AF_INET;
-	fSockAddr.sin_len		= sizeof(sockaddr_in);
 	
 	fPeerAddr = fSockAddr;
 }

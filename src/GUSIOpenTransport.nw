@@ -1,0 +1,1067 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIOpenTransport.nw-	OpenTransport sockets
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIOpenTransport.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Open Transport socket infrastructure}
+
+A [[GUSIOTSocket]]Êdefines a class of Open Transport sockets. Since most 
+families differ only in a few details, like address representation, we
+abstract the typical differences in a strategy class [[GUSIOTStrategy]].
+<<GUSIOpenTransport.h>>=
+#ifndef _GUSIOpenTransport_
+#define _GUSIOpenTransport_
+
+#ifdef GUSI_INTERNAL
+
+#include "GUSISocket.h"
+#include "GUSISocketMixins.h"
+#include "GUSIFactory.h"
+
+#undef O_ASYNC
+#undef O_NDELAY
+#undef O_NONBLOCK
+
+#include <OpenTransport.h>
+
+<<Definition of class [[GUSIOTStrategy]]>>
+<<Definition of class [[GUSIOTFactory]]>>
+<<Definition of class [[GUSIOTStreamFactory]]>>
+<<Definition of class [[GUSIOTDatagramFactory]]>>
+<<Definition of template [[GUSIOT]]>>
+<<Definition of class [[GUSIOTSocket]]>>
+<<Definition of class [[GUSIOTStreamSocket]]>>
+<<Definition of class [[GUSIOTDatagramSocket]]>>
+
+#endif /* GUSI_INTERNAL */
+
+#endif // _GUSIOpenTransport_
+@
+
+<<GUSIOpenTransport.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIOpenTransport.h"
+#include "GUSIDiag.h"
+
+#include <stdlib.h>
+#include <errno.h>
+
+<<Asynchronous notifier function for Open Transport>>
+<<Member functions for class [[GUSIOTFactory]]>>
+<<Member functions for class [[GUSIOTStreamFactory]]>>
+<<Member functions for class [[GUSIOTDatagramFactory]]>>
+<<Member functions for class [[GUSIOTStrategy]]>>
+<<Member functions for class [[GUSIOTSocket]]>>
+<<Member functions for class [[GUSIOTStreamSocket]]>>
+<<Member functions for class [[GUSIOTDatagramSocket]]>>
+@
+
+\subsection{Definition of [[GUSIOTFactory]] and descendants}
+
+A [[GUSIOTFactory]] is an abstract class combining a socket creation
+mechanism with a strategy instance. To clarify our intent, we isolate
+the latter in [[GUSIOTStrategy]].
+<<Definition of class [[GUSIOTFactory]]>>=
+class GUSIOTFactory : public GUSISocketFactory {
+public:
+	static	bool			Initialize();
+protected:
+	virtual GUSIOTStrategy *Strategy(int domain, int type, int protocol) = 0;
+private:
+	<<Privatissima of [[GUSIOTFactory]]>>
+};
+@ %def GUSIOTFactory
+
+<<Definition of class [[GUSIOTStreamFactory]]>>=
+class GUSIOTStreamFactory : public GUSIOTFactory {
+public:
+	GUSISocket * socket(int domain, int type, int protocol);
+};
+@ %def GUSIOTStreamFactory
+
+<<Definition of class [[GUSIOTDatagramFactory]]>>=
+class GUSIOTDatagramFactory : public GUSIOTFactory {
+public:
+	GUSISocket * socket(int domain, int type, int protocol);
+};
+@ %def GUSIOTDatagramFactory
+
+\subsection{Definition of [[GUSIOTStrategy]]}
+
+A [[GUSIOTStrategy]] contains all the tricky parts of each Open Transport
+family.
+<<Definition of class [[GUSIOTStrategy]]>>=
+class GUSIOTStrategy {
+public:
+	<<Strategic interfaces for [[GUSIOTStrategy]]>>
+protected:
+	<<Privatissima of [[GUSIOTStrategy]]>>
+};
+@ %def GUSIOTStrategy
+
+[[CreateConfiguration]] creates an appropriate [[OTConfiguration]]. This 
+method is not virtual, as it relies on the strategy method 
+[[ConfigPath]].
+<<Strategic interfaces for [[GUSIOTStrategy]]>>=
+OTConfiguration *		CreateConfiguration();
+<<Privatissima of [[GUSIOTStrategy]]>>=
+virtual const char *	ConfigPath() = 0;
+@ %def GUSIOTStrategy::CreateConfiguration GUSIOTStrategy::ConfigPath
+
+[[PackAddress]] converts a socket address into an OT address, and 
+[[UnpackAddress]] performs the reverse step.
+<<Strategic interfaces for [[GUSIOTStrategy]]>>=
+virtual	int	PackAddress(const void * address, socklen_t len, TNetbuf & addr, bool non_null = false) = 0;
+virtual	int	UnpackAddress(const TNetbuf & addr, void * address, socklen_t * len) = 0;
+@ %def GUSIOTStrategy::PackAddress GUSIOTStrategy::UnpackAddress
+
+\subsection{Definition of [[GUSIOT]]}
+
+Open Transport allocates and deallocates many data structures, which we
+simplify with a smart template. Allocation works via class allocation
+operators, which is a bit weird admittedly.
+<<Definition of template [[GUSIOT]]>>=
+template <class T, int tag> class GUSIOT : public T {
+public:
+	void * operator new(size_t, EndpointRef ref)	
+		{	OSStatus err; return OTAlloc(ref, tag, T_ALL, &err); 	}
+	void * operator new(size_t, EndpointRef ref, int fields)	
+		{	OSStatus err; return OTAlloc(ref, tag, fields, &err); 	}
+	void operator delete(void * o)
+		{ 	if (o) OTFree(o, tag);								}
+	
+	int	Pack(GUSIOTStrategy * strategy, const void * address, socklen_t len, bool non_null=false)
+		{	return strategy->PackAddress(address, len, addr, non_null);	}
+	int	Unpack(GUSIOTStrategy * strategy, void * address, socklen_t * len)
+		{	return strategy->UnpackAddress(addr, address, len);	}
+};	
+typedef GUSIOT<TBind, 		T_BIND>		GUSIOTTBind;
+typedef GUSIOT<TCall, 		T_CALL>		GUSIOTTCall;
+typedef GUSIOT<TDiscon, 	T_DIS>		GUSIOTTDiscon;
+typedef GUSIOT<TUnitData,	T_UNITDATA>	GUSIOTTUnitData;
+typedef GUSIOT<TUDErr,		T_UDERROR>	GUSIOTTUDErr;
+typedef GUSIOT<TOptMgmt,	T_OPTMGMT>	GUSIOTTOptMgmt;
+@ %def GUSIOT GUSIOTTBind GUSIOTTCall GUSIOTTDiscon GUSIOTTUnitData GUSIOTTUDError GUSIOTTOptMgmt
+
+\subsection{Definition of [[GUSIOTSocket]] and descendants}
+
+Open Transport sockets are rather lightweight, since OT is rather similar 
+to sockets already.
+<<Definition of class [[GUSIOTSocket]]>>=
+class GUSIOTSocket  : public GUSISocket, protected GUSISMBlocking, protected GUSISMState {
+public:
+	<<Overridden member functions for [[GUSIOTSocket]]>>
+protected:
+	GUSIOTSocket(GUSIOTStrategy * strategy);
+
+	<<Privatissima of [[GUSIOTSocket]]>>
+	
+	friend class GUSIOTStreamSocket;
+	friend class GUSIOTDatagramSocket;
+};
+@ %def GUSIOTSocket
+
+<<Definition of class [[GUSIOTStreamSocket]]>>=
+class GUSIOTStreamSocket  : public GUSIOTSocket {
+public:
+	<<Overridden member functions for [[GUSIOTStreamSocket]]>>
+protected:
+	GUSIOTStreamSocket(GUSIOTStrategy * strategy);
+
+	<<Privatissima of [[GUSIOTStreamSocket]]>>
+};
+@ %def GUSIOTStreamSocket
+
+<<Definition of class [[GUSIOTDatagramSocket]]>>=
+class GUSIOTDatagramSocket  : public GUSIOTSocket {
+public:
+	<<Overridden member functions for [[GUSIOTDatagramSocket]]>>
+protected:
+	GUSIOTDatagramSocket(GUSIOTStrategy * strategy);
+
+	<<Privatissima of [[GUSIOTDatagramSocket]]>>
+};
+@ %def GUSIOTDatagramSocket
+
+\subsection{Implementation of [[GUSIOTFactory]] and descendants}
+
+<<Privatissima of [[GUSIOTFactory]]>>=
+static bool	sOK;
+<<Member functions for class [[GUSIOTFactory]]>>=
+bool GUSIOTFactory::sOK = false;
+
+bool GUSIOTFactory::Initialize()
+{
+	if (!sOK)
+		sOK = !InitOpenTransport();
+	return sOK;
+}
+@
+
+Since all we need to know is in the [[GUSIOTStrategy]], it often suffices 
+simply to create a [[GUSIOTSocket]]. Stream and datagram sockets differ
+merely in the descendant they create.
+<<Privatissima of [[GUSIOTStreamSocket]]>>=
+friend class GUSIOTStreamFactory;
+<<Member functions for class [[GUSIOTStreamFactory]]>>=
+GUSISocket * GUSIOTStreamFactory::socket(int domain, int type, int protocol)
+{
+	GUSIOTStrategy * strategy = Strategy(domain, type, protocol);
+	if (Initialize() && strategy)
+		return new GUSIOTStreamSocket(strategy);
+	else
+		return static_cast<GUSISocket *>(0);
+}
+<<Privatissima of [[GUSIOTDatagramSocket]]>>=
+friend class GUSIOTDatagramFactory;
+<<Member functions for class [[GUSIOTDatagramFactory]]>>=
+GUSISocket * GUSIOTDatagramFactory::socket(int domain, int type, int protocol)
+{
+	GUSIOTStrategy * strategy = Strategy(domain, type, protocol);
+	if (Initialize() && strategy)
+		return new GUSIOTDatagramSocket(strategy);
+	else
+		return static_cast<GUSISocket *>(0);
+}
+@
+
+\subsection{Implementation of [[GUSIOTStrategy]]}
+
+[[GUSIOTStrategy]] is mostly abstract, except for the [[CreateConfiguration]]
+method.
+<<Privatissima of [[GUSIOTStrategy]]>>=
+OTConfiguration *	fConfig;
+GUSIOTStrategy() 					: fConfig(nil) {}
+virtual ~GUSIOTStrategy();
+<<Member functions for class [[GUSIOTStrategy]]>>=
+OTConfiguration * GUSIOTStrategy::CreateConfiguration()
+{
+	if (!fConfig)
+		fConfig = OTCreateConfiguration(ConfigPath());
+	
+	return OTCloneConfiguration(fConfig);
+}
+
+GUSIOTStrategy::~GUSIOTStrategy()
+{
+	if (fConfig)
+		OTDestroyConfiguration(fConfig);
+}
+@
+
+\subsection{Implementation of [[GUSIOTSocket]]}
+
+Open Transport may call this routine for dozens and dozens of different 
+reasons. Pretty much every call results in a wakeup of the threads attached
+to the socket. Some of the more interesting, we save in bitsets.
+<<Privatissima of [[GUSIOTSocket]]>>=
+uint16_t		fEvent;
+uint32_t		fCompletion;
+OSStatus		fAsyncError;
+GUSIOTTUDErr *	fUDErr;
+friend pascal void GUSIOTNotify(GUSIOTSocket *, OTEventCode, OTResult, void *);
+<<Initialize fields of [[GUSIOTSocket]]>>=
+fEvent 		= 0;
+fCompletion	= 0;
+fAsyncError = 0;
+fUDErr		= nil;
+<<Asynchronous notifier function for Open Transport>>=
+inline uint32_t CompleteMask(OTEventCode code)	
+{ 	
+	return 1 << (code & 0x1F); 
+}
+
+pascal void GUSIOTNotify(
+	GUSIOTSocket * sock, OTEventCode code, OTResult result, void *cookie)
+{
+	switch (code & 0x7f000000L) {
+	case 0:
+		sock->fEvent |= code;
+		switch (code) {
+		case T_UDERR:
+			if (!OTRcvUDErr(sock->fEndpoint, sock->fUDErr) && sock->fUDErr)
+				sock->fAsyncError = sock->fUDErr->error;
+			break;
+		case T_DISCONNECT:
+			sock->fReadShutdown = true;
+			break;
+		}
+		break;
+	case kCOMPLETEEVENT:
+		if (!(code & 0x00FFFFE0))
+			sock->fCompletion |= CompleteMask(code);
+		if (code == T_OPENCOMPLETE)
+			sock->fEndpoint = static_cast<EndpointRef>(cookie);
+		break;
+	}
+	if (result)
+		sock->fAsyncError = result;
+	sock->Wakeup();
+}
+@
+
+To avoid race conditions with the notifier, we sometimes need a lock.
+<<Privatissima of [[GUSIOTSocket]]>>=
+class Lock {
+public:
+	Lock(EndpointRef end)	: fEndpoint(end)	{ OTEnterNotifier(fEndpoint);	} 
+	~Lock()										{ OTLeaveNotifier(fEndpoint);	} 
+private:
+	EndpointRef	fEndpoint;
+};
+@ %def GUSIOTSocket::Lock
+
+[[GUSIOTSocket]] creates an asynchronous endpoint for the appropriate
+provider.
+<<Privatissima of [[GUSIOTSocket]]>>=
+GUSIOTStrategy *	fStrategy;
+EndpointRef			fEndpoint;
+<<Initialize fields of [[GUSIOTSocket]]>>=
+fStrategy	= strategy;
+fEndpoint	= nil;
+<<Member functions for class [[GUSIOTSocket]]>>=
+GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
+{
+	<<Initialize fields of [[GUSIOTSocket]]>>
+	fAsyncError = 
+		OTAsyncOpenEndpoint(
+			fStrategy->CreateConfiguration(), 
+			0, nil, 
+			reinterpret_cast<OTNotifyProcPtr>(GUSIOTNotify), 
+			this); 
+	AddContext();
+	while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE)))
+		GUSIContext::Yield(true);
+	RemoveContext();
+	if (!fEndpoint)
+		GUSISetMacError(fAsyncError);
+	else
+		fUDErr = new (fEndpoint) GUSIOTTUDErr;
+}
+@
+
+The destructor tears down the connection as gracefully as possible.
+<<Privatissima of [[GUSIOTSocket]]>>=
+virtual ~GUSIOTSocket();
+<<Member functions for class [[GUSIOTSocket]]>>=
+GUSIOTSocket::~GUSIOTSocket()
+{
+	shutdown(2);
+	OTCloseProvider(fEndpoint);
+	
+	delete fSockName;
+}
+@
+
+[[Clone]] creates another socket of the same class.
+<<Privatissima of [[GUSIOTSocket]]>>=
+virtual GUSIOTSocket * Clone() = 0;
+@
+
+At the time the socket function [[bind]] is called, we are not really ready
+yet to call [[OTBind]], but if we don't call it, we can't report whether the
+address was free.
+<<Privatissima of [[GUSIOTSocket]]>>=
+GUSIOTTBind *	fSockName;
+int BindToAddress(GUSIOTTBind * addr);
+<<Initialize fields of [[GUSIOTSocket]]>>=
+fSockName	= nil;
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual int	bind(void * name, socklen_t namelen);
+<<Member functions for class [[GUSIOTSocket]]>>=
+int	GUSIOTSocket::bind(void * name, socklen_t namelen)
+{	
+	if (fSockName)
+		return GUSISetPosixError(EINVAL);
+
+	int 			res 	= -1;
+	GUSIOTTBind * 	inName 	= new (fEndpoint) GUSIOTTBind;
+	if (!inName)
+		return GUSISetPosixError(ENOMEM);
+	if (inName->Pack(fStrategy, name, namelen))
+		goto freeInName;
+	inName->qlen = 0;
+	
+	res = BindToAddress(inName);
+freeInName:	
+	delete inName;
+	
+	return res;
+}
+@
+
+<<Member functions for class [[GUSIOTSocket]]>>=
+int GUSIOTSocket::BindToAddress(GUSIOTTBind * addr)
+{
+	fSockName = new (fEndpoint) GUSIOTTBind;
+	if (!fSockName)
+		return GUSISetPosixError(ENOMEM);
+	{
+		Lock lock(fEndpoint);
+		fCompletion &= ~CompleteMask(T_BINDCOMPLETE);
+	}
+	fAsyncError = OTBind(fEndpoint, addr, fSockName);
+	AddContext();
+	while (!fAsyncError && !(fCompletion & CompleteMask(T_BINDCOMPLETE)))
+		GUSIContext::Yield(true);
+	RemoveContext();
+	if (GUSISetMacError(fAsyncError)) {
+		delete fSockName;
+		fSockName = nil;
+		
+		return -1;
+	} else
+		return 0;
+}
+@
+
+[[getsockname]] and [[getpeername]] unpack the stored addresses.
+Note that the reaction to [[nil]] addresses is a bit different.
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual int getsockname(void * name, socklen_t * namelen);
+<<Member functions for class [[GUSIOTSocket]]>>=
+int GUSIOTSocket::getsockname(void * name, socklen_t * namelen)
+{
+	if (!fSockName)
+		BindToAddress(nil);
+		
+	return fSockName->Unpack(fStrategy, name, namelen);
+}
+@
+
+[[shutdown()]] just delegates to [[GUSISMState]].
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual int shutdown(int how);
+<<Member functions for class [[GUSIOTSocket]]>>=
+int GUSIOTSocket::shutdown(int how)
+{
+	if (!GUSI_SASSERT_CLIENT(how >= 0 && how < 3, "shutdown: 0,1, or 2\n"))
+		return GUSISetPosixError(EINVAL);
+		
+	GUSISMState::Shutdown(how);
+	
+	return 0;
+}
+@
+
+[[fcntl()]] handles the blocking support.
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual int fcntl(unsigned int cmd, va_list arg);
+<<Member functions for class [[GUSIOTSocket]]>>=
+int GUSIOTSocket::fcntl(unsigned int cmd, va_list arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoFcntl(&result, cmd, arg))
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("fcntl: illegal request %d\n", cmd));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[ioctl()]] deals with blocking support and with [[FIONREAD]].
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual int ioctl(unsigned int request, va_list arg);
+<<Member functions for class [[GUSIOTSocket]]>>=
+int GUSIOTSocket::ioctl(unsigned int request, va_list arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoIoctl(&result, request, arg))
+		return result;
+	if (request == FIONREAD) {
+		size_t	res;
+		if (OTCountDataBytes(fEndpoint, &res))
+			res = 0;
+		*va_arg(arg, size_t *) = res;
+		return 0;
+	}
+			
+	GUSI_ASSERT_CLIENT(false, ("ioctl: illegal request %d\n", request));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+Open Transport sockets implement socket style calls.
+<<Overridden member functions for [[GUSIOTSocket]]>>=
+virtual bool Supports(ConfigOption config);
+<<Member functions for class [[GUSIOTSocket]]>>=
+bool GUSIOTSocket::Supports(ConfigOption config)
+{
+	return config == kSocketCalls;
+}
+@
+
+\subsection{Implementation of [[GUSIOTStreamSocket]]}
+
+[[GUSIOTStreamSocket]]s have to be connected and send data in a 
+continuous stream.
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+GUSIOTStreamSocket::GUSIOTStreamSocket(GUSIOTStrategy * strategy)
+	: GUSIOTSocket(strategy)
+{
+	<<Initialize fields of [[GUSIOTStreamSocket]]>>
+}
+@
+
+[[Clone]] creates another socket of the same class.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual GUSIOTSocket * Clone();
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+GUSIOTSocket * GUSIOTStreamSocket::Clone()
+{
+	return new GUSIOTStreamSocket(fStrategy);
+}
+@
+
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+~GUSIOTStreamSocket();
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+GUSIOTStreamSocket::~GUSIOTStreamSocket()
+{
+	delete fPeerName;
+}
+@
+
+[[listen]] is a bit embarassing, because we already committed ourselves
+to a queue length of [[0]], so we have to unbind and rebind ourselves.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual int listen(int qlen);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+int GUSIOTStreamSocket::listen(int queueLength)
+{
+	{
+		Lock lock(fEndpoint);
+		fCompletion &= ~(CompleteMask(T_BINDCOMPLETE) | CompleteMask(T_UNBINDCOMPLETE));
+	}
+	fAsyncError = OTUnbind(fEndpoint);
+	AddContext();
+	while (!fAsyncError && !(fCompletion & CompleteMask(T_UNBINDCOMPLETE)))
+		GUSIContext::Yield(true);
+	RemoveContext();
+	<<Fudge [[queueLength]]>>
+	fSockName->qlen = queueLength;
+	fAsyncError = OTBind(fEndpoint, fSockName, nil);
+	AddContext();
+	while (!fAsyncError && !(fCompletion & CompleteMask(T_BINDCOMPLETE)))
+		GUSIContext::Yield(true);
+	RemoveContext();
+	
+	return GUSISetMacError(fAsyncError);
+}
+@
+
+For some weird reason, BSD multiplies queue lengths with a fudge factor.
+<<Fudge [[queueLength]]>>=
+if (queueLength < 1)
+	queueLength = 1;
+else if (queueLength > 4)
+	queueLength = 8;
+else
+	queueLength = ((queueLength * 3) >> 1) + 1;
+@
+
+The peer address for a [[GUSIOTStreamSocket]] is stored in a [[GUSIOTTCall]]
+structure.
+<<Privatissima of [[GUSIOTStreamSocket]]>>=
+GUSIOTTCall *			fPeerName;
+<<Initialize fields of [[GUSIOTStreamSocket]]>>=
+fPeerName	= nil;
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual int getpeername(void * name, socklen_t * namelen);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+int GUSIOTStreamSocket::getpeername(void * name, socklen_t * namelen)
+{
+	if (!fPeerName)
+		return GUSISetPosixError(ENOTCONN);
+	return fPeerName->Unpack(fStrategy, name, namelen);
+}
+@
+
+[[accept]] may become quite complex, because connections could nest. The
+listening socket calls [[OTListen]], queues candidates by their 
+[[fNextListener]] field, and then trys calling [[OTAccept]] on the first
+candidate.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual GUSISocket * accept(void * address, socklen_t * addrlen);
+<<Privatissima of [[GUSIOTStreamSocket]]>>=
+GUSIOTStreamSocket *	fNextListener;
+GUSIOTStreamSocket *	fLastListener;
+<<Initialize fields of [[GUSIOTStreamSocket]]>>=
+fNextListener	= nil;
+fLastListener	= nil;
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+GUSISocket * GUSIOTStreamSocket::accept(void * address, socklen_t * addrlen)
+{
+	bool	mustListen = false;
+	for (;;) {
+		if (mustListen || !fNextListener) {
+			<<Call [[OTListen]] and queue a candidate>>
+			mustListen = false;
+		}
+		if (fNextListener) {
+			<<Call [[OTAccept]] and [[return]] if successful>>
+		}
+	} 
+}
+@
+
+<<Call [[OTListen]] and queue a candidate>>=
+GUSIOTTCall * call = new (fEndpoint) GUSIOTTCall;
+if (!call)
+	return GUSISetPosixError(ENOMEM), static_cast<GUSISocket *>(0);
+OTResult  err;
+AddContext();
+for (;;) {
+	err = OTListen(fEndpoint, call);
+	if (!fBlocking || (err != kOTNoDataErr))
+		break;
+	GUSIContext::Yield(true);
+} 
+RemoveContext();
+<<[[return]] an appropriate error if [[GUSIOTSocket::accept]] failed>>
+GUSIOTStreamSocket * candidate = dynamic_cast<GUSIOTStreamSocket *>(Clone());
+candidate->fPeerName = call;
+if (!fNextListener)
+	fNextListener = candidate;
+else
+	fLastListener->fNextListener = candidate;
+fLastListener = candidate;
+<<[[return]] an appropriate error if [[GUSIOTSocket::accept]] failed>>=
+if (err) {
+	delete call;
+	
+	if (err==kOTNoDataErr)
+		GUSISetPosixError(EWOULDBLOCK);
+	else
+		GUSISetMacError(err);
+		
+	return static_cast<GUSISocket *>(0);
+}
+@
+
+<<Call [[OTAccept]] and [[return]] if successful>>=
+GUSIOTSocket * sock = fNextListener;
+{
+	Lock lock(fEndpoint);
+	fCompletion &= ~(CompleteMask(T_ACCEPTCOMPLETE));
+}
+fAsyncError = OTAccept(fEndpoint, fNextListener->fEndpoint, fNextListener->fPeerName);
+AddContext();
+while (!fAsyncError && !(fCompletion & CompleteMask(T_ACCEPTCOMPLETE)))
+	GUSIContext::Yield(true);
+RemoveContext();
+switch (fAsyncError) {
+case 0:
+	fNextListener = fNextListener->fNextListener;
+	
+	sock->getpeername(address, addrlen);
+	return sock;
+case kOTLookErr:
+	switch (OTLook(fEndpoint)) {
+	case T_LISTEN:				// Another connection has arrived
+		mustListen = true;	
+		continue;	
+	case T_DISCONNECT:			// Peer disconnected already
+		goto deleteCandidate;
+	}
+	break;
+default:
+deleteCandidate:
+	fNextListener = fNextListener->fNextListener;
+	
+	delete sock;
+}
+@
+
+[[connect]] is comparatively simple.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual int connect(void * address, socklen_t addrlen);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+int GUSIOTStreamSocket::connect(void * address, socklen_t addrlen)
+{
+	OTResult res = 0;
+restart:
+	switch (OTGetEndpointState(fEndpoint)) {
+	case T_OUTCON:
+		if (!fBlocking)
+			return GUSISetPosixError(EALREADY);
+		break;
+	case T_UNBND:
+		if (BindToAddress(nil))
+			return -1;
+		// Fall through
+	case T_IDLE:
+		fPeerName = new (fEndpoint) GUSIOTTCall;
+		if (!fPeerName)
+			return GUSISetMacError(fAsyncError);
+		if (fPeerName->Pack(fStrategy, address, addrlen, true))
+			goto freePeerName;
+		{ 
+			Lock lock(fEndpoint);
+			fEvent &= ~(T_CONNECT|T_DISCONNECT);
+		}
+		res = OTConnect(fEndpoint, fPeerName, nil);
+		break;
+	default:
+		return GUSISetPosixError(EISCONN);
+	}
+	if (!fBlocking && !(fEvent & (T_CONNECT|T_DISCONNECT)))
+		return GUSISetPosixError(EINPROGRESS);
+	AddContext();
+	while (!(fEvent & (T_CONNECT|T_DISCONNECT)))
+		GUSIContext::Yield(true);
+	RemoveContext();
+	if (fEvent & T_CONNECT) {
+		OTRcvConnect(fEndpoint, fPeerName);
+	
+		return 0;
+	} else {
+		GUSIOTTDiscon *	discon = new (fEndpoint) GUSIOTTDiscon;
+		OTRcvDisconnect(fEndpoint, discon);
+		if (discon) {
+			fAsyncError = XTI2OSStatus(discon->reason);
+			delete discon;
+		}
+	}
+	GUSISetMacError(fAsyncError);
+freePeerName:
+	delete fPeerName;
+	fPeerName = nil;
+	
+	return -1;
+}
+@
+
+Data transfer is simple as well. Here is the version for stream protocols.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual ssize_t recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+{
+	OTFlags	 otflags;
+	fAsyncError 	= 0;
+	uint16_t exp	= fEvent & T_EXDATA;
+	if (exp) { 
+		Lock lock(fEndpoint);
+		fEvent ^= exp;
+	}
+	OTResult res 	= OTRcv(fEndpoint, buffer.Buffer(), buffer.Length(), &otflags);
+	if (res == kOTNoDataErr) {
+		if (fReadShutdown)
+			return 0;
+		if (!fBlocking)
+			GUSISetPosixError(EWOULDBLOCK);
+		AddContext();
+		while (res == kOTNoDataErr && !(res = fAsyncError)) {
+			GUSIContext::Yield(true);
+			res = OTRcv(fEndpoint, buffer.Buffer(), buffer.Length(), &otflags);
+		}
+		RemoveContext();
+	}
+	if (res < 0)
+		return GUSISetMacError(res);
+	else
+		buffer.SetLength(res);
+	if (exp && (otflags & (T_EXPEDITED|T_MORE)) != T_EXPEDITED) {
+		Lock	lock(fEndpoint);
+		fEvent |= exp;
+	}
+	return res;
+}
+@
+
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+ssize_t GUSIOTStreamSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
+{
+	long		done= 0;
+	char * 		buf = static_cast<char *>(buffer.Buffer());
+	long		len = buffer.Length();
+	while (len) {
+		OTResult res = OTSnd(fEndpoint, buf, len, 0);
+		if (res <= 0)
+			if (res == kOTFlowErr) {
+				if (!fBlocking)
+					return done ? done : GUSISetPosixError(EWOULDBLOCK);
+				AddContext();
+				GUSIContext::Yield(true);
+				RemoveContext();
+			} else
+				return GUSISetMacError(res);
+		else {
+			buf += res;
+			len -= res;
+			done+= res;
+		}
+	}
+	return buffer.Length();
+}
+@
+
+[[select]] for stream sockets intermingles data information and connection
+information as usual.
+<<Overridden member functions for [[GUSIOTStreamSocket]]>>=
+virtual bool select(bool * canRead, bool * canWrite, bool * except);
+<<Member functions for class [[GUSIOTStreamSocket]]>>=
+bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
+{
+	bool 		res		= false;
+	OTResult	state 	= OTGetEndpointState(fEndpoint);
+	
+	if (canRead) {
+		size_t	sz;
+		if (*canRead = 
+			fReadShutdown								// EOF
+		 ||	(!OTCountDataBytes(fEndpoint, &sz) && sz)	// Data available
+		 || state == T_INCON							// Connection pending
+		 || fNextListener								// Connection pending
+		) 
+			res = true;
+	}
+	if (canWrite)
+		if (fWriteShutdown)
+			res = *canWrite = true;
+		else
+			switch (state) {
+			case T_DATAXFER:
+			case T_INREL:
+				*canWrite = true;
+				res   	  = true;
+				break;
+			default:
+				*canWrite = false;
+			}
+	if (except)
+		if (*except = (fEvent & T_EXDATA) != 0)
+			res = true;
+	return res;
+}	
+@
+
+\subsection{Implementation of [[GUSIOTDatagramSocket]]}
+
+[[GUSIOTDatagramSocket]]s don't need to be connected.
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+GUSIOTDatagramSocket::GUSIOTDatagramSocket(GUSIOTStrategy * strategy)
+	: GUSIOTSocket(strategy)
+{
+	<<Initialize fields of [[GUSIOTDatagramSocket]]>>
+}
+@
+
+[[Clone]] creates another socket of the same class.
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+virtual GUSIOTSocket * Clone();
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+GUSIOTSocket * GUSIOTDatagramSocket::Clone()
+{
+	return new GUSIOTDatagramSocket(fStrategy);
+}
+@
+
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+~GUSIOTDatagramSocket();
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+GUSIOTDatagramSocket::~GUSIOTDatagramSocket()
+{
+	delete fPeerName;
+}
+@
+
+Datagram sockets might be bound at rather arbitrary times.
+<<Privatissima of [[GUSIOTDatagramSocket]]>>=
+int BindIfUnbound();
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+int GUSIOTDatagramSocket::BindIfUnbound()
+{
+	if (OTGetEndpointState(fEndpoint) == T_UNBND)
+		return BindToAddress(nil);
+	return 0;
+}
+@
+
+The peer address for a [[GUSIOTDatagramSocket]] is stored in a [[GUSIOTTBind]]
+structure.
+<<Privatissima of [[GUSIOTDatagramSocket]]>>=
+GUSIOTTBind *	fPeerName;
+<<Initialize fields of [[GUSIOTDatagramSocket]]>>=
+fPeerName	= nil;
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+virtual int getpeername(void * name, socklen_t * namelen);
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+int GUSIOTDatagramSocket::getpeername(void * name, socklen_t * namelen)
+{
+	if (!fPeerName)
+		return GUSISetPosixError(ENOTCONN);
+	return fPeerName->Unpack(fStrategy, name, namelen);
+}
+@
+
+A datagram socket can [[connect]] as many times as it wants.
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+virtual int connect(void * address, socklen_t addrlen);
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+int GUSIOTDatagramSocket::connect(void * address, socklen_t addrlen)
+{
+	if (BindIfUnbound())
+		return -1;
+	if (!fPeerName) {
+		fPeerName = new (fEndpoint) GUSIOTTBind;
+		if (!fPeerName)
+			return GUSISetPosixError(ENOMEM);
+	}
+	if (fPeerName->Pack(fStrategy, address, addrlen, true)) {
+		delete fPeerName;
+		fPeerName = nil;
+		
+		return -1;
+	}
+	return 0;
+}
+@
+
+Datagram protocols use slightly different calls for data transfers.
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+virtual ssize_t recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen);
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+ssize_t GUSIOTDatagramSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+{
+	GUSIOTTUnitData * data = new (fEndpoint, T_ADDR|T_OPT) GUSIOTTUnitData;
+	if (!data)
+		return GUSISetPosixError(ENOMEM);
+	data->udata.len = data->udata.maxlen = buffer.Length();
+	data->udata.buf	   = static_cast<UInt8 *>(buffer.Buffer());
+retry:
+	OTFlags	 otflags;
+	OTResult res;
+	while ((res = OTRcvUData(fEndpoint, data, &otflags)) == kOTNoDataErr) {
+		if (fReadShutdown)
+			return 0;
+		if (!fBlocking)
+			return GUSISetPosixError(EWOULDBLOCK);
+		AddContext();
+		GUSIContext::Yield(true);
+		RemoveContext();
+	}
+	if (res < 0) {
+		GUSISetMacError(res);
+		res = -1;
+	} else {
+		<<Compare received address to stored peer address>>
+		if (from)
+			fPeerName->Unpack(fStrategy, from, fromlen);
+	}
+	if (res >= 0) {
+		res = buffer.SetLength(data->udata.len);
+		<<Read rest of datagram if buffer allocation was too stingy>>
+	}
+	data->udata.buf = nil;
+	delete data;
+	return res;
+}
+@
+
+If we called [[connect]] on the socket, we want to restrict peer addresses.
+<<Compare received address to stored peer address>>=
+if (fPeerName)
+	if (memcmp(
+		fPeerName->addr.buf, data->addr.buf, 
+		min(fPeerName->addr.len, data->addr.len))
+	)
+		goto retry; // No match
+@
+
+Open Transport requires one to read the entire datagram, so if there was a rest,
+we use a temporary buffer. This part may be called recursively.
+<<Read rest of datagram if buffer allocation was too stingy>>=
+if (otflags & T_MORE) {
+	char * buf = new char[1024];
+	recvfrom(GUSIScatterer(buf, 1024), 0, nil, nil);
+}
+@
+
+[[sendto]] needs either a valid [[to]] address or a stored peer address set by
+[[connect]].
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen);
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+ssize_t GUSIOTDatagramSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t tolen)
+{
+	if (!to && !fPeerName)
+		return GUSISetPosixError(ENOTCONN);
+	GUSIOTTUnitData * data = new (fEndpoint, to ? T_ADDR|T_OPT : T_OPT) GUSIOTTUnitData;
+	if (!data)
+		return GUSISetPosixError(ENOMEM);
+	if (to) {
+		if (data->Pack(fStrategy, to, tolen, true))
+			return -1;
+	} else if (fPeerName) {
+		data->addr = fPeerName->addr;
+	} 
+	data->udata.len = data->udata.maxlen = buffer.Length();
+	data->udata.buf = static_cast<UInt8 *>(buffer.Buffer());
+	OTResult res;
+	while ((res = OTSndUData(fEndpoint, data)) == kOTFlowErr) {
+		if (!fBlocking)
+			return GUSISetPosixError(EWOULDBLOCK);
+		AddContext();
+		GUSIContext::Yield(true);
+		RemoveContext();
+	}
+	data->udata.buf = nil;
+	if (!to)
+		data->addr.buf = nil;
+	if (res < 0)
+		return GUSISetMacError(res);
+	else
+		res = data->udata.len;
+	delete data;
+	
+	return res;
+}
+@
+
+[[select]] for stream sockets returns data information only.
+<<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
+virtual bool select(bool * canRead, bool * canWrite, bool * except);
+<<Member functions for class [[GUSIOTDatagramSocket]]>>=
+bool GUSIOTDatagramSocket::select(bool * canRead, bool * canWrite, bool * except)
+{
+	bool 		res		= false;
+	OTResult	state 	= OTGetEndpointState(fEndpoint);
+	
+	if (canRead) {
+		size_t	sz;
+		if (*canRead = (OTCountDataBytes(fEndpoint, &sz) && sz)) 
+			res = true;
+	}
+	if (canWrite)
+		switch (state) {
+		case T_IDLE:
+		case T_DATAXFER:
+		case T_INREL:
+			*canWrite = true;
+			res   	  = true;
+			break;
+		default:
+			*canWrite = false;
+		}
+	if (except)
+		*except = false;
+
+	return res;
+}	
+@
+
+\end{document}

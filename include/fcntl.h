@@ -37,7 +37,7 @@
  *
  *	@(#)fcntl.h	8.3 (Berkeley) 1/21/94
  *
- * Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
+ * Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch>
  */
 
 #ifndef _FCNTL_H_
@@ -85,6 +85,8 @@
 #define	F_SETFD		2		/* set file descriptor flags */
 #define	F_GETFL		3		/* get file status flags */
 #define	F_SETFL		4		/* set file status flags */
+#define F_GETOWN    5       /* get SIGIO/SIGURG proc/pgrp */
+#define F_SETOWN    6       /* set SIGIO/SIGURG proc/pgrp */
 #define	F_GETLK		7		/* get record locking information */
 #define	F_SETLK		8		/* set record locking information */
 #define	F_SETLKW	9		/* F_SETLK; wait if blocked */

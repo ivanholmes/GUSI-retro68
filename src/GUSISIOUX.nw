@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISIOUX.nw,v $
+% Revision 1.2  1998/11/22 23:07:01  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.1  1998/10/25 11:57:39  neeri
 % Ready to release 2.0a3
 %
@@ -35,10 +38,10 @@ SIOUX support is installed implicitly through [[GUSISetupConsoleDescriptors]]
 
 #include <LowMem.h>
 
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #include <ioctl.h>
-#include <sys/errno.h>
+#include <errno.h>
 #include <console.h>
 
 <<Declaration of class [[GUSISIOUXSocket]]>>
@@ -189,9 +192,9 @@ ssize_t GUSISIOUXSocket::read(const GUSIScatterer & buffer)
 		ReadCharsFromConsole((char *) buffer.Buffer(), (int)buffer.Length()));
 }
 <<Overridden member functions for class [[GUSISIOUXSocket]]>>=
-ssize_t write(GUSIGatherer buffer);
+ssize_t write(const GUSIGatherer & buffer);
 <<Member functions for class [[GUSISIOUXSocket]]>>=
-ssize_t GUSISIOUXSocket::write(GUSIGatherer buffer)
+ssize_t GUSISIOUXSocket::write(const GUSIGatherer & buffer)
 {
 	return WriteCharsToConsole((char *) buffer.Buffer(), (int)buffer.Length());
 }

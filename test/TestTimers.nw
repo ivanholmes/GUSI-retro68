@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestTimers.nw,v $
+% Revision 1.5  1998/01/25 20:54:02  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.4  1997/11/13 21:12:15  neeri
 % Fall 1997
 %
@@ -33,6 +36,7 @@ order, without duplicates. We solve this with three threads sleeping 300
 
 #include "GUSIBasics.h"
 #include "GUSIContext.h"
+#include "GUSITimer.h"
 
 #include <iostream.h>
 #include <iomanip.h>
@@ -61,10 +65,8 @@ void main()
 	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 5, 20480, kCreateIfNeeded, &dontCare, &mul5);
 	GUSINewThread(kCooperativeThread, MultiplierThread, (void *) 7, 20480, kCreateIfNeeded, &dontCare, &mul7);
 
-	while (gLastNumber < 20) {
-		cout << "Main Yielding " << TickCount() << "\n";
+	while (gLastNumber < 30) {
 		GUSIContext::Yield(false);
-		cout << "Main Back " << TickCount() << "\n";
 	}
 	
 	DisposeThread(mul3, 0, false);
@@ -83,10 +85,8 @@ pascal void * MultiplierThread(void * inc)
 	GUSITimer * timer 	= new GUSITimer();
 	
 	for (;;) {
-		cout << incr << " Yielding " << TickCount() << "\n";
 		timer->Sleep(incr*1000);
 		GUSIContext::Yield(true);
-		cout << incr << " Back     " << TickCount() << "\n";
 		cur += incr;
 		if (gLastNumber > cur)
 			cout << "Oops... wanted to print " << cur

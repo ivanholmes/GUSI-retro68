@@ -43,6 +43,7 @@
 
 #define	_POSIX_VERSION		198808L
 #define	_POSIX2_VERSION		199212L
+#define _XOPEN_VERSION		500
 
 /* execution-time symbolic constants */
 				/* chown requires appropriate privileges */

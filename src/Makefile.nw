@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.11 1998/10/25 11:57:40 neeri Exp $
+% $Id: Makefile.nw,v 1.12 1998/11/22 23:07:02 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.12  1998/11/22 23:07:02  neeri
+% Releasing 2.0a4 in a hurry
+%
 % Revision 1.11  1998/10/25 11:57:40  neeri
 % Ready to release 2.0a3
 %
@@ -59,7 +62,9 @@
 
 Our build target for development is the Metrowerks C/C++ compiler.
 <<Compiler options for GUSI>>=
-COpt		=	-nodefaults -d OLDROUTINENAMES=0 -bool on -sym on -i- -i ::include -i "{{MPW}}Interfaces:CWANSIIncludes:" -i "{{MPW}}Interfaces:CIncludes:" -w nopossible
+CWarn		= 	-w noimplicitconv,nostructclass,nopossible
+CInc		= 	-nodefaults -i- -i ::include -i "{{CWANSIIncludes}}" -i "{{CIncludes}}" -i ::DCon:Headers:
+COpt		=	-d SystemSevenOrLater -d OLDROUTINENAMES=0 -bool on -sym on ${CWarn} ${CInc}
 C68K		=	MWC68K ${COpt} -model far -mbg on
 CPPC		=	MWCPPC ${COpt} -traceback
 ROptions 	= 	-i :
@@ -78,7 +83,9 @@ source 	:	tangled $(TANGLED)
 		::scripts:EzDepend -f Makefile.mk :tangled:Å.cp -i ::include
 	End
 	Echo > source
-lib		:	source $(GUSILIBS)
+lib		:	lib-ppc lib-68k 
+lib-68k	:	source $(GUSILIBS68K)
+lib-ppc	:	source $(GUSILIBSPPC)
 @
 
 The GUSI distribution consists of a variety of file types.
@@ -92,13 +99,14 @@ The GUSI distribution consists of a variety of file types.
 The original source code resides in noweb [[.nw]] files.
 <<Noweb files for GUSI>>=
 COREWEBS		=	\
-	GUSIDiag.nw			GUSIBasics.nw		GUSIContext.nw		GUSISpecific.nw		\
-	GUSISocket.nw		GUSIBuffer.nw		GUSIPipe.nw			GUSIFactory.nw		\
-	GUSIMTInet.nw		GUSISocketMixins.nw	GUSIMTTcp.nw		GUSIFileSpec.nw		\
-	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw	\
-	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw	GUSINull.nw			\
-	GUSIInet.nw			GUSINetDB.nw		GUSIMTNetDB.nw		GUSIFSWrappers.nw	\
-	GUSIMTUdp.nw		GUSIOTInet.nw		GUSIOTNetDB.nw		GUSIOpenTransport.nw
+	GUSIDiag.nw			GUSIBasics.nw		GUSIContext.nw		GUSISpecific.nw			\
+	GUSISocket.nw		GUSIBuffer.nw		GUSIPipe.nw			GUSIFactory.nw			\
+	GUSIMTInet.nw		GUSISocketMixins.nw	GUSIMTTcp.nw		GUSIFileSpec.nw			\
+	GUSIDevice.nw		GUSIMacFile.nw		GUSIConfig.nw		GUSIDescriptor.nw		\
+	GUSIPOSIX.nw		GUSIPThread.nw		GUSIContextQueue.nw	GUSINull.nw				\
+	GUSIInet.nw			GUSINetDB.nw		GUSIMTNetDB.nw		GUSIFSWrappers.nw		\
+	GUSIMTUdp.nw		GUSIOTInet.nw		GUSIOTNetDB.nw		GUSIOpenTransport.nw	\
+	GUSIDCon.nw			GUSIPPC.nw			GUSITimer.nw
 MSLWEBS			= 	\
 	GUSIMSL.nw
 MPWWEBS			= 	\
@@ -112,7 +120,7 @@ WEBS		=	$(SRCWEBS) $(BUILDWEBS)
 
 These are tangled (or untangled) into C++ and DMake files.
 <<Tangled files for GUSI>>=
-TANGLED		=	$(SRCWEBS:s/.nw/.nws/) pthread.h GUSIInternal.h
+TANGLED		=	$(SRCWEBS:s/.nw/.nws/) pthread.h sched.h GUSIInternal.h ::include:sys:ppc.h
 BUILDS		=	$(BUILDWEBS:s/.nw/.mk/)
 CORESRC		=	$(COREWEBS:s/.nw/.cp/)
 MSLSRC		=	$(MSLWEBS:s/.nw/.cp/)
@@ -131,7 +139,8 @@ OBJPPC		=	{$(SOURCES)}.PPC.o
 And finally, the object files get linked into libraries.
 <<Library files for GUSI>>=
 GUSIL		=	Core MSL MPW SIOUX
-GUSILIBS	=	GUSI_{$(GUSIL)}.{68K PPC}.Lib GUSI_Forward.68K.Lib
+GUSILIBS68K	=	GUSI_{$(GUSIL)}.68K.Lib GUSI_Forward.68K.Lib
+GUSILIBSPPC	=	GUSI_{$(GUSIL)}.PPC.Lib
 @
 
 All files in the {\tt web} subdirectory are original. All files in {\tt tangled} and
@@ -205,8 +214,13 @@ a noweb file. [[GUSIInternal.h]] is too small to merit its own noweb file.
 <<Additional dependences for GUSI>>=
 pthread.h		:	GUSIPThread.nw
 	nountangle '-c++' -t -Rpthread.h 		$<	> $@
+sched.h		:	GUSIPThread.nw
+	nountangle '-c++' -t -Rsched.h 		$<	> $@
+GUSIPThread.cp	:	GUSIContext.h
 GUSIInternal.h	:	GUSIBasics.nw
 	notangle '-c++' -L -t -RGUSIInternal.h 	$<	> $@
+"::include:sys:ppc.h"	:	GUSIPPC.nw
+	nountangle '-c++' -t '-Rsys/ppc.h' 		$<	> ::include:sys:ppc.h
 @
 
 <<Bulk build rules for GUSI>>=

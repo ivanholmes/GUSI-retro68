@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestHTGet.nw,v $
+% Revision 1.2  1998/10/11 16:45:27  neeri
+% Ready to release 2.0a2
+%
 % Revision 1.1  1998/01/25 21:02:54  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -31,7 +34,7 @@ write a HTTP page into a file.
 #include <string.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
-#include <sys/fcntl.h>
+#include <fcntl.h>
 #include <unistd.h>
 
 <<Main program for [[TestHTGet]]>>
@@ -43,8 +46,6 @@ void main(int, char ** argv)
 {
 	GUSIMTNetDB::Instantiate();
 	
-	GUSI_diag_log = fopen("TestHTGet.log", "w");
-	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
 	sockaddr_in		addr;
 	addr.sin_family		=	AF_INET;
 	hostent * host 		=	GUSINetDB::Instance()->gethostbyname(argv[1]); 
