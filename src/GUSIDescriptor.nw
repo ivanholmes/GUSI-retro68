@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.12  2000/05/23 06:58:03  neeri
+% Improve formatting
+%
 % Revision 1.11  2000/03/15 07:14:26  neeri
 % Prevent double destruction of descriptor table
 %
@@ -101,7 +104,10 @@ like an array of [[GUSISocket]] pointers. [[InstallSocket]] installs a new socke
 into the table, picking the first available slot with a descriptor greater than
 or equal to [[start]]. [[RemoveSocket]] empties one slot. 
 [[GUSIDescriptorTable::LookupSocket]] is a shorthand for 
-[[ (*GUSIDescriptorTable::Instance())[fd] ]]
+[[ (*GUSIDescriptorTable::Instance())[fd] ]].
+
+To allow for light-weight processes, we provide a copy constructor and
+the [[SetInstance]] member.
 <<Definition of class [[GUSIDescriptorTable]]>>=
 class GUSIDescriptorTable {
 public:
@@ -117,24 +123,22 @@ public:
 	class iterator;
 	friend class iterator;
 	
-	iterator & 			begin();
-	iterator & 			end();
+	iterator			begin();
+	iterator			end();
 	
 	~GUSIDescriptorTable();
 	
 	static void			CloseAllDescriptors();
+
+	static void SetInstance(GUSIDescriptorTable * table);
+	
+	GUSIDescriptorTable(const GUSIDescriptorTable & parent);
 private:
 	<<Privatissima of [[GUSIDescriptorTable]]>>
 };
 @
 
 \section{Implementation of [[GUSIDescriptorTable]]}
-
-To make sure that the instance gets destructed if it ever gets constructed, we 
-keep it in a static [[auto_ptr]]. Am I eleet or what?
-<<Member functions for class [[GUSIDescriptorTable]]>>=
-static auto_ptr<GUSIDescriptorTable>	sGUSIDescriptorTable;
-@
 
 On creation, a [[GUSIDescriptorTable]] clears all descriptors.
 <<Privatissima of [[GUSIDescriptorTable]]>>=
@@ -161,26 +165,36 @@ void GUSIDefaultSetupConsole();
 void GUSISetupConsoleDescriptors();
 void GUSISetupConsoleStdio();
 }
+<<Privatissima of [[GUSIDescriptorTable]]>>=
+static	GUSIDescriptorTable	* sGUSIDescriptorTable;
 <<Member functions for class [[GUSIDescriptorTable]]>>=
+GUSIDescriptorTable	* GUSIDescriptorTable::sGUSIDescriptorTable;
+
 <<Default implementation of [[GUSISetupConsole]]>>
 
 GUSIDescriptorTable * GUSIDescriptorTable::Instance()
 {
 	static bool sNeedConsoleSetup = true;
 	
-	if (!sGUSIDescriptorTable.get()) {
-		sGUSIDescriptorTable = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable());
+	if (!sGUSIDescriptorTable) {
+		sGUSIDescriptorTable = new GUSIDescriptorTable();
 		if (sNeedConsoleSetup) {
 			sNeedConsoleSetup = false;
 			GUSISetupConsole();
 		}
 	}
-	return sGUSIDescriptorTable.get();
+	return sGUSIDescriptorTable;
+}
+
+void GUSIDescriptorTable::SetInstance(GUSIDescriptorTable * table)
+{
+	sGUSIDescriptorTable = table;
 }
 
 void GUSIDescriptorTable::CloseAllDescriptors()
 {
-	sGUSIDescriptorTable.release();
+	delete sGUSIDescriptorTable;
+	sGUSIDescriptorTable	= nil;
 }
 @
 
@@ -356,14 +370,27 @@ inline bool GUSIDescriptorTable::iterator::operator==(
 	return fFd == other.fFd;
 }
 
-inline GUSIDescriptorTable::iterator & GUSIDescriptorTable::begin()
+inline GUSIDescriptorTable::iterator GUSIDescriptorTable::begin()
 {
 	return iterator(this);
 }
 
-inline GUSIDescriptorTable::iterator & GUSIDescriptorTable::end()
+inline GUSIDescriptorTable::iterator GUSIDescriptorTable::end()
 {
 	return iterator(this, fInvalidDescriptor);
 }
 @
 
+The copy constructor has to increment the reference counts of all sockets in the table.
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+GUSIDescriptorTable::GUSIDescriptorTable(const GUSIDescriptorTable & parent)
+ : fInvalidDescriptor(parent.fInvalidDescriptor)
+{
+	memcpy(fSocket, parent.fSocket, fInvalidDescriptor*sizeof(GUSISocket *));
+
+	iterator e = end();
+	for (iterator i = begin(); i != e; ++i)
+		if (GUSISocket * s = fSocket[*i])
+			s->AddReference();
+}
+@
