@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIForeignThreads.nw,v $
+% Revision 1.3  2000/05/23 07:00:00  neeri
+% Improve formatting
+%
 % Revision 1.2  2000/03/06 08:28:32  neeri
 % Releasing 2.0.5
 %
@@ -95,7 +98,7 @@ static void DoConnectToThreadLibrary()
 	Str255				error;
 
 	if (sGUSIThreadFailure = GetSharedLibrary(
-		StringPtr("\pThreadsLib"), GetCurrentArchitecture(), kLoadCFrag, 
+		StringPtr("\pThreadsLib"), kPowerPCCFragArch, kLoadCFrag, 
 		&ThreadsLib, &whoCares, error)
 	)
 		return;
