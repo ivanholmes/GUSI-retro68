@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.15  1999/12/13 03:01:48  neeri
+% Another select() fix
+%
 % Revision 1.14  1999/11/15 07:22:34  neeri
 % Safe context setup. Fix sleep checking.
 %
@@ -54,8 +57,8 @@
 Now everything is in place to define the POSIX and socket routines
 themselves. As opposed to our usual practice, we don't declare the 
 exported routines here, as they all have been declared in [[unistd.h]]
-or [[sys/socket.h]] already. The one exception is [[remove]], which is 
-declared in [[stdio.h]], which we'd rather not include.
+or [[sys/socket.h]] already. The exceptions are [[remove]] and [[rename]], 
+which are declared in [[stdio.h]], which we'd rather not include.
 <<GUSIPOSIX.h>>=
 #ifndef _GUSIPOSIX_
 #define _GUSIPOSIX_
@@ -74,6 +77,7 @@ declared in [[stdio.h]], which we'd rather not include.
 
 __BEGIN_DECLS
 int remove(const char * path);
+int rename(const char *oldname, const char *newname);
 __END_DECLS
 
 #endif /* _GUSIPOSIX_ */
