@@ -401,7 +401,7 @@ The socket is nonblocking and there is no data immediately available.
 
 =back
 
-=ittem C<int readv(int s, const struct iovec *iov, int count)> 
+=item C<int readv(int s, const struct iovec *iov, int count)> 
 
 performs the same action, but scatters the input data into the C<count> buffers of 
 the C<iov>Êarray, always filling one buffer completely before proceeding to the 
@@ -480,8 +480,7 @@ combines the possibilities of C<writev()> and C<sendto()>.
 
 =over 4
 
-=item C<int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, 
-struct timeval *timeout)>
+=item C<int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)>
 
 examines the I/O descriptors specified by the bit masks C<readfs>, C<writefs>, and 
 C<exceptfs> to see if they are ready for reading, writing, or have an exception 

@@ -247,7 +247,11 @@ for your compiler. Make sure to specify C<sfio> first in your link order, though
 
 The C<GUSI> library itself, i.e.:
 
+=over 4
+
 =item F<GUSI_Core.XXX.Lib>
+
+=back
 
 =back
 

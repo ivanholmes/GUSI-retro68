@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.18 1999/08/02 07:03:54 neeri Exp $
+% $Id: Makefile.nw,v 1.19 1999/08/05 05:57:05 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.19  1999/08/05 05:57:05  neeri
+% Getting ready for 2.0b7
+%
 % Revision 1.18  1999/08/02 07:03:54  neeri
 % Getting ready for 2.0b6
 %
@@ -466,7 +469,7 @@ LibFilesMrC	= 	\
 	"{{PPCLibraries}}PPCStdCLib.o"					\
 	"{{PPCLibraries}}StdCRuntime.o"					\
 	"{{PPCLibraries}}PPCCRuntime.o"					\
-	"{{PPCLibraries}}PowerMathLib"					\
+	"{{SharedLibraries}}MathLib"					\
 	"{{PPCLibraries}}PPCToolLibs.o"					\
 	"{{SharedLibraries}}InterfaceLib"				\
 	"{{SharedLibraries}}ThreadsLib"					\

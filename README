@@ -82,11 +82,23 @@ subscribe
 
 Mail is now processed by a daemon, so please follow the above format.
 
-Matthias Neeracher <neeri@iis.ee.ethz.ch>				
-20875 Valley Green Dr. #50			
-Cupertino, CA 95014
+	Matthias Neeracher <neeri@iis.ee.ethz.ch>				
+	20875 Valley Green Dr. #50			
+	Cupertino, CA 95014
+	
+	e-Mail: 	<neeri@iis.ee.ethz.ch>	
+	Fax:   	+1 (408) 514-2605 ext. 0023
 
 RELEASE NOTES
+
+Version 2.0fc1    25Sep99
+
+ - The number and severity of bug reports has decreased sufficiently to
+   convince me to declare final candidate status on GUSI 2. Please report
+	all bugs immediately.
+ - Added sanity checks on A5 before attempting to call InitGraf [Brian Pink].
+ - Renamed the socket option IPPROTO_IP/IP_BROADCAST to its correct name
+   SOL_SOCKET/SO_BROADCAST [Chris Brown].
 
 Version 2.0b10 08Sep99
  
