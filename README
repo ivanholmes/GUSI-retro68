@@ -91,6 +91,11 @@ Mail is now processed by a daemon, so please follow the above format.
 
 RELEASE NOTES
 
+Version 2.0fc2		14Oct99
+
+ - Open Transport sockets didn't close their connections in an orderly way 
+ 	[Steven Gillispie].
+
 Version 2.0fc1    25Sep99
 
  - The number and severity of bug reports has decreased sufficiently to
