@@ -108,7 +108,7 @@ drawn from POSIX and BSD APIs, the underlying APIs have now evolved into real
 standards, so C<GUSI> 2 now tries to conform to the I<X/Open Single Unix Specification,
 Version 2> (also known as C<UNIX> 98) as much as possible.
 
-=head2 Incompatibilities between C<GUSI> 1 and C<GUSI> 2
+=head2 Changes between C<GUSI> 1 and C<GUSI> 2
 
 I'm sure there must be more incompatibilities. If you find any, let me know.
 
@@ -139,6 +139,16 @@ Many adjustments were made for UNIX 98 compatibility:
 =item Socket length arguments are now of type C<socklen_t>.
 
 =back
+
+=item * 
+
+You no longer have to call the GUSISetup routines directly, GUSI will call them 
+for you and you just have to link a configuration file.
+
+=item * 
+
+The configuration file also handles most of what you needed a configuration 
+resource for, so you normally no longer use one.
 
 =back
 

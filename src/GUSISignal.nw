@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.3  1999/11/15 07:20:18  neeri
+% Safe context setup
+%
 % Revision 1.2  1999/08/26 05:45:09  neeri
 % Fixes for literate edition of source code
 %
@@ -571,7 +574,17 @@ int	sigsuspend(const sigset_t * mask)
 	
 	return GUSISetPosixError(EINTR);
 }
-@ %sigsuspend
+@ %def sigsuspend
+
+[[pause]] is a simpler (and less useful) form of [[sigsuspend]].
+<<POSIX functions for signal handling>>=
+int	pause()
+{
+	GUSIContext::CreateCurrent()->SigSuspend();
+	
+	return GUSISetPosixError(EINTR);
+}
+@ %def sigsuspend
 
 [[sigwait]] waits for a blocked signal.
 <<POSIX functions for signal handling>>=

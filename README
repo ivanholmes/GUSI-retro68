@@ -94,6 +94,17 @@ Mail is now processed by a daemon, so please follow the above format.
 
 RELEASE NOTES
 
+Version 2.0.2		12Dec99
+
+ - Attempting to set SO_LINGER would crash [Keith Rollin].
+ - Passing a null timezone argument to gettimeofday() would misbehave [Christopher Stern].
+ - GUSISetThreadSwitcher would get the wrong linkage [Bruno Litman].
+ - read() on OpenTransport TCP/IP sockets had wrong results on disconnected sockets
+   [Keith Rollin].
+ - select() would return a wrong result if any descriptors were ready for both reading 
+   and writing [Keith Rollin].
+ - Added pause() call.
+
 Version 2.0.1		14Nov99
  
  - select() would sometimes unecessarily poll [David Lawrence].

@@ -5,6 +5,9 @@ Author	:	Matthias Neeracher <neeri@iis.ethz.ch>
 Language	:	MPW C
 
 $Log: GUSISocketTest.c,v $
+Revision 1.4  1999/11/15 07:52:30  neeri
+Last Call for 2.0.1
+
 Revision 1.3  1999/08/02 06:59:24  neeri
 Added support for asynchronous errors
 
@@ -334,6 +337,26 @@ void BenchCli(char ch1, char ch2, const char * cmd)
 		writeSamp.min, writeSamp.max, ((double)writeSamp.sum) / writeSamp.count);
 }
 
+void Shutdown(char ch1, char ch2, const char * cmd)
+{
+	int		what;
+	
+	if (sock == -1)	{
+		printf("# socket is not open\n");
+		Where();
+			
+		return;
+	}
+
+	if (sscanf(cmd, "%d", &what) != 1) {
+		Usage(ch1, ch2);
+		return;
+	}
+	
+	if (shutdown(sock, what))
+		printf("# shutdown(%d) returned error %s\n", what, Explain());
+}
+
 void AddSocketCommands()
 {
 	COMMAND('l', 'i', Listen,  "", 				"Listen to socket");
@@ -346,6 +369,7 @@ void AddSocketCommands()
 	COMMAND('b', 's', BenchSer,"",				"Benchmark, server side");
 	COMMAND('b', 'c', BenchCli,"reqSz resSz ct","Benchmark, client side");
 	COMMAND('g', 'e', GetError,"",				"Get asynchronous error");
+	COMMAND('s', 'd', Shutdown,"",				"Shutdown one side of socket");
 }
 
 void CleanupSockets()
