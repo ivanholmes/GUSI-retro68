@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.9  2000/05/23 07:10:35  neeri
+% Improve formatting
+%
 % Revision 1.8  2000/03/15 07:18:43  neeri
 % Fix GUSIBuiltinServiceDB::sServices
 %
@@ -573,6 +576,7 @@ servent GUSIBuiltinServiceDB::sServices[] =
 	
 	{ "ftp-data", 	sNoAliases,  20, "tcp"},
 	{ "ftp", 		sNoAliases,  21, "tcp"},
+    { "ssh",        sNoAliases,  22, "tcp"},
 	{ "telnet", 	sNoAliases,  23, "tcp"},
 	{ "smtp", 		sNoAliases,  25, "tcp"},
 	{ "time", 		sNoAliases,  37, "tcp"},
