@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.3 1996/11/24 12:52:10 neeri Exp $
+% $Id: Makefile.nw,v 1.4 1996/12/16 02:18:47 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.4  1996/12/16 02:18:47  neeri
+% Add MacTCP/TCP
+%
 % Revision 1.3  1996/11/24  12:52:10  neeri
 % Added GUSIPipeSockets
 %
@@ -136,21 +139,21 @@ ObjectsPPC	:	Obj $(OBJPPC)
 tests 	::	source Objects68K
 tests	::	TestTimers
 
-TestTimers : TestTimers.cp.o.68K
+TestTimers : Objects68K TestTimers.cp.o.68K
 	${Link68K} -o TestTimers :Obj:{TestTimers.cp.o.68K $(OBJ68K)} $(LibFiles68K)
 @
 
 <<Build rules for [[TestPipes]]>>=
 tests	::	TestPipes
 
-TestPipes : TestPipes.cp.o.68K
+TestPipes : Objects68K TestPipes.cp.o.68K
 	${Link68K} -o TestPipes :Obj:{TestPipes.cp.o.68K $(OBJ68K)} $(LibFiles68K)
 @
 
 <<Build rules for [[TestMTTcp]]>>=
 tests	::	TestMTTcp
 
-TestMTTcp : TestMTTcp.cp.o.68K
+TestMTTcp : Objects68K TestMTTcp.cp.o.68K
 	${Link68K} -o TestMTTcp :Obj:{TestMTTcp.cp.o.68K $(OBJ68K)} $(LibFiles68K)
 @
 

@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIFactory.nw,v $
+% $Log: GUSIMTInet.nw,v $
+% Revision 1.1  1996/12/16 02:12:40  neeri
+% TCP Sockets sort of work
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -131,7 +134,6 @@ short GUSIMTInetSocket::Driver()
 		sDrvrState 	= PBOpenSync(&pb);
 		sDrvrRefNum = pb.ioParam.ioRefNum; 
 	}
-	
 	return sDrvrState ? 0 : sDrvrRefNum;
 }
 @

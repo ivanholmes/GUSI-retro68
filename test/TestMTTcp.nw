@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: TestPipes.nw,v $
+% $Log: TestMTTcp.nw,v $
+% Revision 1.1  1996/12/16 02:12:43  neeri
+% TCP Sockets sort of work
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -23,6 +26,7 @@ port.
 #include <iomanip.h>
 #include <string.h>
 #include <netinet/in.h>
+#include <unistd.h>
 
 <<Thread procedures for [[TestMTTcp]]>>
 <<Main program for [[TestMTTcp]]>>
@@ -36,28 +40,54 @@ void main()
 	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
 	sockaddr_in		addr;
 	addr.sin_family		=	AF_INET;
-	addr.sin_addr.s_addr=	0x8184045C; 	// ararat.ethz.ch
+	addr.sin_addr.s_addr=	0x81840215; 	// err.ethz.ch
 	addr.sin_port		=	7;				// Echo port
 	GUSISocket *	s 	= 
 		GUSIMTTcpFactory::Instance()->socket(AF_INET, SOCK_STREAM, 0);
 
-	if (s->connect(&addr, sizeof(addr)))
+	if (s->connect(&addr, sizeof(addr))) {
 		cerr << "Error connecting: " << errno << endl;
+		
+		goto killS;
+	}
+
+	addr.sin_family		=	AF_INET;
+	addr.sin_addr.s_addr=	0;
+	addr.sin_port		=	7000;				
+	GUSISocket *	l 	= 
+		GUSIMTTcpFactory::Instance()->socket(AF_INET, SOCK_STREAM, 0);
+
+	if (l->bind(&addr, sizeof(addr))) {
+		cerr << "Error binding: " << errno << endl;
+		
+		goto killL;
+	}
+	if (l->listen(5)) {
+		cerr << "Error listening: " << errno << endl;
+		
+		goto killL;
+	}
 	
 	ThreadID	producer;
 	ThreadID	consumer;
+	ThreadID	listener;
 	void * 		producerDone = 0;
 	void * 		consumerDone = 0;
+	void * 		listenerDone = 0;
 	
-	GUSINewThread(kCooperativeThread, ProducerThread, (void *) s, 20480, kCreateIfNeeded, &producerDone, &producer);
-	GUSINewThread(kCooperativeThread, ConsumerThread, (void *) s, 20480, kCreateIfNeeded, &consumerDone, &consumer);
+	GUSINewThread(kCooperativeThread, ProducerThread, (void *) s, 50000, kCreateIfNeeded, &producerDone, &producer);
+	GUSINewThread(kCooperativeThread, ConsumerThread, (void *) s, 50000, kCreateIfNeeded, &consumerDone, &consumer);
+	GUSINewThread(kCooperativeThread, ListenerThread, (void *) l, 50000, kCreateIfNeeded, &listenerDone, &listener);
 
-	while (!producerDone ||Ê!consumerDone) {
+	while (!producerDone ||Ê!consumerDone ||Ê!listenerDone) {
 		cout << "Main Yielding " << TickCount() << "\n";
 		GUSIContext::Yield(false);
 		cout << "Main Back " << TickCount() << "\n";
 	}
-	
+
+killL:	
+	delete l;
+killS:
 	delete s;
 }
 @
@@ -66,42 +96,56 @@ And so are the producer and consumer threads.
 <<Thread procedures for [[TestMTTcp]]>>=
 pascal void * ProducerThread(void * s)
 {
-	char 			buffer[200];
+	char 			buffer[8000];
 	GUSISocket * 	sock = (GUSISocket *) s;
 	long			written = 0;
+	int				len;
 	
-	while (cin.getline(buffer, 200)) {
-		int len = strlen(buffer);
+	while (len = read(0, buffer, 8000)) {
 		if (sock->write(buffer, len) < 0) {
 			cout << "Write Error: " << errno << "\n";
 			
 			break;
 		}
-		cout << "Written " << (written += len) << " " << TickCount() << "\n";
+		written += len;
+		cout << "Written " << written << " " << TickCount() << "\n";
 	}
+	sock->shutdown(1);
 	
 	return (void *) 1;
 }
 pascal void * ConsumerThread(void * s)
 {
-	char 			buffer[1000];
+	char 			buffer[9000];
 	GUSISocket * 	sock = (GUSISocket *) s;
 	long			read = 0;
 	int				len;
-	int				totalLen = 2000;
 	
-	while (len = sock->read(buffer, 1000)) {
+	while (len = sock->read(buffer, 9000)) {
 		if (len < 0) {
 			cout << "Read Error: " << errno << "\n";
 			
 			break;
 		}
 		cout << "Read " << (read += len) << " " << TickCount() << "\n";
-		totalLen -= len;
-		if (totalLen < 0)
-			break;
 	}
-
+	
+	return (void *) 1;
+}
+pascal void * ListenerThread(void * s)
+{
+	GUSISocket * 	sock = (GUSISocket *) s;
+	GUSISocket * 	client;
+	sockaddr_in		addr;
+	int				len = sizeof(addr);
+	
+	if (client = sock->accept(&addr, &len)) {
+		cout << "Accepted " 
+			 << hex << addr.sin_addr.s_addr << dec
+			 << ":" << addr.sin_port << " "<< TickCount() << "\n";
+		
+		delete client;
+	}
 	return (void *) 1;
 }
 @

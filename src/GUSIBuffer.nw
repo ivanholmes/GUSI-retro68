@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.4  1996/12/16 02:16:02  neeri
+% Add Size(), make inlines inline, use BlockMoveData
+%
 % Revision 1.3  1996/11/24  13:00:26  neeri
 % Fix comment leaders
 %
@@ -179,7 +182,7 @@ getting activated again at the next opportunity.
 void 		Lock();
 void 		Release();
 Boolean		Locked();
-typedef pascal void (*Deferred)(void *);
+typedef void (*Deferred)(void *);
 void		Defer(Deferred def, void * ar);
 void		ClearDefer();
 @ %def GUSIRingBuffer::Lock GUSIRingBuffer::Release GUSIRingBuffer::Deferred GUSIRingBuffer::Defer
@@ -392,7 +395,7 @@ Boolean GUSIRingBuffer::Invariant()
 	 &&	GUSI_CASSERT_INTERNAL(fValid >= 0)
 	 &&	GUSI_CASSERT_INTERNAL(fSpare >= 0)
 	 &&	GUSI_CASSERT_INTERNAL(fFree + fValid + fSpare == fEnd - fBuffer)
-	 &&	GUSI_CASSERT_INTERNAL(Distance(fConsume, fProduce) == fValid + fSpare)
+	 &&	GUSI_CASSERT_INTERNAL(Distance(fConsume, fProduce) == (fValid + fSpare) % (fEnd - fBuffer))
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fProduce, fConsume) == fFree % (fEnd - fBuffer));
 }
 @
@@ -575,6 +578,7 @@ void GUSIRingBuffer::FreeBuffer(long len)
 	
 	if (fConsume == fEnd-fSpare) {
 		fConsume	=	fBuffer;
+		fFree		+=	fSpare;
 		fSpare		=	0;
 	}
 	GUSI_SASSERT_INTERNAL(
