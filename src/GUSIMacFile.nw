@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.17  1999/09/09 07:19:19  neeri
+% Fix read-ahead switch-off
+%
 % Revision 1.16  1999/08/26 05:45:05  neeri
 % Fixes for literate edition of source code
 %
@@ -446,7 +449,9 @@ int GUSIMacFileDevice::stat(GUSIFileToken & file, struct stat * buf)
 {
 	if (file.IsDevice()) {
 		<<[[return]] an alibi [[stat]] buffer>>
-	}
+	} else if (!file.Exists())
+		return GUSISetPosixError(ENOENT);
+		
 	const GUSICatInfo & 			cb = *file.CatInfo();
 	GUSIIOPBWrapper<ParamBlockRec>	pb;
 	Str63							vName;
