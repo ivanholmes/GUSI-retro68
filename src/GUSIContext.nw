@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.13  1999/12/13 02:40:50  neeri
+% GUSISetThreadSwitcher had Boolean <-> bool inconsistency
+%
 % Revision 1.12  1999/11/15 07:25:32  neeri
 % Safe context setup. Check interrupts only in foreground.
 %
@@ -111,6 +114,7 @@ typedef struct GUSIContext GUSIContext;
 #include "GUSIDiag.h"
 #include "GUSISignal.h"
 #include "GUSIConfig.h"
+#include "GUSIDescriptor.h"
 
 #include <errno.h>
 #include <signal.h>
@@ -155,6 +159,12 @@ The sole instance of [[GUSIProcess]] is obtained by calling [[GUSIProcess::Insta
 Interrupt level prcedures may access the application's A5 register either manually
 by calling [[GetA5]] or simply by declaring a [[GUSIProcess::A5Saver]] in a scope.
 <<Definition of class [[GUSIProcess]]>>=
+enum GUSIYieldMode {
+	kGUSIPoll,		// Busy wait for some unblockable condition
+	kGUSIBlock,		// Wait for some blockable condition
+	kGUSIYield		// Yield to some other eligible thread
+};
+
 class GUSIProcess {
 public:
 	static GUSIProcess *	Instance();
@@ -163,7 +173,7 @@ public:
 	ThreadTaskRef			GetTaskRef();
 	long					GetA5();
 	bool					Threading();
-	void					Yield(bool wait);
+	void					Yield(GUSIYieldMode wait);
 	void					Wakeup();
 	GUSISigProcess *		SigProcess() { return fSigProcess; }
 	<<Definition of class [[GUSIProcess::A5Saver]]>>
@@ -206,7 +216,7 @@ A [[GUSIContext]] can either be created from an existing thread manager
 default context for either the threading or the non-threading model. 
 
 [[Yield()]] suspends the current process or thread until something interesting
-happens if [[wait]] is [[true]. If [[wait]] is [[false]], [[Yield()]] switches,
+happens if [[wait]] is [[kGUSIBlock]. Otherwise, [[Yield()]] switches,
 but does not suspend. For an ordinary thread context, [[Yield()]] simply yields 
 the thread. For the context in a non-threading application, [[Yield()]] does a 
 [[WaitNextEvent()]]. For the main thread context, [[Yield()]] does both.
@@ -235,7 +245,7 @@ public:
 	GUSIProcess *			Process()		{	return fProcess;			}
 	void 					Detach()		{	fFlags |= detached;			}
 	void 					Liquidate();
-	OSErr					Error()			{ 	return fError;				}
+	OSErr					Error()			{ 	return sError;				}
 	bool					Done(bool join);
 	void *					Result()		{   return fResult;				}
 	GUSISigContext *		SigContext()	{ 	return fSigContext;			}
@@ -245,7 +255,7 @@ public:
 											{	if (!sCurrentContext) Setup(threading);	return sCurrentContext;	}
 	static GUSIContext *	Lookup(ThreadID id);
 	static void				Setup(bool threading);
-	static bool				Yield(bool wait);
+	static bool				Yield(GUSIYieldMode wait);
 	static void				SigWait(sigset_t sigs);
 	static void				SigSuspend();
 	static bool				Raise(bool allSigs = false);
@@ -370,6 +380,7 @@ All of the information stored in a [[GUSIProcess]] is static and read-only.
 ProcessSerialNumber	fProcess;
 ThreadTaskRef		fTaskRef;
 long				fA5;
+UInt32				fResumeTicks;
 bool				fWillSleep;
 bool				fDontSleep;
 @
@@ -396,9 +407,9 @@ GUSIProcess::GUSIProcess(bool threading)
 		AcquireTaskRef();
 	else
 		fTaskRef = 0;
-	if (*(GrafPtr **) fA5 != &qd.thePort)
-		InitGraf(&qd.thePort);
+	GUSIConfiguration::Instance()->AutoInitGraf();
 	fReadyThreads = 0;
+	fResumeTicks  = 0;
 	fWillSleep = false;
 	fDontSleep = false;
 	fSigProcess= GUSISigFactory::Instance()->CreateSigProcess();
@@ -485,9 +496,10 @@ enum {
 };
 char						fFlags;
 bool						fWakeup;
-OSErr						fError;
+UInt32						fEntryTicks;
 int							fErrno;
 int							fHostErrno;
+
 class Queue : public GUSIContextQueue {
 public:
 	void LiquidateAll();
@@ -498,10 +510,12 @@ public:
 static Queue			sContexts;
 static GUSIContext *	sCurrentContext;
 static bool				sHasThreading;
+static OSErr			sError;
 <<Implementation of completion handling>>=
 GUSIContext::Queue 		GUSIContext::sContexts;
 GUSIContext * 			GUSIContext::sCurrentContext;
 bool					GUSIContext::sHasThreading;
+OSErr					GUSIContext::sError;
 @
 
 The [[GUSIContext]] constructor links the context into the queue of existing
@@ -522,7 +536,6 @@ void GUSIContext::StartSetup()
 	fErrno			=	errno;
 	fHostErrno		=	h_errno;
 	fJoin			=	nil;
-	fError			=	0;
 	fFlags			=	0;
 	fWakeup			= 	false;
 }
@@ -551,6 +564,7 @@ GUSIContext::GUSIContext(ThreadID id)
 {
 	StartSetup();
 	fThreadID = id;
+	sError	  = 0;
 	FinishSetup();
 }
 @
@@ -563,12 +577,12 @@ GUSIContext::GUSIContext(ThreadEntryProcPtr threadEntry, void *threadParam,
     StartSetup();
 	if (!result)
 		result = &fResult;
-    fError = GUSIThreadManagerProxy::Instance()->NewThread(
+    sError = GUSIThreadManagerProxy::Instance()->NewThread(
 				kCooperativeThread, threadEntry, threadParam, 
         		stackSize, options, result, &fThreadID);
 	if (thread)
     	*thread = fThreadID;
-	if (fError)
+	if (sError)
         return;
     FinishSetup();
 }
@@ -596,17 +610,19 @@ GUSIContext::~GUSIContext()
 @
 
 Furthermore, at the end of an application, we need some global cleanup. This
-is especially true for MPW tools.
+is especially true for MPW tools. Furthermore, we shouldn't start throwing away
+contexts before all sockets are closed.
 <<Implementation of completion handling>>=
 void GUSIContext::Queue::LiquidateAll()
 {
+	GUSIDescriptorTable::CloseAllDescriptors();
 	while (!empty())
 		front()->Liquidate();
 }
 
 void GUSIContext::Liquidate()
 {
-	GUSI_MESSAGE4(("GUSIContext::Queue::Liquidate %08x\n", fThreadID));
+	GUSI_MESSAGE4(("GUSIContext::Liquidate %08x\n", fThreadID));
 	switch (fThreadID) {
 	case kApplicationThreadID:	// Main thread, restore switchers
 		if (sHasThreading) {
@@ -622,6 +638,7 @@ void GUSIContext::Liquidate()
 			if (state != kStoppedThreadState)
 				--fProcess->fReadyThreads;
 			
+			fFlags |= detached;	// Will destroy context ourselves
 			DisposeThread(fThreadID, nil, false);
 		}
 		break;
@@ -813,8 +830,11 @@ pascal void GUSIThreadSwitchIn(ThreadID, GUSIContext * context)
 
 void GUSIContext::SwitchIn()
 {
-	if (sCurrentContext != this)
+	if (sCurrentContext != this) {
 		GUSI_MESSAGE(("Yield #%d -> #%d\n", sCurrentContext->fThreadID, fThreadID));
+		
+		fEntryTicks = LMGetTicks();
+	}
 	sCurrentContext	= 	this;
 	errno			=	fErrno;
 	h_errno			=	fHostErrno;
@@ -873,9 +893,9 @@ void GUSIContext::Terminate()
 {
 	if (fTerminateProc)
 		CallThreadTerminationProc(fTerminateProc, fThreadID, fTerminateParam);
-	if (fFlags & detached)
+	if (fFlags & detached) {
 		delete this;
-	else {
+	} else {
 		fFlags |= done;
 		if (fJoin)
 			fJoin->Wakeup();
@@ -893,7 +913,7 @@ bool GUSIContext::Done(bool join)
 		return (fFlags & done);
 	fJoin = GUSIContext::sCurrentContext;
 	while (!(fFlags & done))
-		Yield(true);
+		Yield(kGUSIBlock);
 	return (fFlags & done);
 }
 @
@@ -901,8 +921,10 @@ bool GUSIContext::Done(bool join)
 [[Yield()]] tries to do the smart thing in all contexts. The basic idea is that 
 both in threading and non-threading contexts, everyone gets their fair turn.
 <<Implementation of completion handling>>=
-bool GUSIContext::Yield(bool wait)
+bool GUSIContext::Yield(GUSIYieldMode wait)
 {
+	<<Give thread at least one tick>>
+	
 	bool interrupt = false;
 	GUSIProcess	*	process = GUSIProcess::Instance();
 	
@@ -914,17 +936,20 @@ done:
 	
 	return interrupt;
 }
+<<Give thread at least one tick>>=
+if (wait == kGUSIYield && sCurrentContext->fEntryTicks == LMGetTicks())
+	return false;	
 <<Suspend the current process if possible>>=
 if (sCurrentContext->fThreadID == kApplicationThreadID) {
 	process->Yield(wait);
-	wait = false; 	// Main thread never blocks
+	wait = kGUSIPoll; 	// Main thread never blocks
 }
 <<Check for eligible signals>>=
 if (interrupt = Raise())
 	goto done;
 <<Suspend the current thread if possible>>=
 if (sHasThreading) {
-	if (wait)
+	if (wait == kGUSIBlock)
 		SetThreadState(kCurrentThreadID, kStoppedThreadState, kNoThreadID);
 	else
 		YieldToAnyThread();
@@ -938,7 +963,7 @@ any signal to become executed.
 void GUSIContext::SigWait(sigset_t sigs)
 {
 	GUSIProcess	*	process = GUSIProcess::Instance();
-	bool			wait	= true;
+	GUSIYieldMode	wait	= kGUSIBlock;
 
 	for (;;) {
 		<<Suspend the current process if possible>>
@@ -953,7 +978,7 @@ void GUSIContext::SigWait(sigset_t sigs)
 void GUSIContext::SigSuspend()
 {
 	GUSIProcess	*	process = GUSIProcess::Instance();
-	bool			wait	= true;
+	GUSIYieldMode	wait	= kGUSIBlock;
 	
 	for (;;) {
 		<<Suspend the current process if possible>>
@@ -968,27 +993,29 @@ void GUSIContext::SigSuspend()
 [[GUSIProcess::Yield]] tries to narrow down the critical time for race conditions,
 so we rarely have to force a wakeup.
 <<Implementation of completion handling>>=
-void GUSIProcess::Yield(bool wait)
+void GUSIProcess::Yield(GUSIYieldMode wait)
 {
 	<<Check for interrupts if we are the front process>>
-	if (fReadyThreads > 1)
-		wait = false;
-	if (wait) {
+	if (wait == kGUSIBlock) {
 		fWillSleep = true;
-		if (fDontSleep)
-			wait = false;
+		if (fReadyThreads > 1 || fDontSleep)
+			wait = kGUSIYield;
 	}
-	if (gGUSISpinHook)
-		gGUSISpinHook(wait);
-	else if (wait) {
+	if (wait == kGUSIYield && LMGetTicks() - fResumeTicks < 6) {
+		GUSI_SMESSAGE("Skip WNE\n");
+		return;
+	}
+	if (gGUSISpinHook) {
+		gGUSISpinHook(wait == kGUSIBlock);
+	} else {
 		GUSI_SMESSAGE("Suspend\n");
-		GUSIHandleNextEvent(600);
+		GUSIHandleNextEvent(wait == kGUSIBlock ? 600 : 0);
 		GUSI_SMESSAGE("Resume\n");
-	} else
-		GUSIHandleNextEvent(0);
+	} 
 		
-	fWillSleep = false;
-	fDontSleep = false;
+	fWillSleep 		= false;
+	fDontSleep 		= false;
+	fResumeTicks 	= LMGetTicks();
 }
 @
 
@@ -1058,7 +1085,7 @@ OSErr GUSIFinishIO(IOParam * pb)
 {
 	Context(pb) 		= GUSIContext::Current();
 	while (pb->ioResult > 0)
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	return pb->ioResult;
 }
 
