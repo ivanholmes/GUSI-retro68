@@ -104,6 +104,12 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.2.1		06Jan02
+
+ - Finally brought up to date with CodeWarrior Pro 7. Currently, the main package is
+   still built with CW Pro 6 and the Pro 7 libraries are a separate package, because
+	68K support is relevant to most of my other projects.
+
 Version 2.2.0 		02Jan02
 
  - Disable blocking of signals in handlers until siglongjmp() is implemented, if ever

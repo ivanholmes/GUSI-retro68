@@ -1,11 +1,14 @@
 #######################################################################
-# 	$Id: Makefile.mk,v 1.8 1999/09/03 06:31:07 neeri Exp $
+# 	$Id: Makefile.mk,v 1.9 2001/01/17 07:13:45 neeri Exp $
 #
 #	Project	:	GUSI 2				-	Grand Unified Socket Interface
 #	File	:	Makefile.mk			-	Build everything
 #	Author	:	Matthias Neeracher		Language	:	dmake
 #	
 #	$Log: Makefile.mk,v $
+#	Revision 1.9  2001/01/17 07:13:45  neeri
+#	Make LP tools configurable
+#	
 #	Revision 1.8  1999/09/03 06:31:07  neeri
 #	Added manual target
 #	
@@ -39,7 +42,7 @@
 #
 all: lib
 
-source lib lib-68k lib-ppc liber .PHONY	: ":src:Makefile.mk"
+source lib lib-68k lib-ppc lib-sc lib-mrc liber cwpro5 cwpro7 .PHONY	: ":src:Makefile.mk"
 	Directory :src
 		Set OldEcho {Echo}
 		Set Echo 0
@@ -47,7 +50,7 @@ source lib lib-68k lib-ppc liber .PHONY	: ":src:Makefile.mk"
 		Set Echo {OldEcho}
 	Directory ::
 
-lib lib-68k lib-ppc: source DCon
+lib lib-68k lib-ppc lib-sc lib-mrc cwpro5 cwpro7 : source DCon
 
 manual .PHONY : 
 	Directory :doc:pod
