@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.8  2000/03/15 07:18:43  neeri
+% Fix GUSIBuiltinServiceDB::sServices
+%
 % Revision 1.7  1999/11/15 07:23:23  neeri
 % Fix gethostname for non-TCP/IP case
 %
@@ -153,7 +156,7 @@ these iterators conform only very superficially to real iterators:
 
 \begin{itemize}
 \item Only a single instance of the iterator is supported.
-\item Comparison operators all compare against [[end()]], no matter what
+\item Comparison operators all compare against [[end]], no matter what
 arguments are passed.
 \end{itemize}
 <<Definition of class [[GUSIServiceDB]]>>=
@@ -201,7 +204,8 @@ public:
 	servent *	fCurrent;
 	GUSIservent	fServent;
 };
-static GUSISpecificData<Data, GUSIKillServiceDBData>	sData;
+typedef GUSISpecificData<Data, GUSIKillServiceDBData> SpecificData;
+static 	SpecificData sData;
 
 virtual void	Reset() = 0;
 virtual void	Next()	= 0;
@@ -466,7 +470,7 @@ of a derived class. The derived classes [[GUSIFileServiceDB]] and
 By default, we try to construct a [[GUSIFileServiceDB]] and fall back to
 the [[GUSIBuiltinServiceDB]] if that fails.
 <<Member functions for class [[GUSIServiceDB]]>>=
-GUSISpecificData<GUSIServiceDB::Data, GUSIKillServiceDBData>	GUSIServiceDB::sData;
+GUSIServiceDB::SpecificData	GUSIServiceDB::sData;
 
 void GUSIKillServiceDBData(void * data)
 {
@@ -535,7 +539,8 @@ protected:
 		
 		int	fValue;
 	};
-	static GUSISpecificData<Entry, GUSIKillBuiltinServiceDBEntry> sEntry;
+	typedef GUSISpecificData<Entry, GUSIKillBuiltinServiceDBEntry>	SpecificEntry;
+	static SpecificEntry sEntry;
 	
 	virtual void	Reset();
 	virtual void 	Next();
@@ -545,7 +550,7 @@ protected:
 @ %def GUSIBuiltinServiceDB
 
 <<Member functions for class [[GUSIBuiltinServiceDB]]>>=
-GUSISpecificData<GUSIBuiltinServiceDB::Entry, GUSIKillBuiltinServiceDBEntry> GUSIBuiltinServiceDB::sEntry;
+GUSIBuiltinServiceDB::SpecificEntry	GUSIBuiltinServiceDB::sEntry;
 
 void GUSIKillBuiltinServiceDBEntry(void * entry)
 {
