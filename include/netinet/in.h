@@ -245,4 +245,5 @@ struct ip_mreq {
 	{ "mtu", CTLTYPE_INT }, \
 }
 
-#endif _NETINET_IN_H_
+#endif /* _NETINET_IN_H_ */
+
