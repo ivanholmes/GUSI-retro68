@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.6  1999/03/17 09:05:07  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.5  1999/02/25 03:49:00  neeri
 % Switched to DCon for logging
 %
@@ -274,6 +277,19 @@ bool GUSI_break(const char * format, ...)
 	DebugStr((StringPtr) breakmsgbuf);
 	
 	return false;
+}
+@
+
+To offer additional flexibility, we define stub functions for the DCon functions
+we use, so even with logging enabled, we can get rid of debug messages simply
+by linking without DCon.
+<<Implementation of diagnostics>>=
+void dfprintf(const char *,const char *,...)
+{
+}
+
+void vdfprintf(const char *,const char *,va_list)
+{
 }
 @
 
