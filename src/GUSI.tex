@@ -4,7 +4,7 @@
 \pagestyle{noweb}
 \noweboptions{webnumbering,noidentxref,externalindex,nomargintag,smallcode,longchunks}
 \newcommand{\clearemptydoublepage}{\newpage{\pagestyle{empty}\cleardoublepage}}
-\usepackage[bookmarks=true]{hyperref}
+\usepackage[bookmarks=true,colorlinks=true]{hyperref}
 \begin{document}
 \frontmatter
 \title{
@@ -14,9 +14,9 @@ Annotated Source Code to the\\[1ex]
 \Large      
 Grand Unified Socket Library\\[5ex]
 \large
-Copyright \copyright 1992--1999 Matthias Neeracher\\[2ex]
+Copyright \copyright 1992--2000 Matthias Neeracher\\[2ex]
 Woven \today\\
-for GUSI Version 2.0\\
+for GUSI Version 2.1\\
 }
 \date{}
 \maketitle
@@ -34,7 +34,7 @@ possible, while protecting my moral rights of authorship and limiting my
 exposure to liability.
 
 \begin{quotation}
-\large Copyright \copyright 1992--1999 Matthias Neeracher
+\large Copyright \copyright 1992--2000 Matthias Neeracher
 \end{quotation}
 
 Permission is granted to anyone to use this software for any purpose on any
@@ -64,13 +64,16 @@ obligations outlined above, you can
   your documentation.
 \item \href{http://www.iis.ee.ethz.ch/~neeri/macintosh/donations.html}{Send me a CD} as described in 
   my donations web page on
+\begin{quotation}
   \verb|http://www.iis.ee.ethz.ch/~neeri/macintosh/donations.html|
+\end{quotation}
 \end{itemize}
 
 %
 % Table of Contents
 %
 \cleardoublepage
+\pdfbookmark{Contents}{TOC}
 \tableofcontents
 
 %
@@ -78,6 +81,8 @@ obligations outlined above, you can
 %
 \clearemptydoublepage
 \mainmatter
+\raggedright
+\setcounter{chapter}{0}%
 
 \chapter{Introduction}
 
@@ -90,11 +95,18 @@ The current incarnation, \texttt{GUSI} 2, represents a
 much-needed rewrite of \texttt{GUSI} and introduces support for POSIX threads.
 
 The most recent version of \texttt{GUSI} may be obtained by anonymous ftp from 
+\begin{quotation}
 \verb|ftp://sunsite.cnlab-switch.ch/software/platforms/macos/src/mw_c|.
+\end{quotation}
 
 There is also a mailing list devoted to discussions about \texttt{GUSI}. You can join the
-list by sending a mail to verb|gusi-request@iis.ee.ethz.ch| whose body consists of 
-the word \texttt{GUSI}.
+list by sending a mail to 
+
+\begin{quotation}
+\verb|gusi-request@iis.ee.ethz.ch| 
+\end{quotation}
+
+whose body consists of the word \texttt{subscribe}.
 
 \section{Design Objectives}
 
@@ -138,7 +150,7 @@ This book consists of 5 parts. Part~\ref{part:infra} describes the infrastructur
 Part~\ref{part:POSIX} describes the POSIX-style APIs through which \texttt{GUSI} is accessed, mapping them
 onto the interfaces defined in part~\ref{part:infra}. Part~\ref{part:domain} then describes how each communication
 domain implements those interfaces. Part~\ref{part:library} presents the code connecting GUSI to the 
-vendor specific I/O libraries and console interfaces. Finally, part~\label{part:build} describes the build
+vendor specific I/O libraries and console interfaces. Finally, part~\ref{part:build} describes the build
 system used for \texttt{GUSI 2}.
 
 \section{Contacting the Author}
@@ -151,7 +163,7 @@ book (which I will freely admit still leaves a lot to be desired).
         20875 Valley Green Dr. #50			
         Cupertino, CA 95014
 	
-        e-Mail: <neeri@iis.ee.ethz.ch>	
+        e-Mail: <neeracher@mac.com>	
         Fax:   	+1 (408) 514-2605 ext. 0023
 \end{verbatim}
 
