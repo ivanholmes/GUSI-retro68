@@ -5,7 +5,10 @@
 
 	Derived from Apple's Appearance SDK
 
-	$Log$
+	$Log: GCConfigPane.cp,v $
+	Revision 1.1  1999/04/10 03:52:45  neeri
+	Initial Version
+	
 */
 
 #include "AppearanceHelpers.h"
@@ -28,7 +31,8 @@ enum {
 	kSharedOpen,
 	kAutoInitGraf,
 	kHandleAppleEvents,
-	kSigPipe
+	kSigPipe,
+	kSigInt
 };
 
 GCConfigPane::GCConfigPane( DialogPtr dialog, SInt16 items ) : GCPane( dialog, items )
@@ -58,6 +62,8 @@ GCConfigPane::GCConfigPane( DialogPtr dialog, SInt16 items ) : GCPane( dialog, i
 		fOrigItems+kHandleAppleEvents, gGCFlags["HandleAppleEvents"].first);
 	UDialogUtils::SetDialogItemValue(fDialog, 
 		fOrigItems+kSigPipe, gGCFlags["SigPipe"].first);
+	UDialogUtils::SetDialogItemValue(fDialog, 
+		fOrigItems+kSigInt, gGCFlags["SigInt"].first);
 }
 
 GCConfigPane::~GCConfigPane()
@@ -87,6 +93,8 @@ GCConfigPane::~GCConfigPane()
 		UDialogUtils::GetDialogItemValue(fDialog, fOrigItems+kHandleAppleEvents );
 	gGCFlags["SigPipe"].first				=
 		UDialogUtils::GetDialogItemValue(fDialog, fOrigItems+kSigPipe );
+	gGCFlags["SigInt"].first				=
+		UDialogUtils::GetDialogItemValue(fDialog, fOrigItems+kSigInt );
 	
 	ShortenDITL( fDialog, CountDITL( fDialog ) - fOrigItems );
 }

@@ -5,7 +5,10 @@
 
 	Derived from Apple's Appearance SDK.
 
-	$Log$
+	$Log: GCConfigPane.r,v $
+	Revision 1.1  1999/04/10 03:52:46  neeri
+	Initial Version
+	
 */
 
 #include "Dialogs.r"
@@ -24,7 +27,8 @@ resource 'DITL' (1003) {
 		{118, 250, 136, 475}, CheckBox	  { enabled, "Open Files in Shared Mode"},
 		{142, 250, 160, 475}, CheckBox	  { enabled, "Automatically Initialize QuickDraw"},
 		{166, 250, 184, 475}, CheckBox	  { enabled, "Automatically Handle AppleEvents"},
-		{190, 250, 208, 475}, CheckBox	  { enabled, "Raise SIGPIPE on broken pipes"}
+		{190, 250, 208, 475}, CheckBox	  { enabled, "Raise SIGPIPE on broken pipes"},
+		{214, 250, 232, 475}, CheckBox	  { enabled, "Raise SIGINT on command-period"}
 	}
 };
 

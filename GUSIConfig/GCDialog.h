@@ -5,8 +5,10 @@
 
 	Derived from Apple's Appearance SDK
 
-	$Log$
-*/
+	$Log: GCDialog.h,v $
+	Revision 1.1  1999/04/10 03:52:47  neeri
+	Initial Version
+	
 */
 
 #pragma once

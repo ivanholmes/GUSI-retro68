@@ -3,7 +3,10 @@
 
 	Contains:	Configuration data.
 
-	$Log$
+	$Log: GCData.cp,v $
+	Revision 1.1  1999/04/10 03:52:46  neeri
+	Initial Version
+	
 */
 
 #include "GCData.h"
@@ -33,6 +36,7 @@ void DefaultFlags(bool hasConfigSection)
 	gGCFlags["SharedOpen"]			= no;
 	gGCFlags["HandleAppleEvents"]	= yes;
 	gGCFlags["SigPipe"]				= no;
+	gGCFlags["SigInt"]				= yes;
 	
 	gGCType		= 'TEXT';
 	gGCCreator	= 'MPS ';
