@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINull.nw,v $
+% Revision 1.6  1999/08/26 05:45:05  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.5  1999/05/29 06:26:44  neeri
 % Fixed header guards
 %
@@ -116,6 +119,9 @@ inline GUSINullDevice * GUSINullDevice::Instance()
 <<Member functions for class [[GUSINullDevice]]>>=
 bool GUSINullDevice::Want(GUSIFileToken & file)
 {
+	if (!file.IsDevice())
+		return false;
+	
 	const char * path = file.Path();
 	
 	switch (file.WhichRequest()) {
