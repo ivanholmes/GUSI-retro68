@@ -104,6 +104,12 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.6b3	31Mar01
+
+ - The select() revisions needed some revisions themselves [Wade Williams].
+ - Paths starting with ::: were mishandled [Chris Nandor, MacPerl Bug #409940].
+ - Added another fix for network configuration changes [Jean-Pierre Stierlin].
+ 
 Version 2.1.6b2	20Mar01
 
  - The new select() code needed some revisions [Wade Williams].
