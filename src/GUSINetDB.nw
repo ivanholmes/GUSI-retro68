@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSINetDB.nw,v $
+% Revision 1.10  2000/12/23 06:11:55  neeri
+% Add SSH service
+%
 % Revision 1.9  2000/05/23 07:10:35  neeri
 % Improve formatting
 %
@@ -699,7 +702,7 @@ void GUSIhostent::Alloc(size_t size)
 {
 	if (size > fAlloc) {
 		if (fName)
-			delete fName;
+			delete[] fName;
 		h_name = fName = new char[fAlloc = size];
 	}
 }

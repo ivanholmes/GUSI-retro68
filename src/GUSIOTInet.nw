@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.11  2001/01/17 08:54:12  neeri
+% Add Clone() implementations
+%
 % Revision 1.10  2000/06/12 04:20:59  neeri
 % Introduce GUSI_*printf
 %
@@ -523,7 +526,7 @@ static int GetInterfaceList(ifconf * conf)
 				if (++interface == maxInterfaces)
 					goto bufferFull;
 			}
-			delete secondaries;
+			delete[] secondaries;
 		}
 		++numInterfaces;
 	}
@@ -552,7 +555,7 @@ static int GetInterfaceParam(ifreq * ifr, unsigned int request)
 		InetHost * secondaries = new InetHost[info.fIPSecondaryCount];
 		OTInetGetSecondaryAddresses(secondaries, &info.fIPSecondaryCount, ifnum);
 		info.fAddress = secondaries[ifalias-1];
-		delete secondaries;
+		delete[] secondaries;
 	}
 	switch (request) {
 	case SIOCGIFADDR:
