@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.12  1999/08/26 05:44:59  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.11  1999/06/28 05:57:03  neeri
 % Support SIGINT generation
 %
@@ -422,11 +425,16 @@ inline void GUSIConfiguration::AutoInitGraf()
 }
 @
 
+To make sure that A5 doesn't point into an overly wild location, we perform some sanity
+checks before getting to the point.
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::DoAutoInitGraf()
 {
-	if (*(GrafPtr **) LMGetCurrentA5() != &qd.thePort)
-		InitGraf(&qd.thePort);
+	Ptr curA5 = LMGetCurrentA5();
+	
+	if (!(reinterpret_cast<long>(curA5) & 3) && curA5 > reinterpret_cast<Ptr>(ApplicationZone()) && curA5 < TopMem())
+		if (*reinterpret_cast<GrafPtr **>(curA5) != &qd.thePort)
+			InitGraf(&qd.thePort);
 	fAutoInitGraf	=	false;	
 }
 @
