@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMTTcp.nw,v $
+% Revision 1.8  2000/03/15 07:08:58  neeri
+% New yield model
+%
 % Revision 1.7  1999/08/02 07:03:55  neeri
 % Getting ready for 2.0b6
 %
@@ -112,9 +115,9 @@ void main()
 	}
 
 killL:	
-	delete l;
+	l->close();
 killS:
-	delete s;
+	s->close();
 }
 @
 
@@ -170,7 +173,7 @@ pascal void * ListenerThread(void * s)
 			 << hex << addr.sin_addr.s_addr << dec
 			 << ":" << addr.sin_port << " "<< TickCount() << "\n";
 		
-		delete client;
+		client->close();
 	}
 	return (void *) 1;
 }
