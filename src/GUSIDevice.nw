@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSIFactory.nw,v $
+% $Log: GUSIDevice.nw,v $
+% Revision 1.1  1998/01/25 21:02:45  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.1  1996/12/16 02:12:40  neeri
 % TCP Sockets sort of work
 %
@@ -33,7 +36,10 @@ around in a [[GUSIFileToken]].
 #include "GUSISocket.h"
 #include "GUSIFileSpec.h"
 
+#include <dirent.h>
+
 <<Definition of class [[GUSIFileToken]]>>
+<<Definition of class [[GUSIDirectory]]>>
 <<Definition of class [[GUSIDeviceRegistry]]>>
 <<Definition of class [[GUSIDevice]]>>
 
@@ -51,6 +57,7 @@ around in a [[GUSIFileToken]].
 #include "GUSIDiag.h"
 
 #include <sys/fcntl.h>
+#include <utility.h>
 
 <<Member functions for class [[GUSIFileToken]]>>
 <<Member functions for class [[GUSIDevice]]>>
@@ -83,6 +90,8 @@ public:
 	Request			WhichRequest()	const { return fRequest;	}	
 	GUSIDevice *	Device()		const {	return fDevice;		}
 	const char *	Path()			const { return fPath;		}
+	
+	static bool		StrFragEqual(const char * name, const char * frag);
 	
 	<<Conversion operators for [[GUSIFileToken]]>>
 private:
@@ -203,7 +212,7 @@ iterator &		end();
 
 \subsection{Operations on Devices}
 
-The [[open()]] operation creates a new socket for the specified path or file
+The [[open]] operation creates a new socket for the specified path or file
 specification.
 <<Requests for [[GUSIFileToken]]>>=
 kWillOpen,
@@ -212,6 +221,42 @@ virtual GUSISocket * open(GUSIFileToken & file, int flags);
 <<Operations for [[GUSIDeviceRegistry]]>>=
 GUSISocket * open(const char * path, int flags);
 @
+
+[[remove]] deletes a path or file specification.
+<<Requests for [[GUSIFileToken]]>>=
+kWillRemove,
+<<Operations for [[GUSIDevice]]>>=
+virtual int remove(GUSIFileToken & file);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+int remove(const char * path);
+@
+
+[[opendir]] opens a directory handle on the given directory.
+<<Requests for [[GUSIFileToken]]>>=
+kWillOpendir,
+<<Operations for [[GUSIDevice]]>>=
+virtual GUSIDirectory * opendir(GUSIFileToken & file);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+GUSIDirectory * opendir(const char * path);
+@
+
+\subsection{Definition of [[GUSIDirectory]]}
+
+[[GUSIDirectory]] is a directory handle to iterate over all entries in a 
+directory.
+<<Definition of class [[GUSIDirectory]]>>=
+class GUSIDirectory {
+public:
+	virtual 		 	~GUSIDirectory() {}
+	virtual dirent    *	readdir() = 0;
+	virtual long 		telldir() = 0;
+	virtual void 		seekdir(long pos) = 0;
+	virtual void 		rewinddir() = 0;
+protected:
+	friend class GUSIDevice;
+	GUSIDirectory()     {}
+};
+@ %def GUSIDirectory
 
 \subsection{Implementation of [[GUSIFileToken]]}
 
@@ -225,20 +270,23 @@ names:
 \item Any name not recognized by any device domain is a file
 \end{itemize}
 
+We need many case insensitive comparisons. Since we always compare to fixed
+strings withing the ASCII set, we can do a cheap implementation.
 <<Member functions for class [[GUSIFileToken]]>>=
-static bool IsDevice(const char * path)
+bool GUSIFileToken::StrFragEqual(const char * name, const char * frag)
 {
-	return 	(	
-		(path[0] | 0x20) == 'd'
-	&& (path[1] | 0x20) == 'e'
-	&& (path[2] | 0x20) == 'v'
-	&& path[3] == ':');
+	do {
+		if ((*name++ | 0x20) != *frag++)
+			return false;
+	} while (*frag);
+	
+	return true;
 }
 
 GUSIFileToken::GUSIFileToken(const char * path, Request request, bool useAlias)
 	: fPath(path), fFile(path, useAlias), fDevice(nil), fRequest(request), fIsFile(false)
 {
-	if (!::IsDevice(path) || (!fFile.Error() && fFile.Exists()))
+	if (!StrFragEqual(path, "dev:") || (!fFile.Error() && fFile.Exists()))
 		goto treatAsFile;
 
 	if (fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this))
@@ -285,13 +333,23 @@ an internal error.
 	
 	return GUSISetPosixError(EOPNOTSUPP);
 }
-<<Member functions for class [[GUSIDevice]]>>=
-GUSISocket * GUSIDevice::open(GUSIFileToken &, int)
+<<This should not happen, fail assertion and return [[nil]]>>=
 {
 	GUSI_SASSERT_INTERNAL(false, "Undefined device operation");
-
+	
+	GUSISetPosixError(EOPNOTSUPP);
+	
 	return nil;
 }
+<<Member functions for class [[GUSIDevice]]>>=
+GUSISocket * GUSIDevice::open(GUSIFileToken &, int)
+<<This should not happen, fail assertion and return [[nil]]>>
+
+int GUSIDevice::remove(GUSIFileToken &)
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>
+
+GUSIDirectory * GUSIDevice::opendir(GUSIFileToken &)
+<<This should not happen, fail assertion and return [[nil]]>>
 @
 
 \subsection{Implementation of [[GUSIDeviceRegistry]]}
@@ -364,6 +422,24 @@ GUSISocket * GUSIDeviceRegistry::open(const char * path, int flags)
 	GUSIFileToken	file(path, GUSIFileToken::kWillOpen, (flags & O_ALIAS) != 0);
 	
 	return file.Device()->open(file, flags);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+int GUSIDeviceRegistry::remove(const char * path)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillRemove, true);
+	
+	return file.Device()->remove(file);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+GUSIDirectory * GUSIDeviceRegistry::opendir(const char * path)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillOpendir);
+	
+	return file.Device()->opendir(file);
 }
 @
 

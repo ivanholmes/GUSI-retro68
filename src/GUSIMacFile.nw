@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.2  1998/02/11 12:57:14  neeri
+% PowerPC Build
+%
 % Revision 1.1  1998/01/25 21:02:48  neeri
 % Engine implemented, except for signals & scheduling
 %
@@ -14,9 +17,11 @@
 \begin{document}
 \section{Disk files}
 
-A [[GUSIMacFileSocket]]Êimplements the TCP socket class for MacTCP. All instances
-of [[GUSIMacFileSocket]] are created by the [[GUSIMacFileFactory]] singleton, so
+A [[GUSIMacFileSocket]]Êimplements the operations on mac files. All instances
+of [[GUSIMacFileSocket]] are created by the [[GUSIMacFileDevice]] singleton, so
 there is no point in exporting the class itself.
+
+A [[GUSIMacDirectory]] implements directory handles on mac directories.
 <<GUSIMacFile.h>>=
 #ifndef _GUSIMacFile_
 #define _GUSIMacFile_
@@ -47,10 +52,12 @@ there is no point in exporting the class itself.
 #include <Devices.h>
 
 <<Definition of class [[GUSIMacFileSocket]]>>
+<<Definition of class [[GUSIMacDirectory]]>>
 <<Interrupt level routines for [[GUSIMacFileSocket]]>>
 <<Interrupt routine wrappers for [[GUSIMacFileSocket]]>>
 <<Member functions for class [[GUSIMacFileDevice]]>>
 <<Member functions for class [[GUSIMacFileSocket]]>>
+<<Member functions for class [[GUSIMacDirectory]]>>
 @
 
 \subsection{Definition of [[GUSIMacFileDevice]]}
@@ -59,13 +66,15 @@ there is no point in exporting the class itself.
 <<Definition of class [[GUSIMacFileDevice]]>>=
 class GUSIMacFileDevice : public GUSIDevice {
 public:
-	static GUSIDevice *	Instance();
+	static GUSIMacFileDevice *	Instance();
 	virtual bool	Want(GUSIFileToken & file);
-	virtual GUSISocket * open(GUSIFileToken & file, int flags);
+	
+	<<Overridden member functions for [[GUSIMacFileDevice]]>>
+	
 	GUSISocket * open(short fileRef, int flags);
 protected:
 	GUSIMacFileDevice()				{}
-	static GUSIDevice *	sInstance;
+	static GUSIMacFileDevice *	sInstance;
 };
 @ %def GUSIMacFileDevice GUSIMacFileDevice::Want GUSIMacFileDevice::open GUSIMacFileDevice::sInstance
 
@@ -88,12 +97,25 @@ private:
 };
 @ %def GUSIMacFileSocket
 
+\subsection{Definition of [[GUSIMacDirectory]]}
+
+<<Definition of class [[GUSIMacDirectory]]>>=
+class GUSIMacDirectory : public GUSIDirectory {
+public:
+	GUSIMacDirectory(const FSSpec & spec);
+	
+	<<Overridden member functions for [[GUSIMacDirectory]]>>
+private:
+	<<Privatissima of [[GUSIMacDirectory]]>>
+};
+@ %def GUSIMacDirectory
+
 \subsection{Implementation of [[GUSIMacFileDevice]]}
 
 <<Member functions for class [[GUSIMacFileDevice]]>>=
-GUSIDevice * GUSIMacFileDevice::sInstance = nil;
+GUSIMacFileDevice * GUSIMacFileDevice::sInstance = nil;
 <<Inline member functions for class [[GUSIMacFileDevice]]>>=
-inline GUSIDevice * GUSIMacFileDevice::Instance()
+inline GUSIMacFileDevice * GUSIMacFileDevice::Instance()
 {
 	if (!sInstance)
 		sInstance = new GUSIMacFileDevice;
@@ -110,6 +132,8 @@ bool GUSIMacFileDevice::Want(GUSIFileToken & file)
 }
 @
 
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual GUSISocket * open(GUSIFileToken & file, int flags);
 <<Member functions for class [[GUSIMacFileDevice]]>>=
 GUSISocket * GUSIMacFileDevice::open(GUSIFileToken & file, int flags)
 {
@@ -201,6 +225,29 @@ GUSISocket * GUSIMacFileDevice::open(short fileRef, int flags)
 	}
 	
 	return sock;
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual int remove(GUSIFileToken & file);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+int GUSIMacFileDevice::remove(GUSIFileToken & file)
+{
+	return GUSISetMacError(FSpDelete(&file));
+}
+@
+
+<<Overridden member functions for [[GUSIMacFileDevice]]>>=
+virtual GUSIDirectory * opendir(GUSIFileToken & file);
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+GUSIDirectory * GUSIMacFileDevice::opendir(GUSIFileToken & file)
+{
+	GUSIFileSpec & spec(file);
+	++spec;
+
+	FSSpec  fss(file);
+	
+	return new GUSIMacDirectory(fss);
 }
 @
 
@@ -332,10 +379,10 @@ PBReadAsync(&fReadPB);
 while (fReadPB.ioParam.ioResult == 1)
 	GUSIContext::Yield(true);
 RemoveContext();
-rest -= fReadPB.ioParam.ioActCount;
 switch (fReadPB.ioParam.ioResult) {
 case eofErr:
 case noErr:
+	rest -= fReadPB.ioParam.ioActCount;
 	return int(buffer.Length() - rest);
 default:	
 	return GUSISetMacError(fReadPB.ioParam.ioResult);
@@ -470,13 +517,13 @@ int GUSIMacFileSocket::setsockopt(int level, int optname, void *optval, int optl
 }
 @
 
-MacTCP sockets implement socket style calls.
+File sockets implement simple calls.
 <<Overridden member functions for [[GUSIMacFileSocket]]>>=
 virtual bool Supports(ConfigOption config);
 <<Member functions for class [[GUSIMacFileSocket]]>>=
 bool GUSIMacFileSocket::Supports(ConfigOption config)
 {
-	return config == kSocketCalls;
+	return config == kSimpleCalls;
 }
 @
 
@@ -574,7 +621,7 @@ static void GUSIMFWriteDone(ParamBlockRec * pb)
 	else {
 		sock->fOutputBuffer.ClearDefer();
 		sock->fOutputBuffer.FreeBuffer(
-			sock->fWritePB.ioParam.ioBuffer, sock->fWritePB.ioParam.ioActCount);
+			sock->fWritePB.ioParam.ioBuffer, sock->fWritePB.ioParam.ioReqCount);
 		if (sock->fWritePB.ioParam.ioResult) {
 			for (long valid; valid = sock->fOutputBuffer.Valid(); )
 				sock->fOutputBuffer.FreeBuffer(nil, valid);
@@ -601,10 +648,11 @@ static void GUSIMFWrite(GUSIMacFileSocket * sock)
 			sock->fOutputBuffer.ClearDefer();
 	} else {
 		sock->fOutputBuffer.ClearDefer();
-		valid = min(valid, min(65535L, sock->fOutputBuffer.Size() >> 1));
+		valid = min(valid, sock->fOutputBuffer.Size() >> 1);
 
 		sock->fWritePB.ioParam.ioBuffer		= sock->fOutputBuffer.ConsumeBuffer(valid);
 		sock->fWritePB.ioParam.ioReqCount	= valid;
+		sock->fWritePB.ioParam.ioActCount	= 0;
 			
 		PBWriteAsync(&sock->fWritePB);		
 	}
@@ -639,17 +687,18 @@ static void GUSIMFReadDone(ParamBlockRec * pb)
 static void GUSIMFRead(GUSIMacFileSocket * sock)
 {
 	long	free = sock->fInputBuffer.Free();
-	if (!free) {
+	if (free < (sock->fInputBuffer.Size() >> 2)) {
 		if (!sock->fReadShutdown)
 			sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFRead), sock);
 		else 
 			sock->fInputBuffer.ClearDefer();
 	} else {
 		sock->fInputBuffer.ClearDefer();
-		free = min(free, min(4096L, sock->fInputBuffer.Size() >> 1));
+		free = min(free, sock->fInputBuffer.Size() >> 1);
 
 		sock->fReadPB.ioParam.ioBuffer		= sock->fInputBuffer.ProduceBuffer(free);
 		sock->fReadPB.ioParam.ioReqCount	= free;
+		sock->fReadPB.ioParam.ioActCount	= 0;
 			
 		PBReadAsync(&sock->fReadPB);		
 	}
@@ -671,6 +720,78 @@ To atone for the risky practice of [[reinterpret_cast<>]], we at least check for
 plausibility by comparing the two fields storing the file reference number.
 <<Perform sanity cross-check between [[sock]] and [[pb]]>>=
 GUSI_CASSERT_INTERNAL(sock->fFileRef == pb->ioParam.ioRefNum);
+@
+
+\subsection{Implementation of [[GUSIMacDirectory]]}
+
+<<Privatissima of [[GUSIMacDirectory]]>>=
+GUSIFileSpec	fDir;
+long			fPos;
+dirent          fEnt;
+@
+
+<<Member functions for class [[GUSIMacDirectory]]>>=
+GUSIMacDirectory::GUSIMacDirectory(const FSSpec & spec)
+ : fDir(spec)
+{	
+	fPos         = 1;
+}
+@
+
+<<Overridden member functions for [[GUSIMacDirectory]]>>=
+virtual dirent    *	readdir();
+<<Member functions for class [[GUSIMacDirectory]]>>=
+dirent *	GUSIMacDirectory::readdir()
+{
+	fDir[fPos];
+	if (fDir.Error())
+		return GUSISetMacError(fDir.Error()), static_cast<dirent *>(nil);
+		
+	++fPos;
+	const GUSICatInfo * info(fDir.CatInfo());
+	fEnt.d_fileno 	= info->dirInfo.ioDrDirID;
+	fEnt.d_type     = info->IsAlias() ? DT_LNK
+	                : info->IsFile()  ? DT_REG
+					:                   DT_DIR;
+	fEnt.d_namlen   = fDir->name[0];
+	
+	memcpy(fEnt.d_name, (char *)fDir->name+1, fEnt.d_namlen);
+	int i = fEnt.d_namlen;
+	do {
+		fEnt.d_name[i++]=0;
+	} while (i&3);
+	
+	fEnt.d_reclen    	= i+8;
+	
+	return &fEnt;
+}
+@
+
+<<Overridden member functions for [[GUSIMacDirectory]]>>=
+virtual long 		telldir();
+<<Member functions for class [[GUSIMacDirectory]]>>=
+long GUSIMacDirectory::telldir()
+{
+	return fPos;
+}
+@
+
+<<Overridden member functions for [[GUSIMacDirectory]]>>=
+virtual void 		seekdir(long pos);
+<<Member functions for class [[GUSIMacDirectory]]>>=
+void GUSIMacDirectory::seekdir(long pos)
+{
+	fPos = pos;
+}
+@
+
+<<Overridden member functions for [[GUSIMacDirectory]]>>=
+virtual void 		rewinddir();
+<<Member functions for class [[GUSIMacDirectory]]>>=
+void GUSIMacDirectory::rewinddir()
+{
+	fPos = 1;
+}
 @
 
 \end{document}
