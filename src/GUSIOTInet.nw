@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.8  1999/09/26 03:57:12  neeri
+% Renamed broadcast option
+%
 % Revision 1.7  1999/09/09 07:20:29  neeri
 % Fix numerous bugs, add support for interface ioctls
 %
@@ -132,7 +135,8 @@ address packing routines.
 <<Definition of class [[GUSIOTInetStrategy]]>>=
 class GUSIOTInetStrategy : public GUSIOTStrategy {
 protected:
-	virtual	int	PackAddress(const void * address, socklen_t len, TNetbuf & addr, bool non_null);
+	virtual	int	PackAddress(
+		const void * address, socklen_t len, TNetbuf & addr, bool non_null);
 	virtual	int	UnpackAddress(const TNetbuf & addr, void * address, socklen_t * len);
 };
 @ %def GUSIOTInetStrategy
@@ -284,7 +288,8 @@ GUSISocket * GUSIOTUdpFactory::socket(int domain, int type, int protocol)
 
 [[GUSIOTInetStrategy]] defines the packing and unpacking functions.
 <<Member functions for class [[GUSIOTInetStrategy]]>>=
-int	GUSIOTInetStrategy::PackAddress(const void * address, socklen_t len, TNetbuf & addr, bool non_null)
+int	GUSIOTInetStrategy::PackAddress(
+	const void * address, socklen_t len, TNetbuf & addr, bool non_null)
 {
 	const sockaddr_in *name	=	(const sockaddr_in *)address;
 	<<Sanity checks for [[GUSIOTInetStrategy::PackAddress]]>>
@@ -694,7 +699,7 @@ notSupported:
 }
 @
 
-[[ioctl()]] deals with interface access.
+[[ioctl]] deals with interface access.
 <<Overridden member functions for [[GUSIOTTcpSocket]]>>=
 virtual int ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIOTTcpSocket]]>>=
@@ -868,7 +873,7 @@ notSupported:
 }
 @
 
-[[ioctl()]] deals with interface access.
+[[ioctl]] deals with interface access.
 <<Overridden member functions for [[GUSIOTUdpSocket]]>>=
 virtual int ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIOTUdpSocket]]>>=
