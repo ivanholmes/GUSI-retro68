@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.16  2001/07/03 05:38:54  neeri
+% Propagate MPW errno, don't O_CREAT twice (MacPerl Bugs #436537, 425901)
+%
 % Revision 1.15  2001/04/01 08:00:11  neeri
 % Normalize paths for MPW
 %
@@ -152,7 +155,12 @@ extern "C" {
 #pragma pointers_in_A0
 #endif
 static bool ConnectToMPWLibrary()   { return true; }
+#ifdef __MWERKS__
+extern int _mpwerrno;
+static void UpdateMPWErrno()   		{ errno = _mpwerrno; }
+#else
 static void UpdateMPWErrno()   		{  }
+#endif
 #else
 #define DECL_stdlib(name, pname, ret, args) ret (*name) args;
 <<Declarations for MPW functions>>
@@ -359,8 +367,18 @@ if (!StandAlone
  && MPW_ioctl(fd, FIOINTERACTIVE, nil) == -1
  && MPW_ioctl(fd, FIOREFNUM, (long *) &fRef) != -1
 ) {
-	MPW_close(fd);
-	return GUSIMacFileDevice::Instance()->open(fRef, flags);
+	static short 		sOutFRef = 0;
+	static GUSISocket *	sOutSocket;
+	
+	MPW_close(fd); 
+	if (fd == 1) {
+		sOutFRef 	= fRef;
+		return sOutSocket = GUSIMacFileDevice::Instance()->open(fRef, flags);	
+	} else if (fd == 2 && fRef == sOutFRef) {
+		// Standard output and error redirected to same file
+		return sOutSocket;
+	} else
+		return GUSIMacFileDevice::Instance()->open(fRef, flags);
 }
 @
 
