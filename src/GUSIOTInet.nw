@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTInet.nw,v $
+% Revision 1.7  1999/09/09 07:20:29  neeri
+% Fix numerous bugs, add support for interface ioctls
+%
 % Revision 1.6  1999/08/26 05:45:06  neeri
 % Fixes for literate edition of source code
 %
@@ -743,12 +746,21 @@ int GUSIOTUdpSocket::getsockopt(int level, int optname, void *optval, socklen_t 
 	opt->name 	= optname;
 	
 	switch (level) {
+	case SOL_SOCKET:
+		opt->level 	= INET_IP;
+		switch (optname) {
+		case SO_BROADCAST:
+			len = 4;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
 	case IPPROTO_IP:
 		opt->level 	= INET_IP;
 		switch (optname) {
 		case IP_HDRINCL:
 		case IP_RCVDSTADDR:
-		case IP_BROADCAST:
 		case IP_MULTICAST_IF:
 			len = 4;
 			break;
@@ -774,7 +786,7 @@ int GUSIOTUdpSocket::getsockopt(int level, int optname, void *optval, socklen_t 
 		break;
 	case IP_HDRINCL:
 	case IP_RCVDSTADDR:
-	case IP_BROADCAST:
+	case SO_BROADCAST:
 	case IP_MULTICAST_IF:
 		memcpy(optval, opt->value, len);
 		*optlen = len;
@@ -812,12 +824,21 @@ int GUSIOTUdpSocket::setsockopt(int level, int optname, void *optval, socklen_t 
 	opt->level 	= INET_IP;
 	opt->name 	= optname;
 	
-	if (level == IPPROTO_IP) {
-		int	len;
+	int	len;
+	switch (level) {
+	case SOL_SOCKET:
+		switch (optname) {
+		case SO_BROADCAST:
+			len = 4;
+			break;
+		default:
+			goto notSupported;
+		}
+		break;
+	case IPPROTO_IP:
 		switch (optname) {
 		case IP_HDRINCL:
 		case IP_RCVDSTADDR:
-		case IP_BROADCAST:
 		case IP_MULTICAST_IF:
 			len = 4;
 			break;
@@ -834,11 +855,12 @@ int GUSIOTUdpSocket::setsockopt(int level, int optname, void *optval, socklen_t 
 		default:
 			goto notSupported;
 		}
-		optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
-		memcpy(opt->value, optval, len);
-
-		return GUSISetMacError(OTOptionManagement(fEndpoint, &optReq, &optReq));
+		break;
 	}
+	optReq.opt.len = opt->len = kOTOptionHeaderSize+len;
+	memcpy(opt->value, optval, len);
+
+	return GUSISetMacError(OTOptionManagement(fEndpoint, &optReq, &optReq));
 notSupported:	
 	GUSI_ASSERT_CLIENT(false, ("setsockopt: illegal request %d\n", optname));
 	
