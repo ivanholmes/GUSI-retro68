@@ -122,11 +122,14 @@ int	fcntl __P((int, int, ...));
 /* This properly belongs into stdio.h, but that header is outside of
    GUSI's control
 */
-#if defined(__MWERKS__) & !defined(_SFSTDIO_H)
+#ifndef _SFSTDIO_H
+#if defined(__MWERKS__)
 FILE * fdopen(int fildes, char *type);
 #else
 FILE * fdopen(int fildes, const char *type);
 #endif
+#endif
+
 __END_DECLS
 
 #endif /* !_FCNTL_H_ */
