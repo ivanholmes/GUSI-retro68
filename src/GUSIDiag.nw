@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.4  1998/01/25 20:53:53  neeri
+% Engine implemented, except for signals & scheduling
+%
 % Revision 1.3  1996/12/16 02:17:20  neeri
 % Tune messages
 %
@@ -44,7 +47,7 @@ but external errors will always be checked.
 #include <stdarg.h>
 #include <string.h>
 
-#include <Types.h>
+#include <MacTypes.h>
 
 __BEGIN_DECLS
 <<Definition of diagnostic logfile>>
@@ -58,15 +61,17 @@ __END_DECLS
 #include "GUSIInternal.h"
 #include "GUSIDiag.h"
 
+#include <DCon.h>
+#include <LowMem.h>
+
 <<Implementation of diagnostics>>
 @
 
 \subsection{Definition of diagnostics}
 
-Depending on the diagnostic level, messages get printed to [[GUSI_diag_log]] if
-it is set.
+Depending on the diagnostic level, messages get printed to the DCon console.
 <<Definition of diagnostic logfile>>=
-extern FILE * GUSI_diag_log;
+extern char * GUSI_diag_log;
 @ %def GUSI_diag_log
 
 Printing is done by passing an argument list to [[GUSI_log]]. To simplify the job
@@ -101,10 +106,18 @@ internal development.
 @ %def GUSI_DIAG_RECKLESS GUSI_DIAG_RELAXED GUSI_DIAG_CAUTIOUS GUSI_DIAG_PARANOID
 
 [[GUSI_DIAG]]Êis defined to the diagnostic level. It can be overridden on a 
-module by module basis, or by changing the default setting here.
+module by module basis, or by changing the default setting here. 
+[[GUSI_MESSAGE_LEVEL]] determines how important a message has to be to print it.
+[[GUSI_LOG_POS]] determines whether we want to log the code position. 
 <<Definition of diagnostic levels>>=
 #ifndef GUSI_DIAG
 #define GUSI_DIAG GUSI_DIAG_PARANOID
+#endif
+#ifndef GUSI_LOG_POS
+#define GUSI_LOG_POS	0
+#endif
+#ifndef GUSI_MESSAGE_LEVEL 
+#define GUSI_MESSAGE_LEVEL	5
 #endif
 @ %def GUSI_DIAG
 
@@ -119,9 +132,13 @@ and [[SMESSAGE]]Êvariants do the same checking, but only take a simple
 message instead of an argument list. The [[CASSERT]]Êvariants simply output
 the condition as the message.
 <<Definition of diagnostics>>=
+#if GUSI_LOG_POS
 #define GUSI_POS	GUSI_pos(__FILE__, __LINE__)
 #define GUSI_LOG	GUSI_POS ||ÊGUSI_log
-#define GUSI_BREAK	GUSI_POS ||ÊGUSI_break
+#else
+#define GUSI_LOG	GUSI_log
+#endif
+#define GUSI_BREAK	GUSI_break
 #if GUSI_DIAG == GUSI_DIAG_RECKLESS
 <<Diagnostics for [[GUSI_DIAG_RECKLESS]]>>
 #elif GUSI_DIAG == GUSI_DIAG_RELAXED
@@ -133,12 +150,35 @@ the condition as the message.
 #else
 #error "GUSI_DIAG defined to illegal value: " GUSI_DIAG
 #endif
-#define GUSI_CASSERT_INTERNAL(COND)		GUSI_SASSERT_INTERNAL(COND, "(" #COND ") -- assertion failed.\n" )
-#define GUSI_CASSERT_CLIENT(COND)		GUSI_SASSERT_CLIENT(COND,   "(" #COND ") -- assertion failed.\n" )
-#define GUSI_CASSERT_EXTERNAL(COND)		GUSI_SASSERT_EXTERNAL(COND, "(" #COND ") -- assertion failed.\n" )
-#define GUSI_MESSAGE(ARGLIST)			GUSI_ASSERT_EXTERNAL(0, ARGLIST)
-#define GUSI_SMESSAGE(MSG)				GUSI_SASSERT_EXTERNAL(0, MSG)
-@ %def GUSI_ASSERT_INTERNAL GUSI_ASSERT_CLIENT GUSI_ASSERT_EXTERNAL GUSI_MESSAGE
+#define GUSI_CASSERT_INTERNAL(COND)	\
+	GUSI_SASSERT_INTERNAL(COND, "(" #COND ") -- assertion failed.\n" )
+#define GUSI_CASSERT_CLIENT(COND)	\
+	GUSI_SASSERT_CLIENT(COND,   "(" #COND ") -- assertion failed.\n" )
+#define GUSI_CASSERT_EXTERNAL(COND)	\
+	GUSI_SASSERT_EXTERNAL(COND, "(" #COND ") -- assertion failed.\n" )
+#define GUSI_MESSAGE1(ARGLIST)		\
+	GUSI_ASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>0, ARGLIST)
+#define GUSI_SMESSAGE1(MSG)			\
+	GUSI_SASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>0, MSG)
+#define GUSI_MESSAGE2(ARGLIST)		\
+	GUSI_ASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>1, ARGLIST)
+#define GUSI_SMESSAGE2(MSG)			\
+	GUSI_SASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>1, MSG)
+#define GUSI_MESSAGE3(ARGLIST)		\
+	GUSI_ASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>2, ARGLIST)
+#define GUSI_SMESSAGE3(MSG)			\
+	GUSI_SASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>2, MSG)
+#define GUSI_MESSAGE4(ARGLIST)		\
+	GUSI_ASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>3, ARGLIST)
+#define GUSI_SMESSAGE4(MSG)			\
+	GUSI_SASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>3, MSG)
+#define GUSI_MESSAGE5(ARGLIST)		\
+	GUSI_ASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>4, ARGLIST)
+#define GUSI_SMESSAGE5(MSG)			\
+	GUSI_SASSERT_EXTERNAL(GUSI_MESSAGE_LEVEL>4, MSG)
+#define GUSI_MESSAGE(ARGLIST)	GUSI_MESSAGE1(ARGLIST)
+#define GUSI_SMESSAGE(MSG)		GUSI_SMESSAGE1(MSG)
+@ %def GUSI_ASSERT_INTERNAL GUSI_ASSERT_CLIENT GUSI_ASSERT_EXTERNAL GUSI_MESSAGE GUSI_SMESSAGE
 
 [[GUSI_DIAG_RECKLESS]] only checks for external errors.
 <<Diagnostics for [[GUSI_DIAG_RECKLESS]]>>=
@@ -186,14 +226,11 @@ logs client and external errors.
 Ultimately, the whole macro jungle above expands into only three rather simple
 routines. The simplest of them is [[GUSI_pos]].
 <<Implementation of diagnostics>>=
-FILE * GUSI_diag_log;
-static const char *	GUSI_pos_file;
-static int			GUSI_pos_line;
+char * GUSI_diag_log;
 
 bool GUSI_pos(const char * file, int line)
 {
-	GUSI_pos_file = file;
-	GUSI_pos_line = line;
+	dfprintf(GUSI_diag_log, "File '%s'; Line %d # ", file, line);
 	
 	return false;
 }
@@ -203,17 +240,16 @@ bool GUSI_pos(const char * file, int line)
 <<Implementation of diagnostics>>=
 bool GUSI_log(const char * format, ...)
 {
-	if (GUSI_diag_log) {
-		va_list	ap;
+	va_list	ap;
 		
-		va_start(ap, format);
+	va_start(ap, format);
+	
+	char f[100];
+	sprintf(f, "%d: %s", LMGetTicks(), format);
+	vdfprintf(GUSI_diag_log, f, ap);
 		
-		fputs("# GUSI: ", GUSI_diag_log);
-		vfprintf(GUSI_diag_log, format, ap);
-		
-		va_end(ap);
-		fprintf(GUSI_diag_log, "File '%s'; Line %d\n", GUSI_pos_file, GUSI_pos_line);
-	}
+	va_end(ap);
+
 	return false;
 }
 @
