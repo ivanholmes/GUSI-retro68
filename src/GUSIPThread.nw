@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.10  2000/01/17 01:40:31  neeri
+% Correct macro spelling, update references
+%
 % Revision 1.9  1999/11/15 07:20:19  neeri
 % Safe context setup
 %
@@ -478,7 +481,7 @@ int pthread_mutex_lock(pthread_mutex_t * mutex)
 		*mutex = new GUSIContextQueue;
 	mutex[0]->push(GUSIContext::CreateCurrent(true));
 	while (mutex[0]->front() != GUSIContext::Current())
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	return 0;
 }
 @ %def pthread_mutex_lock
@@ -510,7 +513,7 @@ int pthread_mutex_unlock(pthread_mutex_t * mutex)
 	mutex[0]->pop();
 	if (GUSIContext * new_boss = mutex[0]->front())
 		new_boss->Wakeup();
-	GUSIContext::Yield(false);
+	GUSIContext::Yield(kGUSIYield);
 	return 0;
 }
 @ %def pthread_mutex_unlock
@@ -569,7 +572,7 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 	if (!*cond)
 		*cond = new GUSIContextQueue;
 	cond[0]->push(GUSIContext::Current());
-	GUSIContext::Yield(true);
+	GUSIContext::Yield(kGUSIBlock);
 	if (*cond)
 		cond[0]->remove(GUSIContext::Current());
 	return pthread_mutex_lock(mutex);
@@ -601,7 +604,7 @@ int pthread_cond_timedwait(
 	GUSITime interval = GUSITime(*patience)-GUSITime::Now();
 	GUSIContext::Current()->ClearWakeups();
 	timer.MicroSleep(interval.Get(GUSITime::usecs));
-	GUSIContext::Yield(true);
+	GUSIContext::Yield(kGUSIBlock);
 	if (*cond)
 		cond[0]->remove(GUSIContext::Current());
 	return pthread_mutex_lock(mutex);
@@ -688,7 +691,7 @@ int sched_yield();
 <<Implementation of Pthread varia>>=
 int sched_yield()
 {
-	GUSIContext::Yield(false);
+	GUSIContext::Yield(kGUSIYield);
 	
 	return 0;
 }

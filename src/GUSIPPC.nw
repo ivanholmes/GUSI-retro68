@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.5  1999/11/15 07:21:36  neeri
+% Add GUSIwithPPCSockets
+%
 % Revision 1.4  1999/08/26 05:45:07  neeri
 % Fixes for literate edition of source code
 %
@@ -444,7 +447,7 @@ int GUSIPPCSocket::bind(void * addr, socklen_t namelen)
 	PPCOpenAsync(&openParam);
 	AddContext();
 	while (fSendPB.openParam.ioResult == 1)
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 	
 	switch (fSendPB.openParam.ioResult) {
@@ -667,7 +670,7 @@ if (!fListeners[fNextListener].fBusy && !fReadShutdown) {
 	bool signal = false;
 	AddContext();
 	while (!fListeners[fNextListener].fBusy && !fReadShutdown) {
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	}
 	RemoveContext();
@@ -753,7 +756,7 @@ if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == 
 	bool signal = false;
 	AddContext();
 	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
 	if (signal && !fInputBuffer.Valid())
@@ -813,7 +816,7 @@ if (!fBlocking && !fOutputBuffer.Free())
 if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free()) {
 	AddContext();
 	while (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free())
-		signal = GUSIContext::Yield(true);
+		signal = GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 }
 if (signal || (fWriteShutdown && !fOutputBuffer.Free()))
@@ -872,7 +875,7 @@ GUSIPPCSocket::~GUSIPPCSocket()
 		shutdown(2);
 		AddContext();
 		while (fState == Connected)
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
 		// Fall through
 	case Closing:
@@ -880,7 +883,7 @@ GUSIPPCSocket::~GUSIPPCSocket()
 		PPCEndAsync(&fSendPB.endParam);
 		AddContext();
 		while (fSendPB.endParam.ioResult == 1)
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
 		break;
 	}
@@ -890,7 +893,7 @@ GUSIPPCSocket::~GUSIPPCSocket()
 		PPCCloseAsync(&fSendPB.closeParam);
 		AddContext();
 		while (fSendPB.closeParam.ioResult == 1)
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
 		delete fPortRef;
 	}	
@@ -906,7 +909,7 @@ for (int i = 0; i<fNumListeners; i++)
 		PPCEndAsync(&fSendPB.endParam);
 		AddContext();
 		while (fSendPB.endParam.ioResult == 1)
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
 	}
 @

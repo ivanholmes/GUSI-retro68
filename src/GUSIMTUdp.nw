@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.8  1999/08/26 05:45:04  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.7  1999/08/02 07:02:44  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -486,7 +489,7 @@ if (!fReadShutdown && !fInputBuffer.Valid()) {
 	bool signal = false;
 	AddContext();
 	while (!fReadShutdown && !fInputBuffer.Valid())
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
 	if (signal)
@@ -547,7 +550,7 @@ if (!fWriteShutdown && fOutputBuffer.Free() < needed) {
 	bool signal = false;
 	AddContext();
 	while (!fWriteShutdown && fOutputBuffer.Free() < needed)
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
 	if (signal)
@@ -610,7 +613,7 @@ GUSIMTUdpSocket::~GUSIMTUdpSocket()
 		
 			AddContext();
 			while (fState != Closing)
-				GUSIContext::Yield(true);
+				GUSIContext::Yield(kGUSIBlock);
 			RemoveContext();
 		}
 		

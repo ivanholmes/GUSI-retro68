@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.10  1999/11/15 07:20:59  neeri
+% Add GUSIwithLocalSockets
+%
 % Revision 1.9  1999/08/26 05:45:07  neeri
 % Fixes for literate edition of source code
 %
@@ -225,7 +228,7 @@ if (!fBlocking)
 bool signal = false;
 AddContext();
 do {
-	if (signal = GUSIContext::Yield(true))
+	if (signal = GUSIContext::Yield(kGUSIBlock))
 		break;
 } while (!Eof() && !fBuffer.Valid());
 RemoveContext();
@@ -268,7 +271,7 @@ WakeupPeer();
 bool signal = false;
 AddContext();
 while (!Shutdown() && !fPeer->fBuffer.Free()) {
-	if (signal = GUSIContext::Yield(true))
+	if (signal = GUSIContext::Yield(kGUSIBlock))
 		break;
 }
 RemoveContext();

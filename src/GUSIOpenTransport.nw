@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.12  1999/12/14 06:28:29  neeri
+% Read pending data while closing
+%
 % Revision 1.11  1999/12/13 02:44:19  neeri
 % Fix SO_LINGER, read results for disconnected sockets
 %
@@ -442,7 +445,7 @@ GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 	AddContext();
 	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE))) {
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
 	}
 	RemoveContext();
@@ -485,7 +488,7 @@ delete call;
 AddContext();
 MopupEvents();
 while (!fAsyncError && !(fCompletion & CompleteMask(T_DISCONNECTCOMPLETE))) {
-	GUSIContext::Yield(true);
+	GUSIContext::Yield(kGUSIBlock);
 	MopupEvents();
 }
 RemoveContext();
@@ -540,7 +543,7 @@ int GUSIOTSocket::BindToAddress(GUSIOTTBind * addr)
 	AddContext();
 	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_BINDCOMPLETE))) {
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
 	}
 	RemoveContext();
@@ -565,7 +568,7 @@ void GUSIOTSocket::Unbind()
 	AddContext();
 	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_UNBINDCOMPLETE))) {
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
 	}
 	RemoveContext();
@@ -848,7 +851,7 @@ void GUSIOTStreamSocket::close()
 	while (OTGetEndpointState(fEndpoint) > T_IDLE)
 		if (fLinger.l_onoff && !lingerer.Primed()) { // Linger timer ran out
 			break;
-		} else if (GUSIContext::Yield(true)) {
+		} else if (GUSIContext::Yield(kGUSIBlock)) {
 			break;
 		} else {
 			<<Read and discard data sent to [[GUSIOTStreamSocket]]>>
@@ -919,7 +922,7 @@ int GUSIOTStreamSocket::listen(int queueLength)
 	AddContext();
 	MopupEvents();
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_BINDCOMPLETE))) {
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
 	}
 	RemoveContext();
@@ -998,7 +1001,7 @@ for (;;) {
 	err = OTListen(fEndpoint, call);
 	if (!fBlocking || (err != kOTNoDataErr))
 		break;
-	if (signal = GUSIContext::Yield(true))
+	if (signal = GUSIContext::Yield(kGUSIBlock))
 		break;
 } 
 RemoveContext();
@@ -1032,7 +1035,7 @@ SetAsyncMacError(OTAccept(fEndpoint, fNextListener->fEndpoint, fNextListener->fP
 AddContext();
 MopupEvents();
 while (!fAsyncError && !(fCompletion & CompleteMask(T_ACCEPTCOMPLETE))) {
-	GUSIContext::Yield(true);
+	GUSIContext::Yield(kGUSIBlock);
 	MopupEvents();
 }
 RemoveContext();
@@ -1101,7 +1104,7 @@ restart:
 		AddContext();
 		MopupEvents();
 		while (!signal && !(fEvent & (T_CONNECT|T_DISCONNECT))) {
-			signal = GUSIContext::Yield(true);
+			signal = GUSIContext::Yield(kGUSIBlock);
 			MopupEvents();
 		}
 		RemoveContext();
@@ -1141,7 +1144,7 @@ ssize_t GUSIOTStreamSocket::recvfrom(const GUSIScatterer & buffer, int flags, vo
 		AddContext();
 		MopupEvents();
 		while (res == kOTNoDataErr && !(res = fAsyncError)) {
-			signal = GUSIContext::Yield(true);
+			signal = GUSIContext::Yield(kGUSIBlock);
 			MopupEvents();
 			if (signal)
 				break;
@@ -1182,7 +1185,7 @@ ssize_t GUSIOTStreamSocket::sendto(const GUSIGatherer & buffer, int flags, const
 				if (!fBlocking)
 					return done ? done : GUSISetPosixError(EWOULDBLOCK);
 				AddContext();
-				bool signal = GUSIContext::Yield(true);
+				bool signal = GUSIContext::Yield(kGUSIBlock);
 				MopupEvents();
 				RemoveContext();
 				if (signal)
@@ -1366,7 +1369,7 @@ retry:
 			res = GUSISetPosixError(EWOULDBLOCK);
 		else {
 			AddContext();
-			bool signal = GUSIContext::Yield(true);
+			bool signal = GUSIContext::Yield(kGUSIBlock);
 			MopupEvents();
 			RemoveContext();
 			if (signal)
@@ -1445,7 +1448,7 @@ ssize_t GUSIOTDatagramSocket::sendto(const GUSIGatherer & buffer, int flags, con
 		if (!fBlocking)
 			return GUSISetPosixError(EWOULDBLOCK);
 		AddContext();
-		bool signal = GUSIContext::Yield(true);
+		bool signal = GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
 		RemoveContext();
 		if (signal)

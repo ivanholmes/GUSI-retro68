@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.14  1999/08/26 05:42:13  neeri
+% Fix nonblocking connects
+%
 % Revision 1.13  1999/08/02 07:02:44  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -553,7 +556,7 @@ if (!sock->fSockAddr.sin_port)  {
 	sock->fInputBuffer.Lock();
 	PBControlAsync(ParmBlkPtr(&sock->fRecvPB));
 	while (!sock->fRecvPB.csParam.open.localPort)
-		GUSIContext::Yield(false);
+		GUSIContext::Yield(kGUSIPoll);
 	sock->fSockAddr.sin_port = sock->fRecvPB.csParam.open.localPort;
 	sock->fInputBuffer.Release();
 } else 
@@ -618,7 +621,7 @@ int GUSIMTTcpSocket::connect(void * address, socklen_t addrlen)
 
 	AddContext();
 	while (fSendPB.ioResult == inProgress)
-		GUSIContext::Yield(true);
+		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
 
 	return GUSISetPosixError(GetAsyncError());
@@ -722,7 +725,7 @@ if (!fListeners[fNextListener].fBusy && !fReadShutdown) {
 	bool signal = false;
 	AddContext();
 	while (!fListeners[fNextListener].fBusy && !fReadShutdown)
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
 	if (signal)
@@ -805,7 +808,7 @@ if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == 
 	bool signal = false;
 	AddContext();
 	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
 	if (signal)
@@ -867,7 +870,7 @@ if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutput
 	bool signal = false;
 	AddContext();
 	while (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free())
-		if (signal = GUSIContext::Yield(true))
+		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
 	if (signal)
@@ -949,7 +952,7 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 		}
 		AddContext();
 		while (fState > Unconnected)
-			GUSIContext::Yield(true);
+			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
 		
 		if (PBControlSync(ParmBlkPtr(&pb)))
