@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.2  1999/04/29 05:33:19  neeri
+% Fix fcntl prototype
+%
 % Revision 1.1  1999/03/17 09:05:11  neeri
 % Added GUSITimer, expanded docs
 %
@@ -44,7 +47,7 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 
 #endif /* GUSI_INTERNAL */
 
-#endif // _GUSIOpenTransport_
+#endif /* _GUSIOpenTransport_ */
 @
 
 <<GUSIOpenTransport.cp>>=
@@ -138,18 +141,21 @@ public:
 		{	OSStatus err; return OTAlloc(ref, tag, fields, &err); 	}
 	void operator delete(void * o)
 		{ 	if (o) OTFree(o, tag);								}
-	
+};	
+template <class T, int tag> class GUSIOTAddr : public GUSIOT<T, tag> {
+public:
 	int	Pack(GUSIOTStrategy * strategy, const void * address, socklen_t len, bool non_null=false)
 		{	return strategy->PackAddress(address, len, addr, non_null);	}
 	int	Unpack(GUSIOTStrategy * strategy, void * address, socklen_t * len)
 		{	return strategy->UnpackAddress(addr, address, len);	}
-};	
-typedef GUSIOT<TBind, 		T_BIND>		GUSIOTTBind;
-typedef GUSIOT<TCall, 		T_CALL>		GUSIOTTCall;
-typedef GUSIOT<TDiscon, 	T_DIS>		GUSIOTTDiscon;
-typedef GUSIOT<TUnitData,	T_UNITDATA>	GUSIOTTUnitData;
-typedef GUSIOT<TUDErr,		T_UDERROR>	GUSIOTTUDErr;
-typedef GUSIOT<TOptMgmt,	T_OPTMGMT>	GUSIOTTOptMgmt;
+};
+
+typedef GUSIOTAddr<TBind, 		T_BIND>		GUSIOTTBind;
+typedef GUSIOTAddr<TCall, 		T_CALL>		GUSIOTTCall;
+typedef GUSIOTAddr<TUnitData,	T_UNITDATA>	GUSIOTTUnitData;
+typedef GUSIOTAddr<TUDErr,		T_UDERROR>	GUSIOTTUDErr;
+typedef GUSIOT<TDiscon, 		T_DIS>		GUSIOTTDiscon;
+typedef GUSIOT<TOptMgmt,		T_OPTMGMT>	GUSIOTTOptMgmt;
 @ %def GUSIOT GUSIOTTBind GUSIOTTCall GUSIOTTDiscon GUSIOTTUnitData GUSIOTTUDError GUSIOTTOptMgmt
 
 \subsection{Definition of [[GUSIOTSocket]] and descendants}
@@ -1035,7 +1041,7 @@ ssize_t GUSIOTDatagramSocket::sendto(const GUSIGatherer & buffer, int flags, con
 }
 @
 
-[[select]] for stream sockets returns data information only.
+[[select]] for datagram sockets returns data information only.
 <<Overridden member functions for [[GUSIOTDatagramSocket]]>>=
 virtual bool select(bool * canRead, bool * canWrite, bool * except);
 <<Member functions for class [[GUSIOTDatagramSocket]]>>=
@@ -1046,7 +1052,7 @@ bool GUSIOTDatagramSocket::select(bool * canRead, bool * canWrite, bool * except
 	
 	if (canRead) {
 		size_t	sz;
-		if (*canRead = (OTCountDataBytes(fEndpoint, &sz) && sz)) 
+		if (*canRead = (!OTCountDataBytes(fEndpoint, &sz) && sz)) 
 			res = true;
 	}
 	if (canWrite)
