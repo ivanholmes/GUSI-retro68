@@ -55,16 +55,17 @@ typedef	unsigned short	ushort;		/* Sys V compatibility */
 typedef	unsigned int	uint;		/* Sys V compatibility */
 #endif
 
-typedef	char *		caddr_t;	/* core address */
-typedef	long		daddr_t;	/* disk address */
+typedef	char *			caddr_t;	/* core address */
+typedef	long			daddr_t;	/* disk address */
 typedef	unsigned long	dev_t;		/* device number */
 typedef	unsigned long	gid_t;		/* group id */
 typedef	unsigned long	ino_t;		/* inode number */
 typedef	unsigned short	mode_t;		/* permissions */
 typedef	unsigned short	nlink_t;	/* link count */
-typedef	long long	off_t;		/* file offset */
-typedef	long		pid_t;		/* process id */
+typedef	long long		off_t;		/* file offset */
+typedef	long			pid_t;		/* process id */
 typedef	unsigned long	uid_t;		/* user id */
+typedef long			suseconds_t;/* Microseconds */
 
 /*
  * This belongs in unistd.h, but is placed here to ensure that programs

@@ -36,17 +36,12 @@
 #ifndef _DIRENT_H_
 #define _DIRENT_H_
 
-/*
- * The kernel defines the format of directory entries returned by 
- * the getdirentries(2) system call.
- */
-#include <sys/dirent.h>
+struct dirent {
+	ino_t	d_ino;	/* file number of entry */
+	char	d_name[255 + 1];	/* name must be no longer than this */
+};
 
 typedef void *	DIR;
-
-#ifndef _POSIX_SOURCE
-#define	d_ino		d_fileno	/* backward compatibility */
-#endif /* _POSIX_SOURCE */
 
 #include <sys/cdefs.h>
 
@@ -55,13 +50,8 @@ DIR *opendir __P((const char *));
 struct dirent *readdir __P((DIR *));
 void rewinddir __P((DIR *));
 int closedir __P((DIR *));
-#ifndef _POSIX_SOURCE
 long telldir __P((const DIR *));
 void seekdir __P((DIR *, long));
-int scandir __P((const char *, struct dirent ***,
-    int (*)(struct dirent *), int (*)(const void *, const void *)));
-int alphasort __P((const void *, const void *));
-#endif /* not POSIX */
 __END_DECLS
 
 #endif /* !_DIRENT_H_ */
