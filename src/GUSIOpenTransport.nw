@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.6  1999/08/02 07:02:45  neeri
+% Support for asynchronous errors and other socket options
+%
 % Revision 1.5  1999/07/19 06:17:44  neeri
 % Fix nonblocking connect
 %
@@ -22,9 +25,7 @@
 %
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-\documentstyle[noweb]{article}
-\begin{document}
-\section{Open Transport socket infrastructure}
+\chapter{Open Transport socket infrastructure}
 
 A [[GUSIOTSocket]]Êdefines a class of Open Transport sockets. Since most 
 families differ only in a few details, like address representation, we
@@ -89,7 +90,7 @@ abstract the typical differences in a strategy class [[GUSIOTStrategy]].
 <<Member functions for class [[GUSIOTDatagramSocket]]>>
 @
 
-\subsection{Definition of [[GUSIOTFactory]] and descendants}
+\section{Definition of [[GUSIOTFactory]] and descendants}
 
 A [[GUSIOTFactory]] is an abstract class combining a socket creation
 mechanism with a strategy instance. To clarify our intent, we isolate
@@ -119,7 +120,7 @@ public:
 };
 @ %def GUSIOTDatagramFactory
 
-\subsection{Definition of [[GUSIOTStrategy]]}
+\section{Definition of [[GUSIOTStrategy]]}
 
 A [[GUSIOTStrategy]] contains all the tricky parts of each Open Transport
 family.
@@ -148,7 +149,7 @@ virtual	int	PackAddress(const void * address, socklen_t len, TNetbuf & addr, boo
 virtual	int	UnpackAddress(const TNetbuf & addr, void * address, socklen_t * len) = 0;
 @ %def GUSIOTStrategy::PackAddress GUSIOTStrategy::UnpackAddress
 
-\subsection{Definition of [[GUSIOT]]}
+\section{Definition of [[GUSIOT]]}
 
 Open Transport allocates and deallocates many data structures, which we
 simplify with a smart template. Allocation works via class allocation
@@ -179,7 +180,7 @@ typedef GUSIOT<TDiscon, 		T_DIS>		GUSIOTTDiscon;
 typedef GUSIOT<TOptMgmt,		T_OPTMGMT>	GUSIOTTOptMgmt;
 @ %def GUSIOT GUSIOTTBind GUSIOTTCall GUSIOTTDiscon GUSIOTTUnitData GUSIOTTUDError GUSIOTTOptMgmt
 
-\subsection{Definition of [[GUSIOTSocket]] and descendants}
+\section{Definition of [[GUSIOTSocket]] and descendants}
 
 Open Transport sockets are rather lightweight, since OT is rather similar 
 to sockets already.
@@ -224,7 +225,7 @@ protected:
 };
 @ %def GUSIOTDatagramSocket
 
-\subsection{Implementation of [[GUSIOTFactory]] and descendants}
+\section{Implementation of [[GUSIOTFactory]] and descendants}
 
 <<Privatissima of [[GUSIOTFactory]]>>=
 static bool	sOK;
@@ -266,7 +267,7 @@ GUSISocket * GUSIOTDatagramFactory::socket(int domain, int type, int protocol)
 }
 @
 
-\subsection{Implementation of [[GUSIOTStrategy]]}
+\section{Implementation of [[GUSIOTStrategy]]}
 
 [[GUSIOTStrategy]] is mostly abstract, except for the [[CreateConfiguration]]
 method.
@@ -290,7 +291,7 @@ GUSIOTStrategy::~GUSIOTStrategy()
 }
 @
 
-\subsection{Implementation of [[GUSIOTSocket]]}
+\section{Implementation of [[GUSIOTSocket]]}
 
 Open Transport may call this routine for dozens and dozens of different 
 reasons. Pretty much every call results in a wakeup of the threads attached
@@ -487,6 +488,24 @@ int GUSIOTSocket::BindToAddress(GUSIOTTBind * addr)
 }
 @
 
+Open Transport takes unbinding a lot more serious than MacTCP.
+<<Privatissima of [[GUSIOTSocket]]>>=
+void Unbind();
+<<Member functions for class [[GUSIOTSocket]]>>=
+void GUSIOTSocket::Unbind()
+{
+	fCompletion &= ~(CompleteMask(T_BINDCOMPLETE) | CompleteMask(T_UNBINDCOMPLETE));
+	SetAsyncMacError(OTUnbind(fEndpoint));
+	AddContext();
+	while (!fAsyncError && !(fCompletion & CompleteMask(T_UNBINDCOMPLETE))) {
+		GUSIContext::Yield(true);
+		MopupEvents();
+	}
+	RemoveContext();
+	fAsyncError = 0;
+}
+@
+
 [[getsockname]] and [[getpeername]] unpack the stored addresses.
 Note that the reaction to [[nil]] addresses is a bit different.
 <<Overridden member functions for [[GUSIOTSocket]]>>=
@@ -509,7 +528,13 @@ int GUSIOTSocket::shutdown(int how)
 {
 	if (!GUSI_SASSERT_CLIENT(how >= 0 && how < 3, "shutdown: 0,1, or 2\n"))
 		return GUSISetPosixError(EINVAL);
-		
+	
+	switch (how) {
+	case SHUT_RD:
+	case SHUT_RDWR:
+		Unbind();
+	}
+	
 	GUSISMState::Shutdown(how);
 	
 	return 0;
@@ -714,7 +739,7 @@ bool GUSIOTSocket::Supports(ConfigOption config)
 }
 @
 
-\subsection{Implementation of [[GUSIOTStreamSocket]]}
+\section{Implementation of [[GUSIOTStreamSocket]]}
 
 [[GUSIOTStreamSocket]]s have to be connected and send data in a 
 continuous stream.
@@ -780,14 +805,7 @@ virtual int listen(int qlen);
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
 int GUSIOTStreamSocket::listen(int queueLength)
 {
-	fCompletion &= ~(CompleteMask(T_BINDCOMPLETE) | CompleteMask(T_UNBINDCOMPLETE));
-	SetAsyncMacError(OTUnbind(fEndpoint));
-	AddContext();
-	while (!fAsyncError && !(fCompletion & CompleteMask(T_UNBINDCOMPLETE))) {
-		GUSIContext::Yield(true);
-		MopupEvents();
-	}
-	RemoveContext();
+	Unbind();
 	<<Fudge [[queueLength]]>>
 	fSockName->qlen = queueLength;
 	SetAsyncMacError(OTBind(fEndpoint, fSockName, nil));
@@ -1107,7 +1125,7 @@ bool GUSIOTStreamSocket::select(bool * canRead, bool * canWrite, bool * except)
 }	
 @
 
-\subsection{Implementation of [[GUSIOTDatagramSocket]]}
+\section{Implementation of [[GUSIOTDatagramSocket]]}
 
 [[GUSIOTDatagramSocket]]s don't need to be connected.
 <<Member functions for class [[GUSIOTDatagramSocket]]>>=
@@ -1336,4 +1354,3 @@ bool GUSIOTDatagramSocket::select(bool * canRead, bool * canWrite, bool * except
 }	
 @
 
-\end{document}
