@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.9  2000/03/06 06:10:01  neeri
+% Reorganize Yield()
+%
 % Revision 1.8  1999/08/26 05:45:04  neeri
 % Fixes for literate edition of source code
 %
@@ -149,7 +152,7 @@ level part. We'll start with the low level procedures.
 
 \subsection{Interrupt level routines for [[GUSIMTUdpSocket]]}
 
-Both [[GUSIMTUSendDone()]] and [[GUSIMTURecvDone()]] are always called with the 
+Both [[GUSIMTUSendDone]] and [[GUSIMTURecvDone]] are always called with the 
 same [[UDPiopb]] in a [[GUSIMTUdpSocket]] so they can easily find out the address 
 of the socket itself. [[GUSIMTUSend]] and [[GUSIMTURecv]] set up send and receive 
 calls.
@@ -186,7 +189,7 @@ fSendPB.ioCRefNum 							= GUSIMTInetSocket::Driver();
 fRecvPB.ioCRefNum 							= GUSIMTInetSocket::Driver();
 @
 
-[[GUSIMTUSendDone()]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
+[[GUSIMTUSendDone]] does all its work between [[fSendPB]] and [[fOutputBuffer]].
 If a send fails, the whole send buffer is cleared.
 <<Interrupt level routines for [[GUSIMTUdpSocket]]>>=
 void GUSIMTUSendDone(UDPiopb * pb)
@@ -225,7 +228,7 @@ struct GUSIUDPHeader {
 };
 @ %def GUSIUDPHeader 
 
-[[GUSIMTUSend()]] starts an UDP send call if there is data to send and otherwise
+[[GUSIMTUSend]] starts an UDP send call if there is data to send and otherwise
 sets itself up as the deferred procedure of the output buffer (and thus is 
 guaranteed to be called the next time data is deposited in the buffer again).
 If all data has been delivered and a shutdown is requested, send one. 
@@ -280,7 +283,7 @@ if (len < header.fLength) {
 	sock->fSendWDS.fLength2		= 0;
 @
 
-[[GUSIMTURecvDone()]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
+[[GUSIMTURecvDone]] does all its work between [[fRecvPB]] and [[fInputBuffer]].
 <<Interrupt level routines for [[GUSIMTUdpSocket]]>>=
 void GUSIMTURecvDone(UDPiopb * pb)
 {
@@ -345,7 +348,7 @@ if (sock->fRecvPB.csCode == UDPRead) {
 }
 @
 
-[[GUSIMTURecv()]] starts an UDP receive call. No free space is necessary in 
+[[GUSIMTURecv]] starts an UDP receive call. No free space is necessary in 
 the buffer.
 <<Interrupt level routines for [[GUSIMTUdpSocket]]>>=
 void GUSIMTURecv(GUSIMTUdpSocket * sock)
@@ -359,7 +362,7 @@ void GUSIMTURecv(GUSIMTUdpSocket * sock)
 }
 @
 
-[[CreateStream()]] creates a UDP stream.
+[[CreateStream]] creates a UDP stream.
 <<Privatissima of [[GUSIMTUdpSocket]]>>=
 int CreateStream();
 @ %def GUSIMTUdpSocket::CreateStream 
@@ -402,7 +405,7 @@ GUSIMTUdpSocket::GUSIMTUdpSocket()
 }
 @
 
-[[connect()]] installs a peer address.
+[[connect]] installs a peer address.
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
 virtual int connect(void * address, socklen_t addrlen);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
@@ -410,7 +413,7 @@ int GUSIMTUdpSocket::connect(void * address, socklen_t addrlen)
 {
 	sockaddr_in *	addr 	= (sockaddr_in *) address;
 
-	<<Sanity checks for [[GUSIMTUdpSocket::connect()]]>>
+	<<Sanity checks for [[GUSIMTUdpSocket::connect]]>>
 	<<Create UDP stream if necessary>>
 		
 	fPeerAddr = *addr;
@@ -419,7 +422,7 @@ int GUSIMTUdpSocket::connect(void * address, socklen_t addrlen)
 }
 @
 
-<<Sanity checks for [[GUSIMTUdpSocket::connect()]]>>=
+<<Sanity checks for [[GUSIMTUdpSocket::connect]]>>=
 if (!GUSI_CASSERT_CLIENT(addrlen >= int(sizeof(sockaddr_in))))
 	return GUSISetPosixError(EINVAL);
 if (!GUSI_CASSERT_CLIENT(addr->sin_family == AF_INET)) {
@@ -433,13 +436,14 @@ if (!fStream && CreateStream())
 	return -1;
 @
 
-[[recvfrom()]] reads from [[fInputBuffer]].
+[[recvfrom]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
 virtual ssize_t recvfrom(const GUSIScatterer & buffer, int, void * from, socklen_t * fromlen);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
-ssize_t GUSIMTUdpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
+ssize_t GUSIMTUdpSocket::recvfrom(
+	const GUSIScatterer & buffer, int flags, void * from, socklen_t * fromlen)
 {
-	<<Sanity checks for [[GUSIMTUdpSocket::recvfrom()]]>>
+	<<Sanity checks for [[GUSIMTUdpSocket::recvfrom]]>>
 	<<Create UDP stream if necessary>>
 	<<Wait for valid data on [[GUSIMTUdpSocket]]>>
 
@@ -471,7 +475,7 @@ ssize_t GUSIMTUdpSocket::recvfrom(const GUSIScatterer & buffer, int flags, void 
 }
 @
 
-<<Sanity checks for [[GUSIMTUdpSocket::recvfrom()]]>>=
+<<Sanity checks for [[GUSIMTUdpSocket::recvfrom]]>>=
 if (!fInputBuffer.Valid())
 	if (GUSISetPosixError(GetAsyncError()))
 		return -1;
@@ -497,14 +501,15 @@ if (!fReadShutdown && !fInputBuffer.Valid()) {
 }
 @
 
-[[sendto()]] writes to [[fOutputBuffer]]. It is very important that the output buffer be locked 
+[[sendto]] writes to [[fOutputBuffer]]. It is very important that the output buffer be locked 
 between writing the header and writing the data.
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
 virtual ssize_t sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t addrlen);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
-ssize_t GUSIMTUdpSocket::sendto(const GUSIGatherer & buffer, int flags, const void * to, socklen_t addrlen)
+ssize_t GUSIMTUdpSocket::sendto(
+	const GUSIGatherer & buffer, int flags, const void * to, socklen_t addrlen)
 {
-	<<Sanity checks for [[GUSIMTUdpSocket::sendto()]]>>
+	<<Sanity checks for [[GUSIMTUdpSocket::sendto]]>>
 	<<Create UDP stream if necessary>>
 	<<Wait for free buffer space on [[GUSIMTUdpSocket]]>>
 	
@@ -531,7 +536,7 @@ ssize_t GUSIMTUdpSocket::sendto(const GUSIGatherer & buffer, int flags, const vo
 }
 @ %def GUSIMTUdpSocket::sendto
 
-<<Sanity checks for [[GUSIMTUdpSocket::sendto()]]>>=
+<<Sanity checks for [[GUSIMTUdpSocket::sendto]]>>=
 if (GUSISetPosixError(GetAsyncError()))
 	return -1;
 if (!GUSI_CASSERT_CLIENT(!to || addrlen >= int(sizeof(sockaddr_in))))
@@ -560,7 +565,7 @@ if (fWriteShutdown)
 	return GUSISetPosixError(ESHUTDOWN);
 @
 
-[[select()]] checks for various conditions on the socket.
+[[select]] checks for various conditions on the socket.
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
 virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
 <<Member functions for class [[GUSIMTUdpSocket]]>>=
@@ -580,7 +585,7 @@ bool GUSIMTUdpSocket::select(bool * canRead, bool * canWrite, bool *)
 }
 @
 
-[[shutdown()]] for writing sends a closing notice. [[fOutputBuffer]] is locked and
+[[shutdown]] for writing sends a closing notice. [[fOutputBuffer]] is locked and
 released so the send procedure is called.
 <<Overridden member functions for [[GUSIMTUdpSocket]]>>=
 virtual int shutdown(int how);
