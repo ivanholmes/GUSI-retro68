@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.2  1996/12/22 19:57:58  neeri
+% TCP streams work
+%
 % Revision 1.1  1996/11/24  12:52:08  neeri
 % Added GUSIPipeSockets
 %
@@ -15,24 +18,96 @@
 \section{The GUSI Pipe Socket Class}
 
 Pipes and socket pairs are implemented with the [[GUSIPipeSocket]] class.
+The [[GUSIPipeFactory]] singleton creates pairs of [[GUSIPipeSockets]].
 <<GUSIPipe.h>>=
 #ifndef _GUSIPipe_
 #define _GUSIPipe_
 
-#include "GUSISocket.h"
-#include "GUSIBuffer.h"
+#ifdef GUSI_INTERNAL
 
-<<Definition of class [[GUSIPipeSocket]]>>
-<<Inline member functions for class [[GUSIPipeSocket]]>>
+#include "GUSISocket.h"
+#include "GUSIFactory.h"
+
+<<Definition of class [[GUSIPipeFactory]]>>
+
+<<Inline member functions for class [[GUSIPipeFactory]]>>
+
+#endif /* GUSI_INTERNAL */
+
 #endif // _GUSIPipe_
 @
 
 <<GUSIPipe.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIPipe.h"
+#include "GUSIBasics.h"
+#include "GUSIBuffer.h"
 
 #include <sys/errno.h>
 
+<<Definition of class [[GUSIPipeSocket]]>>
+<<Inline member functions for class [[GUSIPipeSocket]]>>
+<<Member functions for class [[GUSIPipeFactory]]>>
 <<Member functions for class [[GUSIPipeSocket]]>>
+@
+
+\subsection{Definition of [[GUSIPipeFactory]]}
+
+[[GUSIPipeFactory]] is a singleton subclass of [[GUSISocketFactory]].
+<<Definition of class [[GUSIPipeFactory]]>>=
+class GUSIPipeFactory : public GUSISocketFactory {
+public:
+	static GUSISocketFactory *	Instance();
+	virtual GUSISocket * 		socket(int domain, int type, int protocol);
+	virtual int socketpair(int domain, int type, int protocol, GUSISocket * s[2]);
+private:
+	GUSIPipeFactory()				{}
+	static GUSISocketFactory *	sInstance;
+};
+@ %def GUSIPipeFactory GUSIPipeFactory::socketpair GUSIPipeFactory::Instance
+
+\subsection{Implementation of [[GUSIPipeFactory]]}
+
+<<Member functions for class [[GUSIPipeFactory]]>>=
+GUSISocketFactory * GUSIPipeFactory::sInstance = nil;
+<<Inline member functions for class [[GUSIPipeFactory]]>>=
+inline GUSISocketFactory * GUSIPipeFactory::Instance()
+{
+	if (!sInstance)
+		sInstance = new GUSIPipeFactory;
+	return sInstance;
+}
+@
+
+[[GUSIPipeFactory]] is odd in that [[socket]] is not meaningful.
+<<Member functions for class [[GUSIPipeFactory]]>>=
+GUSISocket * GUSIPipeFactory::socket(int, int, int)
+{
+	return GUSISetPosixError(EOPNOTSUPP), static_cast<GUSISocket *>(nil);
+}
+@
+
+[[socketpair]] is meaningful, however.
+<<Member functions for class [[GUSIPipeFactory]]>>=
+int GUSIPipeFactory::socketpair(int, int, int, GUSISocket * s[2])
+{
+	GUSIErrorSaver		saveError;
+	GUSIPipeSocket *	sock[2];
+	
+	if (s[0] = sock[0] = new GUSIPipeSocket)
+		if (s[1] = sock[1] = new GUSIPipeSocket) {
+			sock[0]->SetPeer(sock[1]);
+			sock[1]->SetPeer(sock[0]);
+			
+			return 0;
+		} else
+			delete s[0];
+	
+	if (!errno)
+		return GUSISetPosixError(ENOMEM);
+	else
+		return -1;
+}
 @
 
 \subsection{Definition of [[GUSIPipeSocket]]}
@@ -50,7 +125,7 @@ protected:
 };
 @ %def GUSIPipeSocket
 
-Each [[GUSIPipeSocket]] has a peer which is set with [[GUSISetPeer()]].
+Each [[GUSIPipeSocket]] has a peer which is set with [[SetPeer]].
 <<Peer management for [[GUSIPipeSocket]]>>=
 void	SetPeer(GUSIPipeSocket * peer);
 @
@@ -59,8 +134,8 @@ void	SetPeer(GUSIPipeSocket * peer);
 
 <<Privatissima of [[GUSIPipeSocket]]>>=
 GUSIRingBuffer 		fBuffer;
-Boolean				fWriteShutdown;
-Boolean				fBlocking;
+bool				fWriteShutdown;
+bool				fBlocking;
 GUSIPipeSocket *	fPeer;
 <<Member functions for class [[GUSIPipeSocket]]>>=
 GUSIPipeSocket::GUSIPipeSocket()
@@ -84,25 +159,26 @@ void GUSIPipeSocket::WakeupPeer()
 
 Currently we only implement the simple calls.
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
-virtual Boolean Supports(ConfigOption config);
+virtual bool Supports(ConfigOption config);
 <<Member functions for class [[GUSIPipeSocket]]>>=
-Boolean GUSIPipeSocket::Supports(ConfigOption config)
+bool GUSIPipeSocket::Supports(ConfigOption config)
 {
 	return config == kSimpleCalls;
 }
 @
 
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
-virtual int read(void * buffer, int buflen);
+virtual ssize_t read(GUSIScatterer buffer);
 <<Member functions for class [[GUSIPipeSocket]]>>=
-int GUSIPipeSocket::read(void * buffer, int buflen)
+ssize_t GUSIPipeSocket::read(GUSIScatterer buffer)
 {
-	long	len = buflen;
+	long	len 	= buffer.Length();
+	long	offset	= 0;
 	
 	if (!fBuffer.Valid()) {
 		<<No more data in [[GUSIPipeSocket]], check for EOF and consider waiting>>
 	}
-	fBuffer.Consume((char *)buffer, len);
+	fBuffer.Consume(buffer, len, offset);
 	WakeupPeer();
 	
 	return (int) len;
@@ -112,7 +188,7 @@ int GUSIPipeSocket::read(void * buffer, int buflen)
 Since there is currently no data, the simplest strategy won't work and
 we need something a bit more elaborate.
 <<Privatissima of [[GUSIPipeSocket]]>>=
-Boolean Eof()	{  return !fPeer || fPeer->fWriteShutdown;	}
+bool Eof()	{  return !fPeer || fPeer->fWriteShutdown;	}
 <<No more data in [[GUSIPipeSocket]], check for EOF and consider waiting>>=
 if (Eof())
 	return 0;
@@ -126,34 +202,36 @@ RemoveContext();
 @
 
 <<Privatissima of [[GUSIPipeSocket]]>>=
-Boolean Shutdown()	{  return !fPeer || fWriteShutdown;	}
+bool Shutdown()	{  return !fPeer || fWriteShutdown;	}
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
-virtual int	write(void * buffer, int buflen);
+virtual ssize_t	write(GUSIGatherer buffer);
 <<Member functions for class [[GUSIPipeSocket]]>>=
-int GUSIPipeSocket::write(void * buffer, int buflen)
+ssize_t GUSIPipeSocket::write(GUSIGatherer buffer)
 {
-	long len = buflen;
+	long buflen = buffer.Length();
+	long len;
+	long offset = 0;
 	
 restart:
 	if (Shutdown())
 		return GUSISetPosixError(EPIPE);
-	if (fPeer->fBuffer.Free() < len) {
+	if (fPeer->fBuffer.Free() < buflen) {
 		<<Too much data in [[GUSIPipeSocket]], consider writing in portions>>
 	}
-	fPeer->fBuffer.Produce((char *)buffer, len);
+	fPeer->fBuffer.Produce(buffer, buflen, offset);
 	WakeupPeer();
 	
-	return (int) len;
+	return (int) buffer.Length();
 }
 @
 
 This could get painful. We write a portion and then wait for free buffer space.
 <<Too much data in [[GUSIPipeSocket]], consider writing in portions>>=
-if (!fBlocking)
-	return GUSISetPosixError(EWOULDBLOCK);
-fPeer->fBuffer.Produce((char *)buffer, len);
-buffer = (char *) buffer + len;
-len    = buflen -= len;
+if (!fBlocking && !fPeer->fBuffer.Free())
+	return offset ? (int) offset : GUSISetPosixError(EWOULDBLOCK);
+len = buflen;
+fPeer->fBuffer.Produce(buffer, len, offset);
+buflen -= len;
 WakeupPeer();
 AddContext();
 while (!Shutdown() && !fPeer->fBuffer.Free()) {
@@ -166,15 +244,17 @@ goto restart;
 Of course, we also have [[select()]]. [[canWrite]] will be sort of unsatisfactory,
 since it says nothing about the size of [[write()]] possible.
 <<Overridden member functions for [[GUSIPipeSocket]]>>=
-virtual int	select(Boolean * canRead, Boolean * canWrite, Boolean * exception);
+virtual bool	select(bool * canRead, bool * canWrite, bool * exception);
 <<Member functions for class [[GUSIPipeSocket]]>>=
-int GUSIPipeSocket::select(Boolean * canRead, Boolean * canWrite, Boolean *)
+bool GUSIPipeSocket::select(bool * canRead, bool * canWrite, bool *)
 {
-	int cond = 0;
+	bool cond = false;
 	if (canRead)
-		cond += (*canRead = Eof() || fBuffer.Valid());
+		if (*canRead = Eof() || fBuffer.Valid())
+			cond = true;
 	if (canWrite)
-		cond += (*canWrite = Shutdown() || fPeer->fBuffer.Free());
+		if (*canWrite = Shutdown() || fPeer->fBuffer.Free())
+			cond = true;
 		
 	return cond;
 }

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestPipes.nw,v $
+% Revision 1.3  1997/11/13 21:12:14  neeri
+% Fall 1997
+%
 % Revision 1.2  1996/11/24  13:00:29  neeri
 % Fix comment leaders
 %
@@ -20,6 +23,12 @@
 This is a test program for the [[GUSIPipeSocket]] class. 
 
 <<TestPipes.cp>>=
+#define GUSI_SOURCE
+
+#include "GUSISocket.h"
+
+#define GUSI_INTERNAL
+
 #include "GUSIPipe.h"
 
 #include <iostream.h>
@@ -34,19 +43,19 @@ The main program is quite simple.
 <<Main program for [[TestPipes]]>>=
 void main()
 {
-	GUSIPipeSocket *	s1 = new GUSIPipeSocket;
-	GUSIPipeSocket *	s2 = new GUSIPipeSocket;
+	GUSIwithThreading();
 	
-	s1->SetPeer(s2);
-	s2->SetPeer(s1);
+	GUSISocket *	s[2];
+	
+	GUSIPipeFactory::Instance()->socketpair(0, 0, 0, s);
 
 	ThreadID	producer;
 	ThreadID	consumer;
 	void * 		producerDone = 0;
 	void * 		consumerDone = 0;
 	
-	GUSINewThread(kCooperativeThread, ProducerThread, (void *) s1, 20480, kCreateIfNeeded, &producerDone, &producer);
-	GUSINewThread(kCooperativeThread, ConsumerThread, (void *) s2, 20480, kCreateIfNeeded, &consumerDone, &consumer);
+	GUSINewThread(kCooperativeThread, ProducerThread, (void *) s[0], 20480, kCreateIfNeeded, &producerDone, &producer);
+	GUSINewThread(kCooperativeThread, ConsumerThread, (void *) s[1], 20480, kCreateIfNeeded, &consumerDone, &consumer);
 
 	while (!producerDone ||Ê!consumerDone) {
 		cout << "Main Yielding " << TickCount() << "\n";
@@ -62,7 +71,7 @@ pascal void * ProducerThread(void * s)
 {
 	char 			buffer[200];
 	GUSISocket * 	sock = (GUSISocket *) s;
-	long			written = 0;
+	unsigned long	written = 0;
 	
 	while (cin.getline(buffer, 200)) {
 		int len = strlen(buffer);
@@ -82,7 +91,7 @@ pascal void * ConsumerThread(void * s)
 {
 	char 			buffer[1000];
 	GUSISocket * 	sock = (GUSISocket *) s;
-	long			read = 0;
+	unsigned long	read = 0;
 	int				len;
 	
 	while (len = sock->read(buffer, 1000)) {

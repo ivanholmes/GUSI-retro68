@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.2  1996/12/22 19:57:56  neeri
+% TCP streams work
+%
 % Revision 1.1  1996/12/16 02:12:40  neeri
 % TCP Sockets sort of work
 %
@@ -20,18 +23,23 @@ MacTCP TCP and UDP sockets.
 #ifndef _GUSIMTInet_
 #define _GUSIMTInet_
 
+#ifdef GUSI_INTERNAL
+
 #include "GUSISocket.h"
 #include "GUSISocketMixins.h"
 
 #include <netinet/in.h>
-#include <algo.h>
 #include <MacTCP.h>
 
 <<Definition of class [[GUSIMTInetSocket]]>>
+
+#endif /* GUSI_INTERNAL */
+
 #endif // _GUSIMTInet_
 @
 
 <<GUSIMTInet.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIMTInet.h"
 #include "GUSIDiag.h"
 
@@ -100,7 +108,7 @@ number of the MacTCP driver, while [[Resolver()]] returns whether the DNS
 resolver initialized OK. [[HostAddr()]] returns our host's IP address.
 <<MacTCP driver management>>=
 static short	Driver();
-static Boolean	Resolver();
+static bool		Resolver();
 static u_long	HostAddr();
 @ %def GUSIMTInetSocket::Driver GUSIMTInetSocket::Resolver GUSIMTInetSocket::HostAddr
 
@@ -141,7 +149,7 @@ short GUSIMTInetSocket::Driver()
 [[Resolver()]] is even simpler; it doesn't have to store anything but the
 state.
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-Boolean GUSIMTInetSocket::Resolver()
+bool GUSIMTInetSocket::Resolver()
 {
 	Driver();
 	if (sResolverState == 1)
@@ -267,9 +275,9 @@ int GUSIMTInetSocket::shutdown(int how)
 
 [[fcntl()]] handles the blocking support.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
-virtual int fcntl(unsigned int cmd, int arg);
+virtual int fcntl(unsigned int cmd, va_list arg);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-int GUSIMTInetSocket::fcntl(unsigned int cmd, int arg)
+int GUSIMTInetSocket::fcntl(unsigned int cmd, va_list arg)
 {
 	int	result;
 	
@@ -284,14 +292,14 @@ int GUSIMTInetSocket::fcntl(unsigned int cmd, int arg)
 
 [[ioctl()]] deals with blocking support and with [[FIONREAD]].
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
-virtual int ioctl(unsigned int request, void *argp);
+virtual int ioctl(unsigned int request, va_list arg);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-int GUSIMTInetSocket::ioctl(unsigned int request, void *argp)
+int GUSIMTInetSocket::ioctl(unsigned int request, va_list arg)
 {
 	int	result;
 	
-	if (GUSISMBlocking::DoIoctl(&result, request, argp)
-	 || GUSISMInputBuffer::DoIoctl(&result, request, argp)
+	if (GUSISMBlocking::DoIoctl(&result, request, arg)
+	 || GUSISMInputBuffer::DoIoctl(&result, request, arg)
 	)
 		return result;
 	
@@ -303,9 +311,9 @@ int GUSIMTInetSocket::ioctl(unsigned int request, void *argp)
 
 MacTCP sockets implement socket style calls.
 <<Overridden member functions for [[GUSIMTInetSocket]]>>=
-virtual Boolean Supports(ConfigOption config);
+virtual bool Supports(ConfigOption config);
 <<Member functions for class [[GUSIMTInetSocket]]>>=
-Boolean GUSIMTInetSocket::Supports(ConfigOption config)
+bool GUSIMTInetSocket::Supports(ConfigOption config)
 {
 	return config == kSocketCalls;
 }

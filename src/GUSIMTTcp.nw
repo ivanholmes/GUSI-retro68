@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.3  1997/11/13 21:12:11  neeri
+% Fall 1997
+%
 % Revision 1.2  1996/12/22 19:57:57  neeri
 % TCP streams work
 %
@@ -24,15 +27,21 @@ there is no point in exporting the class itself.
 #ifndef _GUSIMTTcp_
 #define _GUSIMTTcp_
 
+#ifdef GUSI_INTERNAL
+
 #include "GUSIFactory.h"
 
 <<Definition of class [[GUSIMTTcpFactory]]>>
 
 <<Inline member functions for class [[GUSIMTTcpFactory]]>>
+
+#endif /* GUSI_INTERNAL */
+
 #endif // _GUSIMTTcp_
 @
 
 <<GUSIMTTcp.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIMTTcp.h"
 #include "GUSIMTInet.h"
 #include "GUSIDiag.h"
@@ -151,15 +160,15 @@ If a send fails, the whole send buffer is cleared.
 void GUSIMTTSendDone(TCPiopb * pb)
 {
 	GUSIMTTcpSocket * sock = 
-		(GUSIMTTcpSocket *)((char *)pb-offsetof(GUSIMTTcpSocket, fSendPB));
+		reinterpret_cast<GUSIMTTcpSocket *>((char *)pb-offsetof(GUSIMTTcpSocket, fSendPB));
 	if (sock->fOutputBuffer.Locked())
 		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTSendDone), pb);
 	else {
 		sock->fOutputBuffer.ClearDefer();
-		sock->fOutputBuffer.FreeBuffer(sock->fSendWDS.fLength);
+		sock->fOutputBuffer.FreeBuffer(sock->fSendWDS.fDataPtr, sock->fSendWDS.fLength);
 		if (sock->fSendPB.ioResult) {
 			for (long valid; valid = sock->fOutputBuffer.Valid(); )
-				sock->fOutputBuffer.FreeBuffer(valid);
+				sock->fOutputBuffer.FreeBuffer(nil, valid);
 			sock->fWriteShutdown 	= true;
 		}
 		GUSIMTTSend(sock);
@@ -180,6 +189,7 @@ void GUSIMTTSend(GUSIMTTcpSocket * sock)
 		if (!sock->fWriteShutdown)
 			sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTSend), sock);
 		else if (sock->fState == GUSIMTTcpSocket::Connected) {
+			sock->fOutputBuffer.ClearDefer();
 			sock->fState								= GUSISMState::Closing;
 			sock->fSendPB.ioCompletion					= nil;
 			sock->fSendPB.csCode						= TCPClose;
@@ -218,7 +228,7 @@ void GUSIMTTSend(GUSIMTTcpSocket * sock)
 void GUSIMTTRecvDone(TCPiopb * pb)
 {
 	GUSIMTTcpSocket * sock = 
-		(GUSIMTTcpSocket *)((char *)pb-offsetof(GUSIMTTcpSocket, fRecvPB));
+		reinterpret_cast<GUSIMTTcpSocket *>((char *)pb-offsetof(GUSIMTTcpSocket, fRecvPB));
 	if (sock->fInputBuffer.Locked())
 		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMTTRecvDone), pb);
 	else {
@@ -226,6 +236,7 @@ void GUSIMTTRecvDone(TCPiopb * pb)
 		switch (sock->fRecvPB.ioResult) {
 		case noErr:
 			sock->fInputBuffer.ValidBuffer(
+				sock->fRecvPB.csParam.receive.rcvBuff,
 				sock->fRecvPB.csParam.receive.rcvBuffLen);
 			// Fall through
 		case commandTimeout:
@@ -257,7 +268,7 @@ void GUSIMTTRecv(GUSIMTTcpSocket * sock)
 		sock->fRecvPB.csCode 					= TCPRcv;
 		sock->fRecvPB.csParam.receive.rcvBuff	= sock->fInputBuffer.ProduceBuffer(free);
 		sock->fRecvPB.csParam.receive.rcvBuffLen= free;
-		sock->fRecvPB.csParam.receive.commandTimeoutValue	= 0; 
+		sock->fRecvPB.csParam.receive.commandTimeoutValue	= 120; 
 		
 		PBControlAsync(ParmBlkPtr(&sock->fRecvPB));		
 	}
@@ -341,10 +352,10 @@ struct Listener {
 	GUSIMTTcpSocket **	fRef;
 	sockaddr_in			fSockAddr;
 	sockaddr_in			fPeerAddr;
-	Boolean				fBusy;
+	bool				fBusy;
 };
 Listener *	fListeners;
-Boolean		fRestartListen;
+bool		fRestartListen;
 char		fNumListeners;
 char		fCurListener;
 char		fNextListener;
@@ -691,9 +702,9 @@ GUSIMTTcpSocket::GUSIMTTcpSocket(Listener & listener)
 
 [[recvfrom()]] reads from [[fInputBuffer]].
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual int recvfrom(void * buffer, int buflen, int, void * from, int * fromlen);
+virtual ssize_t recvfrom(GUSIScatterer buffer, int, void * from, int * fromlen);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-int GUSIMTTcpSocket::recvfrom(void * buffer, int buflen, int, void * from, int * fromlen)
+ssize_t GUSIMTTcpSocket::recvfrom(GUSIScatterer buffer, int, void * from, int * fromlen)
 {
 	if (from)
 		getpeername(from, fromlen);
@@ -701,8 +712,9 @@ int GUSIMTTcpSocket::recvfrom(void * buffer, int buflen, int, void * from, int *
 	<<Sanity checks for [[GUSIMTTcpSocket::recvfrom()]]>>
 	<<Wait for valid data on [[GUSIMTTcpSocket]]>>
 
-	long len = buflen;
-	fInputBuffer.Consume(Ptr(buffer), len);
+	long len 	= buffer.Length();
+	long offset	= 0;
+	fInputBuffer.Consume(buffer, len, offset);
 	
 	return (int)len;
 }
@@ -725,16 +737,14 @@ case Connected:
 The socket needs to be in [[Connected]] or [[Closing]] state and the input buffer needs to be
 nonempty before a read can succeed.
 <<Wait for valid data on [[GUSIMTTcpSocket]]>>=
-if (!fReadShutdown && (fState == Connecting || fState == Connected) && !fInputBuffer.Valid()) {
+if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid()) {
 	if (!fBlocking)
 		return GUSISetPosixError(EWOULDBLOCK);
 	AddContext();
-	while (!fReadShutdown && (fState == Connecting || fState == Connected) && !fInputBuffer.Valid())
+	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
 		GUSIContext::Yield(true);
 	RemoveContext();
 }
-if (fReadShutdown && !fInputBuffer.Valid())
-	return 0;
 @
 
 [[sendto()]] writes to [[fOutputBuffer]]. As opposed to reads, writes have to
@@ -742,22 +752,22 @@ be executed fully. This leads to a problem when a nonblocking write wants to
 write more data than the total length of the buffer. In this case, GUSI disregards
 the nonblocking flag.
 <<Overridden member functions for [[GUSIMTTcpSocket]]>>=
-virtual int sendto(void * buffer, int count, int flags, void * to, int);
+virtual ssize_t sendto(GUSIGatherer buffer, int flags, const void * to, int);
 <<Member functions for class [[GUSIMTTcpSocket]]>>=
-int GUSIMTTcpSocket::sendto(void * buffer, int count, int flags, void * to, int)
+ssize_t GUSIMTTcpSocket::sendto(GUSIGatherer buffer, int flags, const void * to, int)
 {
 	<<Sanity checks for [[GUSIMTTcpSocket::sendto()]]>>
 	
-	long length = count;
-	for (Ptr p = Ptr(buffer); length; ) {
-		long len = length;
+	long rest 	= buffer.Length();
+	long offset = 0;
+	while (rest) {
+		long len = rest;
 		<<Wait for free buffer space on [[GUSIMTTcpSocket]]>>
-		fOutputBuffer.Produce(p, len);
-		p += len;
-		length -= len;
+		fOutputBuffer.Produce(buffer, len, offset);
+		rest -= len;
 	}
 		
-	return count;
+	return offset;
 }
 @ %def GUSIMTTcpSocket::sendto
 
@@ -777,19 +787,24 @@ case Connected:
 	break;
 }
 
-if (!fBlocking && count < fOutputBuffer.Free() && count <= fOutputBuffer.Size())
+if (!fBlocking && !fOutputBuffer.Free())
 	return GUSISetPosixError(EWOULDBLOCK);
 @
 
 <<Wait for free buffer space on [[GUSIMTTcpSocket]]>>=
+if (!fBlocking && !fOutputBuffer.Free())
+	break;
 if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free()) {
 	AddContext();
 	while (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free())
 		GUSIContext::Yield(true);
 	RemoveContext();
 }
-if (fWriteShutdown)
-	return GUSISetPosixError(ESHUTDOWN);
+if (fWriteShutdown && !fOutputBuffer.Free())
+	if (offset)
+		break;
+	else
+		return GUSISetPosixError(ESHUTDOWN);
 @
 
 [[shutdown()]] for writing sends a closing notice. [[fOutputUser]] is locked and
@@ -843,7 +858,7 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 		if (PBControlSync(ParmBlkPtr(&pb)))
 			return;
 
-		DisposPtr(pb.csParam.create.rcvBuff); /* there is no release pb */
+		DisposePtr(pb.csParam.create.rcvBuff); /* there is no release pb */
 	}
 }
 @
@@ -854,7 +869,7 @@ for (int i = 0; i<fNumListeners; i++) {
 	pb.tcpStream = fListeners[i].fTcp;
 	if (PBControlSync(ParmBlkPtr(&pb)))
 		continue;
-	DisposPtr(pb.csParam.create.rcvBuff); /* there is no release pb */
+	DisposePtr(pb.csParam.create.rcvBuff); /* there is no release pb */
 }
 @
 

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.4  1996/12/22 19:57:54  neeri
+% TCP streams work
+%
 % Revision 1.3  1996/11/24  12:52:04  neeri
 % Added GUSIPipeSockets
 %
@@ -24,43 +27,60 @@ This section defines various services used by all parts of GUSI:
 
 \begin{itemize}
 \item Various hooks to customize GUSI.
-\item The propagation of {\bf errors} to the [[errno]] global variable.
+\item The propagation of {\bf errors} to the [[errno]] and [[h_errno]] 
+global variables.
 \item Waiting for completion of asynchronous calls.
 \item Event handling.
 \end{itemize}
+
+To protect our name space further, we maintain a strict C interface unless 
+[[GUSI_SOURCE]] is defined, and may avoid defining some stuff unless 
+[[GUSI_INTERNAL]] is defined. The following header is therefore included 
+first by all GUSI source files.
+<<GUSIInternal.h>>=
+#ifndef _GUSIInternal_
+#define _GUSIInternal_
+
+#define GUSI_SOURCE
+#define GUSI_INTERNAL
+
+#endif /* _GUSIInternal_ */
+@
 
 <<GUSIBasics.h>>=
 #ifndef _GUSIBasics_
 #define _GUSIBasics_
 
+#ifdef GUSI_SOURCE
+
 #include <errno.h>
+#include <sys/errno.h>
 #include <sys/cdefs.h>
 
-#include <Types.h>
-#include <Events.h>
-#include <Files.h>
-#include <Processes.h>
-#include <Threads.h>
-#include <Timer.h>
-#include <OSUtils.h>
-
-<<Name dropping for file GUSIBasics>>
+#include <memory>
+#include <utility>
+#include <algorithm>
 
 <<Definition of hook handling>>
 <<Definition of error handling>>
-<<Definition of completion handling>>
 <<Definition of event handling>>
 
-<<Inline member functions for file GUSIBasics>>
+#endif /* GUSI_SOURCE */
+
 #endif /* _GUSIBasics_ */
 @
 
 <<GUSIBasics.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIBasics.h"
 #include "GUSIDiag.h"
 
 #include <sys/errno.h>
 
+#include <Types.h>
+#include <Events.h>
+#include <Files.h>
+#include <OSUtils.h>
 #include <EPPC.h>
 #include <LowMem.h>
 #include <AppleEvents.h>
@@ -68,23 +88,15 @@ This section defines various services used by all parts of GUSI:
 
 <<Implementation of hook handling>>
 <<Implementation of error handling>>
-<<Implementation of completion handling>>
 <<Implementation of event handling>>
 @
-
-{\tt GUSIBasics} is heavily circular both with classes declared herein and
-in other files. Therefore, we start by declaring a few class names.
-<<Name dropping for file GUSIBasics>>=
-class GUSISocket;
-class GUSIContext;
-class GUSIProcess;
-@ 
 
 \subsection{Definition of hook handling}
 
 GUSI supports a number of hooks. Every one of them has a different prototype, 
 but is passed as a [[GUSIHook]]. Hooks are encoded with an [[OSType]].
 <<Definition of hook handling>>=
+typedef unsigned long OSType;
 typedef void (*GUSIHook)(void);
 void GUSISetHook(OSType code, GUSIHook hook);
 GUSIHook GUSIGetHook(OSType code);
@@ -99,10 +111,14 @@ plus the event code. A few events, that is mouse-down and high level events,
 are handled automatically by GUSI. Passing [[-1]] for the hook disables default
 handling of an event.
 <<Definition of hook handling>>=
-typedef Boolean	(*GUSISpinFn)(long msec);
+typedef bool	(*GUSISpinFn)(long msec);
 #define GUSI_SpinHook	'spin'
-typedef Boolean	(*GUSIExecFn)(const FSSpec * file);
+
+struct FSSpec;
+typedef bool	(*GUSIExecFn)(const FSSpec * file);
 #define GUSI_ExecHook	'exec'
+
+struct EventRecord;
 typedef void (*GUSIEventFn)(EventRecord * ev);
 #define GUSI_EventHook	'evnt'
 @ %def GUSISpinFn GUSI_SpinHook GUSIExecFn GUSI_ExecHook
@@ -123,210 +139,34 @@ variable. This happens either through the [[GUSISetPosixError]] routine, which
 stores its argument untranslated, or through the [[GUSISetMacError]]Êroutine,
 which translates MacOS error codes into the correct POSIX codes. The mapping
 of [[GUSISetMacError]] is not always appropriate, so some routines will have to
-preprocess some error codes. Both routines return 0 if 0 was passed and -1
-otherwise.
+preprocess some error codes. 
+
+The domain name routines use an analogous variable [[h_errno]], which is 
+manipulated with [[GUSISetHostError]].
+
+All routines return 0 if 0 was passed and -1 otherwise.
 <<Definition of error handling>>=
-int GUSISetPosixError(int error);
-int GUSISetMacError(OSErr error);
-@ %def GUSISetPosixError GUSISetMacError
+typedef short OSErr;
 
-\subsection{Definition of completion handling}
+int 	GUSISetPosixError(int error);
+int 	GUSISetMacError(OSErr error);
+int 	GUSISetHostError(int error);
+@ %def GUSISetPosixError GUSISetMacError GUSISetHostError
 
-In some execution environments, completion routines execute at interrupt level.
-GUSI therefore is designed so all information needed to operate from interrupt
-level is accessible from a [[GUSISocket]]. This information is separated into
-pre-process data, collected in [[GUSIProcess]], and per-thread data, collected 
-in [[GUSIContext]]. [[GUSIProcess]] is always a singleton, while [[GUSIContext]]
-is a singleton if threading is disabled, and has multiple instances if threading
-is enabled.
-
-As soon as GUSI has started an asynchronous call, it calls the [[Wait()]] member
-function of its context. [[msec]] will set a time limit after which the call will 
-return in any case. Exceptional events may also cause [[GUSIWait]]Êto return, so 
-it is not safe to assume that the call will have completed upon return.
-<<Definition of completion handling>>=
-<<Definition of class [[GUSIProcess]]>>
-<<Definition of class [[GUSITimer]]>>
-<<Definition of class [[GUSIContext]]>>
-<<Definition of thread manager hooks>>
-@ %def GUSIWait
-
-A [[GUSIProcess]]Êcontains all the data needed to wake up a process:
-
-\begin{itemize}
-\item The [[ProcessSerialNumber]] of the process.
-\item The [[ThreadTaskRef]] if threads are enabled.
-\item The contents of the A5 register.
-\end{itemize}
-
-The sole instance of [[GUSIProcess]] is obtained by calling [[GUSIProcess::Instance()]].
-
-Interrupt level prcedures may access the application's A5 register either manually
-by calling [[GetA5]] or simply by declaring a [[GUSIProcess::A5Saver]] in a scope.
-<<Definition of class [[GUSIProcess]]>>=
-class GUSIProcess {
+POSIX routines should never set [[errno]] from nonzero to zero. On the other
+hand, it's sometimes useful to see whether some particular region of the
+program set the error code or not. Therefore, we have such regions allocate
+a [[GUSIErrorSaver]] statically, which guarantees that previous error codes 
+get restored if necessary.
+<<Definition of error handling>>=
+class GUSIErrorSaver {
 public:
-	static GUSIProcess *	Instance(Boolean threading);
-	void					GetPSN(ProcessSerialNumber * psn);
-	ThreadTaskRef			GetTaskRef();
-	long					GetA5();
-	Boolean					Threading();
-	<<Definition of class [[GUSIProcess::A5Saver]]>>
-protected:
-	GUSIProcess(Boolean threading);
+	GUSIErrorSaver()  		{ fSavedErrno = ::errno; ::errno = 0; 	}
+	~GUSIErrorSaver() 		{ if (!::errno) ::errno = fSavedErrno;  }
 private:
-	<<Privatissima of [[GUSIProcess]]>>
+	int fSavedErrno;
 };
-@ %def GUSIProcess
-
-A [[GUSIProcess::A5Saver]]Êis a class designed to restore the process A5 
-register for the scope of its declaration. It is typically declared with 
-a [[GUSISocket *]] argument, as that is what's most likey to be available
-in a completion procedure.
-<<Definition of class [[GUSIProcess::A5Saver]]>>=
-class A5Saver {
-public:
-	A5Saver(long processA5);
-	A5Saver(GUSIContext * context);
-	A5Saver(GUSIProcess * process);
-	~A5Saver();
-private:
-	long	fSavedA5;
-};
-@ %def GUSIProcess::A5Saver
-
-A [[GUSITimer]] is a time manager task that wakes up a [[GUSIContext]].
-<<Definition of class [[GUSITimer]]>>=
-#if PRAGMA_ALIGN_SUPPORTED
-#pragma options align=mac68k
-#endif
-struct GUSITimer : public TMTask {
-	GUSITimer(GUSIContext * context = 0);
-	~GUSITimer();
-	
-	void			Sleep(long ms)		{	PrimeTime(Elem(), ms);	}
-	void			MicroSleep(long us)	{	PrimeTime(Elem(), -us);	}
-	GUSIContext *	Context()			{	return fContext;			}
-protected:		
-	friend class GUSIContext;
-	
-	GUSIContext *	fContext;
-	GUSITimer * 	fNext;
-	
-	static TimerUPP	sTimerProc;
-private:
-	QElem *	Elem()		{	return (QElem *) ((TMTask *) this); }
-};
-#if PRAGMA_ALIGN_SUPPORTED
-#pragma options align=reset
-#endif
-@
-
-A [[GUSIWakeupProc]] is a procedure or (sometimes fat) upp designed to mark
-whatever is referred to by the context as ready to run. It is similar to
-a virtual member function of [[GUSIContext]] but because of mode switches
-cannot be implemented as one.
-<<Definition of class [[GUSIContext]]>>=
-typedef void (*GUSIWakeupProcPtr)(GUSIContext * context);
-
-enum {
-	uppGUSIWakeupProcInfo = kCStackBased
-		 | RESULT_SIZE(SIZE_CODE(0))
-		 | STACK_ROUTINE_PARAMETER(1, SIZE_CODE(sizeof(GUSIContext *)))
-};
-
-#if GENERATINGCFM
-typedef UniversalProcPtr GUSIWakeupUPP;
-#define NewGUSIWakeupProc(userRoutine)	\
-		(GUSIWakeupUPP) NewRoutineDescriptor((ProcPtr)(userRoutine), uppGUSIWakeupProcInfo, GetCurrentArchitecture())
-#define CallGUSIWakeupProc(userRoutine, context)		\
-		CallUniversalProc((UniversalProcPtr)(userRoutine), uppGUSIWakeupProcInfo, (context))
-#else
-typedef GUSIWakeupProcPtr GUSIWakeupUPP;
-#define NewGUSIWakeupProc(userRoutine)				((GUSIWakeupUPP) (userRoutine))
-#define CallGUSIWakeupProc(userRoutine, context)	(*(userRoutine))((context))
-#endif
-@
-
-A [[GUSIContext]] gathers thread related data, at the moment only the thread
-ID itself. The central operation on a [[GUSIContext]] is [[Wakeup()]], which 
-internally calls a (potentially fat) UPP. If the process is not asleep when 
-[[Wakeup()]] is called, it is marked for deferred wakeup. 
-
-[[Current()]] returns the current [[GUSIContext]]. [[Setup()]] initializes the
-default context for either the threading or the non-threading model. In the
-former case, it is called by [[GUSISetup(GUSIwithThreading)]], in the latter
-case, it will be called in the [[GUSISocket]]Êconstructor.
-
-[[Yield()]] suspends the current process or thread until something interesting
-happens if [[wait]] is [[true]. If [[wait]] is [[false]], [[Yield()]] switches,
-but does not suspend. For an ordinary thread context, [[Yield()]] simply yields 
-the thread. For the context in a non-threading application, [[Yield()]] does a 
-[[WaitNextEvent()]]. For the main thread context, [[Yield()]] does both.
-
-The [[GUSIContext()]]Êmaintains a registry of [[GUSITimers]] which can be manipulated
-with [[AddTimer()]] and [[RemoveTimer()]].
-<<Definition of class [[GUSIContext]]>>=
-class GUSIContext {
-	GUSIWakeupUPP			fWakeup;
-public:
-	friend class GUSIProcess;
-	
-	void 					Wakeup()	{	CallGUSIWakeupProc(fWakeup, this); 	}
-	void					AddTimer(GUSITimer *);
-	void					RemoveTimer(GUSITimer *);
-	GUSIProcess *			Process()	{	return fProcess;						}
-	void 					Liquidate();
-	static GUSIContext *	Current()	{	return sCurrentContext;				}
-	static GUSIContext *	Lookup(ThreadID id);
-	static void				Setup(Boolean threading);
-	static void				Yield(Boolean wait);
-protected:
-	friend void GUSIDefaultWakeup(GUSIContext * context);
-	friend pascal void GUSIThreadSwitcher(ThreadID, GUSIContext *);
-	friend pascal void GUSIThreadTerminator(ThreadID, GUSIContext *);
-	friend OSErr GUSINewThread(ThreadStyle, ThreadEntryProcPtr, void *, Size, ThreadOptions, void **, ThreadID *);
-	friend OSErr GUSISetThreadSwitcher(ThreadID, ThreadSwitchProcPtr, void *, Boolean);
-	friend OSErr GUSISetThreadTerminator(ThreadID, ThreadTerminationProcPtr, void *);
-	
-	GUSIContext(ThreadID id);
-	~GUSIContext();
-	
-	ThreadID 					fThreadID;	
-	GUSIProcess *				fProcess;
-	GUSIContext *				fNext;
-	GUSITimer *					fRetry;
-	GUSITimer *					fTimers;
-	ThreadSwitchProcPtr			fSwitchInProc;
-	ThreadTerminationProcPtr	fTerminateProc;
-	void *						fSwitchInParam;
-	void *						fTerminateParam;
-	
-	static GUSIWakeupUPP		sDefaultWakeup;
-	static GUSIContext *		sCurrentContext;
-	
-	class Liquidator {
-	public:
-		GUSIContext * 			fFirstContext;
-		
-		~Liquidator();
-	};
-	static Liquidator			sLiquidator;
-	static GUSIContext *& 		FirstContext()	
-		{ return sLiquidator.fFirstContext; }
-};
-@ %def GUSIContext
-
-To main correct state, we have to remain informed which thread is active, so
-we install all sorts of hooks. Clients either have to call these hooks manually,
-with the [[GUSIContext]] as the parameter, or simply use [[GUSINewThread]], 
-[[GUSISetThreadSwitcher]], and [[GUSISetThreadTerminator]] instead of the thread 
-manager routines.
-<<Definition of thread manager hooks>>=
-OSErr GUSINewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade);
-OSErr GUSISetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut);
-OSErr GUSISetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam);
-@ %def GUSINewThread GUSISetThreadSwitcher GUSISetThreadTerminator
+@ %def GUSIErrorSaver
 
 \subsection{Definition of event handling}
 
@@ -335,7 +175,6 @@ using the [[GUSI_EventHook]] mechanism.
 <<Definition of event handling>>=
 void GUSIHandleNextEvent(long sleepTime);
 @
-
 
 \subsection{Implementation of hook handling}
 
@@ -512,348 +351,20 @@ int GUSISetMacError(OSErr error)
 }
 @
 
-\subsection{Implementation of completion handling}
+[[h_errno]] is defined here.
+<<Implementation of error handling>>=
+int h_errno;
 
-[[Instance()]] returns the sole instance of [[GUSIProcess]], creating it if
-necessary.
-<<Privatissima of [[GUSIProcess]]>>=
-static GUSIProcess *	sInstance;
-@
-<<Implementation of completion handling>>=
-GUSIProcess * GUSIProcess::sInstance;
-@
-<<Inline member functions for file GUSIBasics>>=
-GUSIProcess * GUSIProcess::Instance(Boolean threading)
+int GUSISetHostError(int error)
 {
-	if (!sInstance)
-		sInstance = new GUSIProcess(threading);
-	return sInstance;
+	if (error) {
+		h_errno = error;
+		
+		return -1;
+	} else
+		return 0;
 }
-@
-
-All of the information stored in a [[GUSIProcess]] is static and read-only.
-<<Privatissima of [[GUSIProcess]]>>=
-ProcessSerialNumber	fProcess;
-ThreadTaskRef		fTaskRef;
-long				fA5;
-@
-<<Inline member functions for file GUSIBasics>>=
-inline void 			GUSIProcess::GetPSN(ProcessSerialNumber * psn)	
-							{ *psn = fProcess;	}
-inline ThreadTaskRef	GUSIProcess::GetTaskRef()				
-							{ return fTaskRef;	}
-inline long				GUSIProcess::GetA5()								
-							{ return fA5;		}
-inline Boolean			GUSIProcess::Threading()							
-							{ return fTaskRef!=0;}
-@
-<<Implementation of completion handling>>=
-GUSIProcess::GUSIProcess(Boolean threading)
-{
-	GetCurrentProcess(&fProcess);
-	fA5 = (long) LMGetCurrentA5();
-	if (threading)
-		GetThreadCurrentTaskRef(&fTaskRef);
-	else
-		fTaskRef = 0;
-	if (*(GrafPtr **) fA5 != &qd.thePort)
-		InitGraf(&qd.thePort);
-}
-@
-
-An [[A5Saver]] is trivially implemented but it simplifies bookkeeping.
-<<Inline member functions for file GUSIBasics>>=
-inline GUSIProcess::A5Saver::A5Saver(long processA5)		
-	{	fSavedA5 = SetA5(processA5);					}
-inline GUSIProcess::A5Saver::A5Saver(GUSIProcess * process)
-	{	fSavedA5 = SetA5(process->GetA5());			}
-inline GUSIProcess::A5Saver::A5Saver(GUSIContext * context)
-	{	fSavedA5 = SetA5(context->Process()->GetA5());	}
-inline GUSIProcess::A5Saver::~A5Saver()
-	{	SetA5(fSavedA5);								}
-@
-
-[[GUSITimerProc]] wakes up the context.
-<<Implementation of completion handling>>=
-#if GENERATINGCFM
-static pascal void GUSITimerProc(GUSITimer * timer)
-#else
-static pascal void GUSITimerProc(GUSITimer * timer : __A1)
-#endif
-{
-	timer->Context()->Wakeup();
-}
-@ %def GUSITimerProc
-
-On constructing the first [[GUSITimer]] in a program, we initialize [[sTimerProc]].
-<<Implementation of completion handling>>=
-TimerUPP GUSITimer::sTimerProc = (TimerUPP)0;
-
-GUSITimer::GUSITimer(GUSIContext * context)
-	: fContext(context ? context : GUSIContext::Current())
-{
-	if (!sTimerProc)
-		sTimerProc = NewTimerProc(GUSITimerProc);
-	tmAddr = sTimerProc;
-	tmCount= 0;
-	InsTime(Elem());
-	fContext->AddTimer(this);
-}
-@
-
-Upon destruction, we remove the time manager task.
-<<Implementation of completion handling>>=
-GUSITimer::~GUSITimer()
-{
-	RmvTime(Elem());
-	fContext->RemoveTimer(this);
-}
-@
-
-[[GUSIContext::Setup()]] initializes the default context.
-<<Implementation of completion handling>>=
-void GUSIContext::Setup(Boolean threading)
-{
-	if (!sDefaultWakeup)
-		sDefaultWakeup = NewGUSIWakeupProc(GUSIDefaultWakeup);
-	if (!sCurrentContext)
-		sCurrentContext = 
-			new GUSIContext(threading ? kApplicationThreadID : kNoThreadID);
-}
-@
-
-The [[GUSIContext]] constructor links the context into the queue of existing
-contexts.
-<<Implementation of completion handling>>=
-GUSIWakeupUPP GUSIContext::sDefaultWakeup;
-GUSIContext * GUSIContext::sCurrentContext;
-
-GUSIContext::GUSIContext(ThreadID id)
-	: fWakeup(sDefaultWakeup), fThreadID(id), fSwitchInProc(0), fTerminateProc(0), fTimers(nil)
-{
-	fProcess		= GUSIProcess::Instance(id != kNoThreadID);
-	fNext			= FirstContext();
-	FirstContext()	= this;
-	fRetry 			= new GUSITimer(this);
-	if (id != kNoThreadID) {
-		SetThreadSwitcher(id, (ThreadSwitchProcPtr)GUSIThreadSwitcher, this, true);
-		if (id != kApplicationThreadID)
-			SetThreadTerminator(id, (ThreadTerminationProcPtr)GUSIThreadTerminator, this);
-	}
-}
-@
-
-[[GUSIContext::Lookup()]] does a linear search.
-GUSIContext * GUSIContext::Lookup(ThreadID id)
-{
-	GUSIContext * context = FirstContext();
-	while (context && context->fThreadID != id)
-		context = context->fNext;
-	return context;
-}
-@
-
-Destruction of a [[GUSIContext]] requires some cleanup.
-<<Implementation of completion handling>>=
-GUSIContext::~GUSIContext()
-{
-	delete fRetry;
-	if (FirstContext() == this)
-		FirstContext() = fNext;
-	else 
-		for (GUSIContext * context = FirstContext(); ; context = context->fNext)
-			if (context->fNext == this) {
-				context->fNext = fNext;
-				break;
-			}
-	while (fTimers)
-		RemoveTimer(fTimers);
-}
-@
-
-Furthermore, at the end of an application, we need some global cleanup. This
-is especially true for MPW tools.
-<<Implementation of completion handling>>=
-GUSIContext::Liquidator	GUSIContext::sLiquidator;
-
-GUSIContext::Liquidator::~Liquidator()
-{
-	while (fFirstContext)
-		fFirstContext->Liquidate();
-}
-
-void GUSIContext::Liquidate()
-{
-	switch (fThreadID) {
-	case kNoThreadID:			// Not threading, nothing special
-		break;
-	case kApplicationThreadID:	// Main thread, restore switchers
-		SetThreadSwitcher(fThreadID, fSwitchInProc, fSwitchInParam, true);
-		break;
-	default:					// Other thread, terminate
-		DisposeThread(fThreadID, nil, false);
-		break;
-	}
-	delete this;
-}
-@
-
-Timers are kept in a linked list.
-<<Implementation of completion handling>>=
-void GUSIContext::AddTimer(GUSITimer * timer)
-{
-	timer->fNext = fTimers;
-	fTimers  	= timer;
-}
-
-void GUSIContext::RemoveTimer(GUSITimer * timer)
-{
-	if (fTimers == timer)
-		fTimers = timer->fNext;
-	else 
-		for (GUSITimer * t = fTimers; t->fNext; t = t->fNext)
-			if (t->fNext == timer) {
-				t->fNext = timer->fNext;
-				
-				break;
-			}
-}
-@
-
-In every asynchronous call, there is a risk of race conditions, i.e., the call
-completes before the thread/process making it goes to sleep. We therefore have
-to check, and if the thread/process is already awake, we schedule a wakeup call
-a few milliseconds later.
-<<Implementation of completion handling>>=
-void GUSIDefaultWakeup(GUSIContext * context)
-{
-	if (context->fThreadID) {
-		<<Wake up thread or [[goto deferred]] if already awake>>
-	} 
-	<<Wake up process>>
-	return;
-deferred:
-	<<Set up a retry of the wakeup>>
-}
-@ %def GUSIDefaultWakeup
-
-Since we're running at interrupt time, we need a [[ThreadTaskRef]] which we
-have stored in the process.
-<<Wake up thread or [[goto deferred]] if already awake>>=
-if (
-	SetThreadReadyGivenTaskRef(
-		context->Process()->GetTaskRef(), context->fThreadID) == threadProtocolErr
-)
-	goto deferred;	// Thread not sleeping yet, retry later
-@
-
-The code for processes is somewhat fragile; it will not work if the completion
-procedure triggering the [[Wakeup()]] has restored the A5 register.
-<<Wake up process>>=
-ProcessSerialNumber	psn;
-ProcessSerialNumber	we;
-Boolean				same;
-
-we.highLongOfPSN = 0;
-we.lowLongOfPSN = kCurrentProcess;
-context->Process()->GetPSN(&psn);
-if (!context->Process()->Threading()
- && !SameProcess(&psn, &we, &same)
- && same
-)
-	goto deferred;
-WakeUpProcess(&psn);
-@
-
-Our current, simplicistic approach is to sleep 2 milliseconds.
-<<Set up a retry of the wakeup>>=
-context->fRetry->Sleep(2);
-@
-
-The thread wrappers are fairly trivial.
-<<Implementation of completion handling>>=
-OSErr GUSINewThread(ThreadStyle threadStyle, ThreadEntryProcPtr threadEntry, void *threadParam, Size stackSize, ThreadOptions options, void **threadResult, ThreadID *threadMade)
-{
-	OSErr	err;
-	
-	GUSIContext::Setup(true);
-	if (err = NewThread(threadStyle, threadEntry, threadParam, stackSize, options, threadResult, threadMade))
-		return err;
-	if (threadStyle == kCooperativeThread)
-		new GUSIContext(*threadMade);
-	return noErr;
-}
-
-OSErr GUSISetThreadSwitcher(ThreadID thread, ThreadSwitchProcPtr threadSwitcher, void *switchProcParam, Boolean inOrOut)
-{
-	GUSIContext * context;
-	if (!inOrOut ||Ê!(context = GUSIContext::Lookup(thread)))
-		return SetThreadSwitcher(thread, threadSwitcher, switchProcParam, inOrOut);
-	context->fSwitchInProc = threadSwitcher;
-	context->fSwitchInParam= switchProcParam;
-	return noErr;
-}
-
-OSErr GUSISetThreadTerminator(ThreadID thread, ThreadTerminationProcPtr threadTerminator, void *terminationProcParam)
-{
-	GUSIContext * context;
-	if (!(context = GUSIContext::Lookup(thread)))
-		return SetThreadTerminator(thread, threadTerminator, terminationProcParam);
-	context->fTerminateProc = threadTerminator;
-	context->fTerminateParam= terminationProcParam;
-	return noErr;
-}
-@
-
-The hooks, after having performed their simple task, call through.
-<<Implementation of completion handling>>=
-#if GENERATING68K && GENERATINGCFM
-#define CallThreadSwitchProc(userRoutine, thread, context)	\
-	CallUniversalProc((userRoutine), uppThreadSwitchProcInfo, (thread), (context))
-#define CallThreadTerminationProc(userRoutine, thread, context)	\
-	CallUniversalProc((userRoutine), uppThreadTerminationProcInfo, (thread), (context))
-#else
-#define CallThreadSwitchProc(userRoutine, thread, context)	\
-	(*userRoutine)((thread), (context))
-#define CallThreadTerminationProc(userRoutine, thread, context)	\
-	(*userRoutine)((thread), (context))
-#endif
-
-pascal void GUSIThreadSwitcher(ThreadID thread, GUSIContext * context)
-{
-	GUSIContext::sCurrentContext = context;
-	if (context->fSwitchInProc)
-		CallThreadSwitchProc(context->fSwitchInProc, thread, context->fSwitchInParam);
-	GUSI_MESSAGE(("Switching in thread #%d\n", thread));
-}
-
-pascal void GUSIThreadTerminator(ThreadID thread, GUSIContext * context)
-{
-	if (context->fTerminateProc)
-		CallThreadTerminationProc(context->fTerminateProc, thread, context->fTerminateParam);
-	delete context;
-}
-@
-
-[[Yield()]] tries to do the smart thing in all contexts. The basic idea is that 
-both in threading and non-threading contexts, everyone gets its fair turn.
-<<Implementation of completion handling>>=
-void GUSIContext::Yield(Boolean wait)
-{
-	// Handle Event if desired
-	switch (sCurrentContext->fThreadID) {
-	case kNoThreadID:
-	case kApplicationThreadID:
-		GUSIHandleNextEvent(wait ? 60 : 0);
-	}
-	// Now handle threading
-	if (sCurrentContext->fThreadID != kNoThreadID)
-		SetThreadState(
-			kCurrentThreadID, 
-			wait ? kStoppedThreadState : kReadyThreadState,
-			kNoThreadID);
-}
-@
+@ %def h_errno
 
 \subsection{Implementation of event handling}
 

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIFactory.nw,v $
+% Revision 1.1  1996/12/16 02:12:40  neeri
+% TCP Sockets sort of work
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -15,12 +18,14 @@ Instead of creating sockets of some specific subtype of [[GUSISocket]],
 directly, we choose the more flexible approach of creating them in
 some instance of a subtype of the abstract factory class [[GUSISocketFactory]].
 For even more flexibility and a direct mapping to BSD socket domains, 
-[[GUSISocketFamily]] instances are collected in a [[GUSISocketDomainRegistry]].
+[[GUSISocketFactory]] instances are collected in a [[GUSISocketDomainRegistry]].
 If several types and or protocols in a domain are implemented, they are collected 
 in a [[GUSISocketTypeRegistry]].
 <<GUSIFactory.h>>=
 #ifndef _GUSIFactory_
 #define _GUSIFactory_
+
+#ifdef GUSI_SOURCE
 
 #include "GUSISocket.h"
 
@@ -30,10 +35,14 @@ in a [[GUSISocketTypeRegistry]].
 
 <<Inline member functions for class [[GUSISocketDomainRegistry]]>>
 <<Inline member functions for class [[GUSISocketTypeRegistry]]>>
+
+#endif /* GUSI_SOURCE */
+
 #endif // _GUSIFactory_
 @
 
 <<GUSIFactory.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIFactory.h"
 #include "GUSIDiag.h"
 
@@ -44,11 +53,13 @@ in a [[GUSISocketTypeRegistry]].
 
 \subsection{Definition of [[GUSISocketFactory]]}
 
-[[GUSIFactory]] consists of a few maintenance functions and the socket operations.
+[[GUSISocketFactory]] consists of a few maintenance functions and the socket 
+operations.
 <<Definition of class [[GUSISocketFactory]]>>=
 class GUSISocketFactory {
 public:
-	virtual GUSISocket * socket(int domain, int type, int protocol);
+	virtual int socketpair(int domain, int type, int protocol, GUSISocket * s[2]);
+	virtual GUSISocket * socket(int domain, int type, int protocol) = 0;
 protected:
 	GUSISocketFactory()				{}
 	virtual ~GUSISocketFactory()	{}
@@ -72,7 +83,8 @@ private:
 The only instance of [[GUSISocketDomainRegistry]] is, as usual, obtained by calling
 [[Instance()]]. Calling [[socket()]] on this instance will then create a socket.
 <<Socket creation interface of [[GUSISocketDomainRegistry]]>>=
-virtual GUSISocket * 				socket(int domain, int type, int protocol);
+virtual GUSISocket * socket(int domain, int type, int protocol);
+virtual int  socketpair(int domain, int type, int protocol, GUSISocket * s[2]);
 static  GUSISocketDomainRegistry *	Instance();
 @ %def GUSISocketDomainRegistry::Instance
 
@@ -103,8 +115,9 @@ and at that point registers itself with the [[GUSISocketDomainRegistry]].
 Calling [[socket()]] on these instances will then create a socket.
 <<Socket creation interface of [[GUSISocketTypeRegistry]]>>=
 GUSISocketTypeRegistry(int domain, int maxfactory);
-virtual GUSISocket *	socket(int domain, int type, int protocol);
-@ %def GUSISocketDomainRegistry::Instance
+virtual GUSISocket * socket(int domain, int type, int protocol);
+virtual int socketpair(int domain, int type, int protocol, GUSISocket * s[2]);
+@ %def GUSISocketTypeRegistry::socket
 
 [[AddFactory()]] and [[RemoveFactory()]] add and remove a [[GUSISocketFactory]] 
 for a given type and protocol (both of which can be specified as 0 to match any
@@ -116,11 +129,13 @@ GUSISocketFactory * RemoveFactory(int type, int protocol);
 
 \subsection{Implementation of [[GUSISocketFactory]]}
 
-We define this just pro forma so compilers know where to place the vtable.
+We define this so compilers know where to place the vtable. Furthermore, very few
+domains provide a definition for [[socketpair]], while defining [[socket]] is
+pretty much mandatory.
 <<Member functions for class [[GUSISocketFactory]]>>=
-GUSISocket * GUSISocketFactory::socket(int, int, int)
+int GUSISocketFactory::socketpair(int, int, int, GUSISocket * [2])
 {
-	return nil;
+	return GUSISetPosixError(EOPNOTSUPP);
 }
 @
 
@@ -130,15 +145,15 @@ By now, you should know how singletons are created. Could it be that the
 combination of Design Patterns and Literate Programming leads to a 
 proliferation of cliches?
 <<Privatissima of [[GUSISocketDomainRegistry]]>>=
-static GUSISocketDomainRegistry *	instance;
+static GUSISocketDomainRegistry *	sInstance;
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
-GUSISocketDomainRegistry *	GUSISocketDomainRegistry::instance;
+GUSISocketDomainRegistry *	GUSISocketDomainRegistry::sInstance;
 <<Inline member functions for class [[GUSISocketDomainRegistry]]>>=
-GUSISocketDomainRegistry *	GUSISocketDomainRegistry::Instance()
+inline GUSISocketDomainRegistry * GUSISocketDomainRegistry::Instance()
 {
-	if (!instance)
-		instance = new GUSISocketDomainRegistry();
-	return instance;
+	if (!sInstance)
+		sInstance = new GUSISocketDomainRegistry();
+	return sInstance;
 }
 @
 
@@ -159,9 +174,19 @@ The [[socket()]]Êcall is swiftly delegated to the registered domain.
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
 GUSISocket * GUSISocketDomainRegistry::socket(int domain, int type, int protocol)
 {
-	if (!GUSI_CASSERT_CLIENT(domain >= 0 &&Êdomain < AF_MAX))
-		return nil;
-	return factory[domain] ? factory[domain]->socket(domain, type, protocol) : nil;
+	if (!GUSI_CASSERT_CLIENT(domain >= 0 &&Êdomain < AF_MAX) || !factory[domain])
+		return GUSISetPosixError(EAFNOSUPPORT), static_cast<GUSISocket *>(nil);
+	return factory[domain]->socket(domain, type, protocol);
+}
+@
+
+So is [[socketpair]].
+<<Member functions for class [[GUSISocketDomainRegistry]]>>=
+int GUSISocketDomainRegistry::socketpair(int domain, int type, int protocol, GUSISocket * s[2])
+{
+	if (!GUSI_CASSERT_CLIENT(domain >= 0 &&Êdomain < AF_MAX) || !factory[domain])
+		return GUSISetPosixError(EAFNOSUPPORT);
+	return factory[domain]->socketpair(domain, type, protocol, s);
 }
 @
 
@@ -229,10 +254,10 @@ Unlike for a [[GUSISocketDomainRegistry]], match identification for a
 [[GUSISocketTypeRegistry]] takes a linear search. [[Find()]] stops 
 when it has found either a match or an empty slot. 
 <<Privatissima of [[GUSISocketTypeRegistry]]>>=
-Boolean Find(int type, int protocol, Boolean exact, Entry *&found);
+bool Find(int type, int protocol, bool exact, Entry *&found);
 @ %def GUSISocketTypeRegistry::Find
 <<Member functions for class [[GUSISocketTypeRegistry]]>>=
-Boolean GUSISocketTypeRegistry::Find(int type, int protocol, Boolean exact, Entry *&found)
+bool GUSISocketTypeRegistry::Find(int type, int protocol, bool exact, Entry *&found)
 {
 	Initialize();
 	for (Entry * ent = factory; ent<factory+maxfactory; ++ent)
@@ -258,15 +283,25 @@ ent->type == type ||Ê(!exact && !ent->type)
 ent->protocol == protocol ||Ê(!exact && (!ent->protocol || !protocol))
 @
 
-The [[socket()]]Êcall is swiftly delegated to some registered domain.
+The [[socket]]Êand [[socketpair]] calls are swiftly delegated to some registered 
+domain.
 <<Member functions for class [[GUSISocketTypeRegistry]]>>=
 GUSISocket * GUSISocketTypeRegistry::socket(int domain, int type, int protocol)
 {
 	Entry * ent;
-	Boolean found = Find(type, protocol, false, ent);
+	bool found = Find(type, protocol, false, ent);
 	if (!GUSI_CASSERT_CLIENT(found))
-		return nil;
+		return GUSISetPosixError(EPROTONOSUPPORT), static_cast<GUSISocket *>(nil);
 	return ent->factory->socket(domain, type, protocol);
+}
+ 
+int GUSISocketTypeRegistry::socketpair(int domain, int type, int protocol, GUSISocket * s[2])
+{
+	Entry * ent;
+	bool found = Find(type, protocol, false, ent);
+	if (!GUSI_CASSERT_CLIENT(found))
+		return GUSISetPosixError(EPROTONOSUPPORT);
+	return ent->factory->socketpair(domain, type, protocol, s);
 }
 @
 
@@ -277,7 +312,7 @@ internal errors rather than merely client errors.
 GUSISocketFactory * GUSISocketTypeRegistry::AddFactory(int type, int protocol, GUSISocketFactory * f)
 {
 	Entry * ent;
-	Boolean	previous = Find(type, protocol, true, ent);
+	bool	previous = Find(type, protocol, true, ent);
 	if (!GUSI_CASSERT_INTERNAL(ent))
 		return nil;
 	GUSISocketFactory * old = previous ? ent->factory : nil;
@@ -291,7 +326,7 @@ GUSISocketFactory * GUSISocketTypeRegistry::AddFactory(int type, int protocol, G
 
 [[RemoveFactory()]] has to take care of keeping all valid entries together.
 <<Member functions for class [[GUSISocketTypeRegistry]]>>
-GUSISocketFactory * GUSISocketTypeRegistry::RemoveFactory(int domain)
+GUSISocketFactory * GUSISocketTypeRegistry::RemoveFactory(int type, int protocol)
 {
 	Entry * ent;
 	if (!Find(type, protocol, true, ent))

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.4  1997/11/13 21:12:10  neeri
+% Fall 1997
+%
 % Revision 1.3  1996/11/24  13:00:27  neeri
 % Fix comment leaders
 %
@@ -26,15 +29,26 @@ singleton class.
 <<GUSIConfig.h>>=
 #ifndef _GUSIConfig_
 #define _GUSIConfig_
+
+#ifdef GUSI_SOURCE
+
+#include "GUSIFileSpec.h"
+
 <<Definition of class [[GUSIConfiguration]]>>
 <<Inline member functions for class [[GUSIConfiguration]]>>
+#endif /* GUSI_SOURCE */
+
 #endif // _GUSIConfig_
 @
 
 <<GUSIConfig.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIConfig.h"
 #include "GUSIDiag.h"
 
+#include <PLStringFuncs.h>
+
+<<Definition of struct [[GUSIConfigRsrc]]>>
 <<Member functions for class [[GUSIConfig]]>>
 @
 
@@ -43,15 +57,18 @@ singleton class.
 The GUSIConfiguration has a single instance with read only access, accessible
 with the static [[Instance()]] member function.
 <<Definition of class [[GUSIConfiguration]]>>=
-struct GUSIConfiguration {
-	static const GUSIConfiguration & Instance();
+class GUSIConfiguration {
+public:
+	enum { kNoResource = -1, kDefaultResourceID = 10240 };
+	
+	static GUSIConfiguration * 	Instance();
+	static GUSIConfiguration *	CreateInstance(short resourceID);
 	
 	<<Type and creator rules for newly created files>>
 	<<Automatic cursor spin>>
-	<<[[chdir]] behaviour>>
 	<<Various flags>>
 protected:
-	GUSIConfiguration();
+	GUSIConfiguration(short resourceID = kDefaultResourceID);
 private:
 	<<Privatissima of [[GUSIConfiguration]]>>
 };
@@ -65,103 +82,120 @@ to match one of the [[FileSuffix]] suffices.
 		OSType	suffType;
 		OSType	suffCreator;
 	};
-	short			numSuffices;
-	FileSuffix *	suffices;
+	short			fNumSuffices;
+	FileSuffix *	fSuffices;
 @ %def GUSIConfiguration::FileSuffix
 
 If none of the suffices matches, we apply the default type and creator. These
 rules are applied with [[SetDefaultFType()]].
 <<Type and creator rules for newly created files>>=
-	OSType		defaultType;
-	OSType		defaultCreator;
+	OSType		fDefaultType;
+	OSType		fDefaultCreator;
 
-	void SetDefaultFType(const TFileSpec & name) const;
+	void SetDefaultFType(const GUSIFileSpec & name) const;
 @ %def GUSIConfiguration::SetDefaultFType
 
 To simplify Macintosh friendly ports of simple, I/O bound programs it is 
 possible to specify automatic yielding on read() and write() calls. 
 [[AutoSpin()]] will spin a cursor and/or yield the CPU if desired.
 <<Automatic cursor spin>>=
-	char		autoSpin;
+	char		fAutoSpin;
 
 	void AutoSpin() const;
 @ %def 	GUSIConfiguration::AutoSpin
 
-In GUSI version 1, GUSI maintained a separate notion of a current directory. In 
-GUSI 2, the default behaviour is for the current directory to follow HSetVol calls.
-The old behaviour may be specified by setting [[oldChdir]]. The default behaviour
-of [[oldChdir]] is to establish the current directory fairly early in the program,
-but this can be suppressed with the by now rather obscure [[noChdir]] flag.
-<<[[chdir]] behaviour>>=
-	Boolean	 	noChdir;
-	Boolean		oldChdir;
-@
-
 Due to the organization of a UNIX filesystem, it is fairly easy to find
 out how many subdirectories a given directory has, since the [[nlink]] field of 
 its inode will automatically contain the number of subdirectories[[+2]]. Therefore,
-some UNIX derived code depends on this behaviour. When [[accurStat]] is set, 
+some UNIX derived code depends on this behaviour. When [[fAccurateStat]] is set, 
 GUSI emulates this behaviour, but be warned that this makes [[stat()]] on
-directories a much more expensive operation. If [[accurStat]] is not set,
+directories a much more expensive operation. If [[fAccurateStat]] is not set,
 stat() gives the total number of entries in the directory[[+2]] as a conservative 
 estimate.
-
-The [[hasConsole]]Êflag should be set if you implement your own replacement for
-[["Dev:Console"]].
 <<Various flags>>=
-	Boolean 	accurStat;
-	Boolean	 	hasConsole;
+bool 		fAccurateStat;
+@
+
+GUSI applications can crash hard if QuickDraw is not initialized. Therefore, we
+offer to initialize it automatically with the [[fAutoInitGraf]] feature.
+<<Various flags>>=
+bool		fAutoInitGraf;
+@
+
+The [[fSigPipe]] feature causes a signal [[SIGPIPE]] to be raised if an attempt
+is made to write to a broken pipe.
+<<Various flags>>=
+bool		fSigPipe;
+@
+
+If [[fSharedOpen]] is set, open() opens files with shared read/write permission.
+<<Various flags>>=
+bool		fSharedOpen;
+@
+
+If [[fHandleAppleEvents]] is set, GUSI automatically handles AppleEvents in its 
+event handling routine.
+<<Various flags>>=
+bool		fHandleAppleEvents;
 @
 
 \subsection{Implementation of configuration settings}
 
 The sole instance of [[GUSIConfiguration]] is created on demand.
 <<Privatissima of [[GUSIConfiguration]]>>=
-static GUSIConfiguration * instance;
+static GUSIConfiguration * sInstance;
 @
 <<Member functions for class [[GUSIConfig]]>>=
-GUSIConfiguration * GUSIConfiguration::instance = nil;
+GUSIConfiguration * GUSIConfiguration::sInstance = nil;
 @
 <<Inline member functions for class [[GUSIConfiguration]]>>=
-inline const GUSIConfiguration & GUSIConfiguration::Instance()
+inline GUSIConfiguration * GUSIConfiguration::Instance()
 {
-	if (!instance)
-		instance = new GUSIConfiguration();
+	if (!sInstance)
+		sInstance = new GUSIConfiguration();
 	
-	return *instance;
+	return sInstance;
+}
+
+inline GUSIConfiguration * GUSIConfiguration::CreateInstance(short resourceID)
+{
+	if (!sInstance)
+		sInstance = new GUSIConfiguration(resourceID);
+	
+	return sInstance;
 }
 @
 
 [[SetDefaultFType()]] assigns the preferred file type to a file.
 <<Member functions for class [[GUSIConfig]]>>=
-void GUSIConfiguration::SetDefaultFType(const TFileSpec & name) const
+void GUSIConfiguration::SetDefaultFType(const GUSIFileSpec & name) const
 {
 	FInfo	info;	
 
-	if (HGetFInfo(name.vRefNum, name.parID, name.name, &info))
+	if (FSpGetFInfo(&name, &info))
 		return;
-	info.fdType 	=	defaultType;
-	info.fdCreator	=	defaultCreator;
+	info.fdType 	=	fDefaultType;
+	info.fdCreator	=	fDefaultCreator;
 
 	<<Try matching file suffix rules>>
 
 determined:	
-	HSetFInfo(name.vRefNum, name.parID, name.name, &info);
+	FSpSetFInfo(&name, &info);
 }
 @
 
 <<Try matching file suffix rules>>=
-Ptr dot = PLstrrchr(name.name, '.');
-if (dot && (name.name[0] - (dot-Ptr(name.name))) <= 4) {
+Ptr dot = PLstrrchr(name->name, '.');
+if (dot && (name->name[0] - (dot-Ptr(name->name))) <= 4) {
 	char searchsuffix[5];
-	strncpy(searchsuffix, dot+1, name.name[0] - (dot-Ptr(name.name)));
+	strncpy(searchsuffix, dot+1, name->name[0] - (dot-Ptr(name->name)));
 	
-	for (int i = 0; i<numSuffices; i++)
-		if (!strncmp(suffices[i].suffix, searchsuffix, 4)) {
-			info.fdType 	=	suffices[i].suffType;
-			info.fdCreator	=	suffices[i].suffCreator;
+	for (int i = 0; i<fNumSuffices; i++)
+		if (!strncmp(fSuffices[i].suffix, searchsuffix, 4)) {
+			info.fdType 	=	fSuffices[i].suffType;
+			info.fdCreator	=	fSuffices[i].suffCreator;
 			
-			break;
+			goto determined;
 		}
 }
 @
@@ -175,7 +209,7 @@ void DoAutoSpin() const;
 <<Inline member functions for class [[GUSIConfiguration]]>>=
 inline void GUSIConfiguration::AutoSpin() const
 {
-	if (autoSpin)
+	if (fAutoSpin)
 		DoAutoSpin();
 }
 @
@@ -183,12 +217,90 @@ inline void GUSIConfiguration::AutoSpin() const
 <<Member functions for class [[GUSIConfiguration]]>>=
 void GUSIConfiguration::DoAutoSpin() const
 {
-	SAFESPIN(0, SP_AUTO_SPIN, autoSpin);
+	SAFESPIN(0, SP_AUTO_SPIN, fAutoSpin);
 }
 @
 
+The configuration resource format of GUSI is quite old by now and has grown 
+over the years. We have to be careful to keep it compatible across versions.
+<<Definition of struct [[GUSIConfigRsrc]]>>=
+struct GUSIConfigRsrc {
+	OSType			fDefaultType;
+	OSType			fDefaultCreator;
+	
+	char			fAutoSpin;
+	unsigned char	fFlags;
+	
+	OSType			fVersion;
+	
+	short							fNumSuffices;
+	GUSIConfiguration::FileSuffix 	fSuffices[1];
+};
+@ %def GUSIConfigRsrc
+
 <<Member functions for class [[GUSIConfiguration]]>>=
-GUSIConfiguration::GUSIConfiguration()
+GUSIConfiguration::GUSIConfiguration(short resourceID)
 {
+	<<Set defaults for [[GUSIConfiguration]] members>>
+	
+	if (resourceID == kNoResource)
+		return;
+	
+	GUSIConfigRsrc ** 	rsrc = Get1Resource('GU·I', resourceID);
+	long				size = GetHandleSize(Handle(rsrc));
+	
+	if (!rsrc || !size)
+		return;
+		
+	<<Read configuration resource into [[GUSIConfiguration]]>>
 }
+@
+
+By default, all newly created files become MPW text files.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fNumSuffices 	= 	0;
+fSuffices   	= 	nil;
+fDefaultType	=	'TEXT';
+fDefaultCreator	=	'MPS ';
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+if (size >= 4 && rsrc[0]->defaultType)
+	fDefaultType = rsrc[0]->defaultType;
+if (size >= 8 && rsrc[0]->defaultCreator)
+	fDefaultType = rsrc[0]->defaultCreator;
+
+OSType version = '0102';
+if (size >= 14)
+	version = rsrc[0]->version;
+
+if (version >= '0120' && confSize >= 16)
+	fNumSuffices = (*config)->fNumSuffices;
+if (fNumSuffices && (fSuffices = new FileSuffix[fNumSuffices])) {
+	memcpy(fSuffices, rsrc[0]->fSuffices, fNumSuffices*sizeof(FileSuffix));
+	for (int i=0; i<fNumSuffices; i++)
+		for (int j=0; j<4; j++)
+			if (((char *) (suffices+i))[j] == ' ')
+				((char *) (suffices+i))[j] = 0;
+}
+@
+
+We enable an automatic spin on read/write by default.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fAutoSpin = 1;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+if (size >= 9)
+	fAutoSpin = rsrc[0]->fAutoSpin;
+@
+
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fAccurateStat		= false;
+fAutoInitGraf		= true;
+fSharedOpen			= false;
+fSigPipe			= false;
+fHandleAppleEvents 	= true;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+fAccurateStat		= (rsrc[0]->fFlags & 0x80) != 0;
+fHandleAppleEvents	= version <  '0181' || (rsrc[0]->fFlags & 0x08) == 0;
+fAutoInitGraf		= version <  '0174' || (rsrc[0]->fFlags & 0x04) == 0;
+fSharedOpen			= version >= '0174' && (rsrc[0]->fFlags & 0x02) != 0;
+fSigPipe			= version >= '0174' && (rsrc[0]->fFlags & 0x01) != 0;
 @

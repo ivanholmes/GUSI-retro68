@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.3  1996/12/16 02:17:20  neeri
+% Tune messages
+%
 % Revision 1.2  1996/11/24  12:52:07  neeri
 % Added GUSIPipeSockets
 %
@@ -52,6 +55,7 @@ __END_DECLS
 @
 
 <<GUSIDiag.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIDiag.h"
 
 <<Implementation of diagnostics>>
@@ -66,14 +70,14 @@ extern FILE * GUSI_diag_log;
 @ %def GUSI_diag_log
 
 Printing is done by passing an argument list to [[GUSI_log]]. To simplify the job
-for the diagnostic macros, [[GUSI_log]] returns a [[Boolean]]Êvalue which is
+for the diagnostic macros, [[GUSI_log]] returns a [[bool]]Êvalue which is
 always [[false]]. [[GUSI_break]]Êstops with a [[DebugStr()]] call. [[GUSI_pos]] 
 establishes the source code position for diagnostic messages.
 instead of logging.
 <<Definition of diagnostic logfile>>=
-Boolean GUSI_pos(const char * file, int line);
-Boolean GUSI_log(const char * format, ...);
-Boolean GUSI_break(const char * format, ...);
+bool GUSI_pos(const char * file, int line);
+bool GUSI_log(const char * format, ...);
+bool GUSI_break(const char * format, ...);
 @ %def GUSI_log
 
 There are four levels of diagnostic handling:
@@ -186,7 +190,7 @@ FILE * GUSI_diag_log;
 static const char *	GUSI_pos_file;
 static int			GUSI_pos_line;
 
-Boolean GUSI_pos(const char * file, int line)
+bool GUSI_pos(const char * file, int line)
 {
 	GUSI_pos_file = file;
 	GUSI_pos_line = line;
@@ -197,7 +201,7 @@ Boolean GUSI_pos(const char * file, int line)
 
 [[GUSI_log]] has to do arglist juggling.
 <<Implementation of diagnostics>>=
-Boolean GUSI_log(const char * format, ...)
+bool GUSI_log(const char * format, ...)
 {
 	if (GUSI_diag_log) {
 		va_list	ap;
@@ -216,7 +220,7 @@ Boolean GUSI_log(const char * format, ...)
 
 [[GUSI_break]] does a [[DebugStr()]].
 <<Implementation of diagnostics>>=
-Boolean GUSI_break(const char * format, ...)
+bool GUSI_break(const char * format, ...)
 {
 	va_list	ap;
 	char 	breakmsgbuf[250];

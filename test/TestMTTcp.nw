@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestMTTcp.nw,v $
+% Revision 1.2  1996/12/22 19:57:59  neeri
+% TCP streams work
+%
 % Revision 1.1  1996/12/16 02:12:43  neeri
 % TCP Sockets sort of work
 %
@@ -19,6 +22,9 @@ a lot of infrastructure right now, we'll just connect to a hardcoded echo
 port.
 
 <<TestMTTcp.cp>>=
+#define GUSI_SOURCE
+#define GUSI_INTERNAL
+
 #include "GUSIMTTcp.h"
 #include "GUSIDiag.h"
 
@@ -36,6 +42,8 @@ The main program is quite simple.
 <<Main program for [[TestMTTcp]]>>=
 void main()
 {
+	GUSIwithThreading();
+	
 	GUSI_diag_log = fopen("TestMTTcp.log", "w");
 	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
 	sockaddr_in		addr;
@@ -98,7 +106,7 @@ pascal void * ProducerThread(void * s)
 {
 	char 			buffer[8000];
 	GUSISocket * 	sock = (GUSISocket *) s;
-	long			written = 0;
+	unsigned long	written = 0;
 	int				len;
 	
 	while (len = read(0, buffer, 8000)) {
@@ -118,7 +126,7 @@ pascal void * ConsumerThread(void * s)
 {
 	char 			buffer[9000];
 	GUSISocket * 	sock = (GUSISocket *) s;
-	long			read = 0;
+	unsigned long	read = 0;
 	int				len;
 	
 	while (len = sock->read(buffer, 9000)) {

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestTimers.nw,v $
+% Revision 1.4  1997/11/13 21:12:15  neeri
+% Fall 1997
+%
 % Revision 1.3  1996/11/24  13:00:30  neeri
 % Fix comment leaders
 %
@@ -26,7 +29,10 @@ order, without duplicates. We solve this with three threads sleeping 300
 500, and 700 milliseconds at a time.
 
 <<TestTimers.cp>>=
+#define GUSI_SOURCE
+
 #include "GUSIBasics.h"
+#include "GUSIContext.h"
 
 #include <iostream.h>
 #include <iomanip.h>

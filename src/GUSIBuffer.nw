@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.6  1997/11/13 21:12:08  neeri
+% Fall 1997
+%
 % Revision 1.5  1996/12/22 19:57:55  neeri
 % TCP streams work
 %
@@ -37,6 +40,8 @@ normal code and the other interrupt level code.
 #ifndef _GUSIBuffer_
 #define _GUSIBuffer_
 
+#ifdef GUSI_SOURCE
+
 #include <sys/types.h>
 #include <sys/uio.h>
 
@@ -50,19 +55,21 @@ normal code and the other interrupt level code.
 
 <<Inline member functions for class [[GUSIScattGath]]>>
 <<Inline member functions for class [[GUSIRingBuffer]]>>
+#endif /* GUSI_SOURCE */
+
 #endif /* _GUSIBuffer_ */
 @
 
 <<GUSIBuffer.cp>>=
+#include "GUSIInternal.h"
 #include "GUSIBuffer.h"
 #include "GUSIDiag.h"
 
+#include <algorithm>
+#include <stdlib.h>
 #include <Memory.h>
 
 <<Member functions for class [[GUSIScattGath]]>>
-<<Member functions for class [[GUSIScatterer]]>>
-<<Member functions for class [[GUSIGatherer]]>>
-
 <<Member functions for class [[GUSIRingBuffer]]>>
 @
 
@@ -81,20 +88,26 @@ private:
 };
 @ %def GUSIScattGath
 
-On constructing a [[GUSIScattGath]], we pass an array of [[iovecs]].
+On constructing a [[GUSIScattGath]], we pass an array of [[iovecs]]. For the
+simpler functions, a variant with a single [[buffer]] and [[length]] is also
+available.
 <<Constructor and destructor for [[GUSIScattGath]]>>=
-GUSIScattGath(const iovec *iov, int count);
+GUSIScattGath(const iovec *iov, int count, bool gather);
+GUSIScattGath(void * buffer, size_t length, bool gather);
 virtual ~GUSIScattGath();
 @ %def GUSIScattGath::GUSIScattGath GUSIScattGath::~GUSIScattGath
 
 The [[iovec]], the buffer and its length are then available for public scrutinity.
+Copy constructor and assignment both are a bit nontrivial.
 <<Public interface to [[GUSIScattGath]]>>=
-const iovec *	IOVec();
-int				Count();
+const iovec *	IOVec()  const;
+int				Count()  const;
 void *			Buffer();
 operator 		void *();
-int				Length();
+int				Length() const;
 int				SetLength(int len);
+void			operator=(const GUSIScattGath & other);
+GUSIScattGath(const GUSIScattGath & other);
 @ %def GUSIScattGath::IOVec GUSIScattGath::Count GUSIScattGath::Buffer GUSIScattGath::Length GUSIScattGath::SetLength
 
 A [[GUSIScatterer]] distributes the contents of a buffer over an array of
@@ -102,20 +115,30 @@ A [[GUSIScatterer]] distributes the contents of a buffer over an array of
 <<Definition of class [[GUSIScatterer]]>>=
 class GUSIScatterer : public GUSIScattGath {
 public:
-	GUSIScatterer(const iovec *iov, int count);
-	virtual ~GUSIScatterer();
+	GUSIScatterer(const iovec *iov, int count) 
+		: GUSIScattGath(iov, count, false) {}
+	GUSIScatterer(void * buffer, size_t length) 
+		: GUSIScattGath(buffer, length, false) {}
+		
+	GUSIScatterer & operator=(const GUSIScatterer & other)
+		{ *static_cast<GUSIScattGath *>(this) = other; return *this; }
 };
-@ %def GUSIScatterer GUSIScatterer::GUSIScatterer GUSIScatterer::~GUSIScatterer
+@ %def GUSIScatterer
 
 A [[GUSIGatherer]] collects the contents of an array of [[iovecs]] into a single
 buffer.
 <<Definition of class [[GUSIGatherer]]>>=
 class GUSIGatherer : public GUSIScattGath {
 public:
-	GUSIGatherer(const struct iovec *iov, int count);
-	virtual ~GUSIGatherer();
+	GUSIGatherer(const struct iovec *iov, int count)
+		: GUSIScattGath(iov, count, true) {}
+	GUSIGatherer(const void * buffer, size_t length)
+		: GUSIScattGath(const_cast<void *>(buffer), length, true) {}
+		
+	GUSIGatherer & operator=(const GUSIGatherer & other)
+		{ *static_cast<GUSIScattGath *>(this) = other; return *this; }
 };
-@ %def GUSIGatherer GUSIGatherer::GUSIGatherer GUSIGatherer::~GUSIGatherer
+@ %def GUSIGatherer
 
 \subsection{Definition of ring buffering}
 
@@ -152,7 +175,9 @@ determines how much space there is for [[Produce()]]Êand [[Valid()]]Êdetermines
 how much space there is for [[Consume()]].
 <<Direct interface for [[GUSIRingBuffer]]>>=
 void	Produce(Ptr from, long & len);
+void 	Produce(GUSIGatherer & gather, long & len, long & offset);
 void	Consume(Ptr to, long & len);
+void 	Consume(GUSIScatterer & scatter, long & len, long & offset);
 long	Free();	
 long	Valid();
 @ %def GUSIRingBuffer::Produce GUSIRingBuffer::Consume GUSIRingBuffer::Free GUSIRingBuffer::Valid
@@ -169,8 +194,8 @@ buffer were consumed and are no longer needed.
 <<Indirect interface for [[GUSIRingBuffer]]>>=
 Ptr		ProduceBuffer(long & len);
 Ptr		ConsumeBuffer(long & len);
-void	ValidBuffer(long len);
-void 	FreeBuffer(long len);
+void	ValidBuffer(Ptr buffer, long len);
+void 	FreeBuffer(Ptr buffer, long len);
 @ %def GUSIRingBuffer::ProduceBuffer GUSIRingBuffer::ConsumeBuffer GUSIRingBuffer::ValidBuffer GUSIRingBuffer::FreeBuffer
 
 Before the nonpreemptive partner changes any of the buffer's data structures,
@@ -184,7 +209,7 @@ getting activated again at the next opportunity.
 <<Synchronization support for [[GUSIRingBuffer]]>>=
 void 		Lock();
 void 		Release();
-Boolean		Locked();
+bool		Locked();
 typedef void (*Deferred)(void *);
 void		Defer(Deferred def, void * ar);
 void		ClearDefer();
@@ -206,32 +231,36 @@ A [[GUSIScattGath]]Êalways consists of [[fIo]], an array of [[iovecs]], [[fCount
 the number of sections in the array, and [[fLen]], the total size of the data area.
 If [[fCount]] is 1, [[fBuf]]Êwill be a copy of the pointer to the single section. If 
 [[fCount]] is greater than 1, [[fScratch]] will contain a [[Handle]] to a scratch 
-area of size [[len]] and [[fBuf]] will contain [[*scratch]]. 
+area of size [[len]] and [[fBuf]] will contain [[*scratch]]. If the object was
+constructed without providing an [[iovec]] array, [[fTrivialIo]] will be set up
+to hold one.
 <<Privatissima of [[GUSIScattGath]]>>=
 const iovec *	fIo;
+iovec			fTrivialIo;		
 int				fCount;
 Handle			fScratch;
 void *			fBuf;
 int				fLen;
-@ %def GUSIScattGath::fIo GUSIScattGath::fCount GUSIScattGath::fScratch GUSIScattGath::fBuf GUSIScattGath::fLen
+bool			fGather;
+@ %def GUSIScattGath::fIo GUSIScattGath::fCount GUSIScattGath::fScratch 
+@ %def GUSIScattGath::fBuf GUSIScattGath::fLen GUSIScattGath::fGather
 
 Clients need readonly access to the buffer address and read/write access to the length.
 [[operator void*]]Êserver to check whether the [[GUSIScattGath]]Êwas constructed 
 successfully.
 <<Inline member functions for class [[GUSIScattGath]]>>=
-inline const iovec * GUSIScattGath::IOVec()				{	return	fIo;		}
-inline int			 GUSIScattGath::Count()				{	return	fCount;		}
-inline void *		 GUSIScattGath::Buffer()			{	return	fBuf;		}
-inline               GUSIScattGath::operator  void *()	{	return	fBuf;		}
-inline int			 GUSIScattGath::Length()			{	return	fLen;		}
+inline const iovec * GUSIScattGath::IOVec()	 const		{	return	fIo;		}
+inline int			 GUSIScattGath::Count()	 const		{	return	fCount;		}
+inline               GUSIScattGath::operator  void *()	{	return	Buffer();	}
+inline int			 GUSIScattGath::Length() const		{	return	fLen;		}
 inline int			 GUSIScattGath::SetLength(int len)	{	return	fLen = len;	}
 @
 
 The constructor of [[GUSIScattGath]]Êdoes a case distinction between an empty
 IO vector, a vector with only one element, and a vector with several elements.
 <<Member functions for class [[GUSIScattGath]]>>=
-GUSIScattGath::GUSIScattGath(const iovec *iov, int cnt)
-	:	fIo(iov), fCount(cnt), fScratch(nil)
+GUSIScattGath::GUSIScattGath(const iovec *iov, int cnt, bool gather)
+	:	fIo(iov), fCount(cnt), fScratch(nil), fGather(gather)
 {
 	if (fCount < 1)	{
 		<<[[GUSIScattGath]] constructed with empty IO vector>>
@@ -240,15 +269,6 @@ GUSIScattGath::GUSIScattGath(const iovec *iov, int cnt)
 	} else {
 		<<[[GUSIScattGath]] constructed with sparse IO vector>>
 	}
-}
-@
-
-The destructor gets rid of the scratch handle.
-<<Member functions for class [[GUSIScattGath]]>>=
-GUSIScattGath::~GUSIScattGath()
-{
-	if (fScratch)
-		DisposeHandle(fScratch);
 }
 @
 
@@ -266,86 +286,109 @@ Only the third case is of any interest. We construct a scratch area. Note that
 [[GUSIScattGath]] usually persist only for short times, [[fScratch]]Êis allocated 
 as a locked handle rather than a pointer.
 <<[[GUSIScattGath]] constructed with sparse IO vector>>=
+fBuf     = nil;
 for (fLen = 0; cnt--; ++iov)
 	fLen += (int) iov->iov_len;
-if (fScratch = NewHandle(fLen))	{
-	HLock(fScratch);
-	fBuf	=	(void *) *fScratch;
-} else {
-	fCount	= 	0;
-	fBuf 	=	nil;
+@
+
+The backwards compatible constructor of [[GUSIScattGath]] uses the [[fTrivialIo]]
+field to simulate the [[iovec]] array.
+<<Member functions for class [[GUSIScattGath]]>>=
+GUSIScattGath::GUSIScattGath(void * buffer, size_t length, bool gather)
+	:	fIo(&fTrivialIo), fCount(1), fScratch(nil), fGather(gather)
+{
+	fTrivialIo.iov_base = static_cast<caddr_t>(fBuf = buffer);
+	fTrivialIo.iov_len	= fLen = length;
 }
 @
 
-The destructor of [[GUSIScattGath]]Êgets rid of the scratch area if one was allocated.
+A call to [[Buffer]] is an indication that the caller prefers for the data to
+be contiguous, so we allocate a scratch buffer and gather, if necessary.
+<<Member functions for class [[GUSIScattGath]]>>=
+void * GUSIScattGath::Buffer()
+{
+	if (!fScratch && fCount > 1) {
+		if (fScratch = NewHandle(fLen))	{
+			HLock(fScratch);
+			fBuf	=	(void *) *fScratch;
+			if (fGather) {
+				<<Gather [[fIo]] contents in [[fBuf]>>
+			}
+		} else {
+			fCount	= 	0;
+			fBuf 	=	nil;
+		}
+	}
+	
+	return fBuf;
+}
+@
+
+The destructor of [[GUSIScattGath]]Êgets rid of the scratch area if one was 
+allocated. If it works in scatter mode, the data is first scattered.
+<<Member functions for class [[GUSIScattGath]]>>=
 GUSIScattGath::~GUSIScattGath()
+{
+	if (fScratch) {
+		if (!fGather) {
+			<<Scatter [[fBuf]] contents to [[fIo]>>
+		}
+		DisposeHandle(fScratch);
+	}
+}
+@
+
+The copy constructor and the assignment operator both have to ensure that the
+two objects don't end up sharing the same scratch area.
+<<Member functions for class [[GUSIScattGath]]>>=
+void GUSIScattGath::operator=(const GUSIScattGath & other)
 {
 	if (fScratch)
 		DisposeHandle(fScratch);
+	<<Copy uncontroversial fields of [[GUSIScattGath]]>>
+	<<Copy [[fBuf]] unless it points to a scratch area>>
+}
+
+GUSIScattGath::GUSIScattGath(const GUSIScattGath & other)
+{
+	<<Copy uncontroversial fields of [[GUSIScattGath]]>>
+	<<Copy [[fBuf]] unless it points to a scratch area>>
 }
 @
 
-[[GUSIScatterer]] and [[GUSIGatherer]] are rather similar and symmetric. 
-<<Member functions for class [[GUSIScatterer]]>>=
-GUSIScatterer::GUSIScatterer(const iovec *iov, int count) 
-	: GUSIScattGath(iov, count)
-{
-}
+<<Copy uncontroversial fields of [[GUSIScattGath]]>>=
+fIo 	= other.fIo;
+fCount	= other.fCount;
+fLen	= other.fLen;
+fGather = other.fGather;
 @
 
-[[GUSIScatterer]] does most of the real work in the destructor. If the IO vector is
-noncontiguous, the data has to be copied into the segments.
-<<Member functions for class [[GUSIScatterer]]>>=
-GUSIScatterer::~GUSIScatterer()
-{
-	int				count	=	Count();
-	int				length	=	Length();
-	const iovec *	io		=	IOVec();
-	char * 			buffer 	= 	(char *) Buffer();
+<<Copy [[fBuf]] unless it points to a scratch area>>=
+fScratch = nil;
+fBuf 	 = other.fScratch ? nil : other.fBuf;
+@
+
+<<Gather [[fIo]] contents in [[fBuf]>>=
+char *			buffer = reinterpret_cast<char *>(fBuf);
+const iovec *	io 	   = fIo;
+for (int count = fCount; count--; ++io)	{
+	memcpy(buffer, io->iov_base, io->iov_len);
 	
-	if (count > 1)
-		<<Scatter data into IO vector>>
+	buffer	+=	io->iov_len;
 }
 @
 
-<<Scatter data into IO vector>>=
-while (count-- && length)	{
-	int sect = length < io->iov_len ? length : io->iov_len;
+<<Scatter [[fBuf]] contents to [[fIo]>>=
+char *			buffer = reinterpret_cast<char *>(fBuf);
+const iovec *	io 	   = fIo;
+int				length = fLen;
+for (int count = fCount; count-- && length; ++io)	{
+	int sect = min(length, int(io->iov_len));
 	
 	memcpy(io->iov_base, buffer, sect);
 	
 	buffer	+=	sect;
 	length 	-=	sect;
-	++io;
-}
-@
-
-[[GUSIGatherer]] is the mirror image of [[GUSIScatterer]]: All the work is done in
-the constructor.
-<<Member functions for class [[GUSIGatherer]]>>=
-GUSIGatherer::GUSIGatherer(const iovec *iov, int count) 
-	: GUSIScattGath(iov, count)
-{
-	const iovec *	io	=	IOVec();
-	char * 	buffer 		= 	(char *) Buffer();
-	
-	if (count > 1)
-		<<Gather data from IO vector>>
-}
-@
-
-<<Gather data from IO vector>>=
-while (count--)	{
-	memcpy(buffer, io->iov_base, io->iov_len);
-	
-	buffer	+=	io->iov_len;
-	++io;
-}
-@
-
-<<Member functions for class [[GUSIGatherer]]>>=
-GUSIGatherer::~GUSIGatherer()
-{
 }
 @
 
@@ -364,7 +407,7 @@ Ptr		fProduce;
 long	fFree;
 long	fValid;
 long	fSpare;
-Boolean	fInUse;
+bool	fInUse;
 @ %def GUSIRingBuffer::fBuffer GUSIRingBuffer::fEnd GUSIRingBuffer::fConsume GUSIRingBuffer::fProduce GUSIRingBuffer::fFree GUSIRingBuffer::fValid GUSIRingBuffer::fSpare
 <<Initialize buffer of [[GUSIRingBuffer]]>>=
 fBuffer			=	fConsume	=	fProduce	=	bufsiz ? NewPtr(bufsiz) : 0;
@@ -380,7 +423,7 @@ The relationships between the various pointers are captured by [[Invariant()]] w
 uses the auxiliary function [[Distance()]] to determine the distance between two
 pointers in the presence of wrap around areas.
 <<Privatissima of [[GUSIRingBuffer]]>>=
-Boolean	Invariant();
+bool	Invariant();
 long	Distance(Ptr from, Ptr to);
 @ %def GUSIRingBuffer::Invariant GUSIRingBuffer::Distance
 
@@ -395,9 +438,13 @@ long GUSIRingBuffer::Distance(Ptr from, Ptr to)
 @
 
 <<Member functions for class [[GUSIRingBuffer]]>>=
-Boolean GUSIRingBuffer::Invariant()
+bool GUSIRingBuffer::Invariant()
 {
-	return
+	bool	lock = Locked();
+	if (!lock)
+		Lock();
+		
+	bool invariant = 
 		GUSI_CASSERT_INTERNAL(fProduce >= fBuffer && fProduce < fEnd)
 	 &&	GUSI_CASSERT_INTERNAL(fConsume >= fBuffer && fConsume < fEnd)
 	 &&	GUSI_CASSERT_INTERNAL(fFree  >= 0)
@@ -406,13 +453,18 @@ Boolean GUSIRingBuffer::Invariant()
 	 &&	GUSI_CASSERT_INTERNAL(fFree + fValid + fSpare == fEnd - fBuffer)
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fConsume, fProduce) == (fValid + fSpare) % (fEnd - fBuffer))
 	 &&	GUSI_CASSERT_INTERNAL(Distance(fProduce, fConsume) == fFree % (fEnd - fBuffer));
+
+	if (!lock)
+		Release();
+	
+	return invariant;
 }
 @
 
 The lock mechanism relies on [[fLocked]], and the deferred procedure and its argument
 are stored in [[fDeferred]] and [[fDeferredArg]].
 <<Privatissima of [[GUSIRingBuffer]]>>=
-Boolean		fLocked;
+bool		fLocked;
 Deferred	fDeferred;
 void *		fDeferredArg;
 @ %def GUSIRingBuffer::fLocked GUSIRingBuffer::fDeferred GUSIRingBuffer::fDeferredArg
@@ -530,8 +582,11 @@ If a new buffer exists, [[ProduceBuffer]] requests get directed there.
 while (fNewBuffer) {
 	if (!fValid)
 		ObsoleteBuffer();
-	else
-		return fNewBuffer->ProduceBuffer(len);
+	else {
+		Ptr buf = fNewBuffer->ProduceBuffer(len);
+		Release();
+		return buf;
+	}
 }
 @
 
@@ -602,9 +657,14 @@ while (fNewBuffer && !fValid && !fInUse)
 
 [[ValidBuffer()]] concludes an action started by [[ProduceBuffer]]Êby advancing [[fProduce]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::ValidBuffer(long len)
+void GUSIRingBuffer::ValidBuffer(Ptr buffer, long len)
 {
 	Lock();
+	if (fNewBuffer && (buffer < fBuffer || buffer >= fEnd)) {
+		fNewBuffer->ValidBuffer(buffer, len);
+		Release();
+		return;
+	}
 	GUSI_CASSERT_INTERNAL(len <= fFree);
 	GUSI_CASSERT_INTERNAL(fProduce + len <= fEnd);
 	fInUse		=	false;
@@ -622,7 +682,7 @@ void GUSIRingBuffer::ValidBuffer(long len)
 
 [[FreeBuffer()]] concludes an action started by [[ConsumeBuffer]]Êby advancing [[fConsume]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::FreeBuffer(long len)
+void GUSIRingBuffer::FreeBuffer(Ptr, long len)
 {
 	Lock();
 	fFree 		+=	len;
@@ -653,7 +713,7 @@ void GUSIRingBuffer::Produce(Ptr from, long & len)
 	for (rest = len; (part = rest) && fFree; rest -= part)	{
 		buf	=	ProduceBuffer(part);
 		BlockMoveData(from, buf, part);
-		ValidBuffer(part);
+		ValidBuffer(buf, part);
 		
 		from	+= part;
 	}
@@ -675,7 +735,7 @@ void GUSIRingBuffer::Consume(Ptr to, long & len)
 	for (rest = len; (part = rest) && fValid; rest -= part)	{
 		buf		=	ConsumeBuffer(part);
 		BlockMoveData(buf, to, part);
-		FreeBuffer(part);
+		FreeBuffer(buf, part);
 		to		+=	part;
 	}
 	
@@ -685,15 +745,90 @@ void GUSIRingBuffer::Consume(Ptr to, long & len)
 }
 @
 
+The scatter/gather variants of [[Produce]] and [[Consume]] rely on a common
+strategy.
+<<Privatissima of [[GUSIRingBuffer]]>>=
+void IterateIOVec(GUSIScattGath & sg, long & len, long & offset, bool produce);
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::IterateIOVec(GUSIScattGath & sg, long & len, long & offset, bool produce)
+{
+	const iovec *	vec = sg.IOVec();
+	iovec 			io  = vec[0];
+
+	if (!len)	// Surprising as it is, nobody notices this any sooner
+		return;	
+	<<Skip [[offset]] bytes from beginning of [[vec]]>>
+	long part;
+	long rest = len;
+	while (part = min(rest, (long)io.iov_len)) {
+		long donepart = part;
+		if (produce)
+			Produce(io.iov_base, donepart);
+		else
+			Consume(io.iov_base, donepart);
+		rest   -= donepart;
+		if (donepart != part)
+			break;
+		do {
+			io = *++vec;
+		} while (!io.iov_len);
+	}
+	len 	-= rest;
+	offset	+= len;
+}
+@
+
+<<Skip [[offset]] bytes from beginning of [[vec]]>>=
+long			off = offset;
+
+while (off >= io.iov_len) {
+	off -= io.iov_len;
+	do {
+		io = *++vec;
+	} while (!io.iov_len);
+}
+io.iov_base += off;
+io.iov_len  -= off;
+@
+
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
-inline long GUSIRingBuffer::Free()		{ return fFree;		}		
-inline long GUSIRingBuffer::Valid()		{ return fValid;	}
+inline void GUSIRingBuffer::Produce(GUSIGatherer & gather, long & len, long & offset)
+{
+	IterateIOVec(gather, len, offset, true);
+}
+
+inline void GUSIRingBuffer::Consume(GUSIScatterer & scatter, long & len, long & offset)
+{
+	IterateIOVec(scatter, len, offset, false);
+}
+@
+
+[[Free]] returns the free buffer space of the most recent buffer.
+<<Member functions for class [[GUSIRingBuffer]]>>=
+long GUSIRingBuffer::Free()		
+{ 
+	if (fNewBuffer)
+		return fNewBuffer->Free();
+	else
+		return fFree;		
+}	
+@
+
+[[Free]] returns the sum of the valid bytes of all buffers.
+<<Member functions for class [[GUSIRingBuffer]]>>=
+long GUSIRingBuffer::Valid()
+{ 
+	if (fNewBuffer)
+		return fNewBuffer->Valid()+fValid;
+	else
+		return fValid;		
+}	
 @
 
 The lock support is rather straightforward.
 <<Inline member functions for class [[GUSIRingBuffer]]>>=
 inline void 	GUSIRingBuffer::Lock()			{ 	fLocked 	=	true;	}
-inline Boolean	GUSIRingBuffer::Locked()		{	return fLocked;			}
+inline bool		GUSIRingBuffer::Locked()		{	return fLocked;			}
 inline void		GUSIRingBuffer::ClearDefer()	{	fDeferred	=	nil;	}
 inline void 	GUSIRingBuffer::Release()		
 { 
