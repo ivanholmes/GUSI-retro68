@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.10  1999/05/29 06:26:41  neeri
+% Fixed header guards
+%
 % Revision 1.9  1999/03/29 09:51:28  neeri
 % New configuration system with support for hardcoded configurations.
 %
@@ -72,6 +75,7 @@ hook.
 #include <Resources.h>
 #include <QuickDraw.h>
 #include <LowMem.h>
+#include <Script.h>
 
 <<Definition of struct [[GUSIConfigRsrc]]>>
 <<Member functions for class [[GUSIConfiguration]]>>
@@ -164,6 +168,15 @@ bool		fSigPipe;
 
 void ConfigureSigPipe(bool sigPipe);
 void BrokenPipe();
+@
+
+The [[fSigInt]] feature causes a signal [[SIGINT]] to be raised if the user presses
+command-period.
+<<Various flags>>=
+bool		fSigInt;
+
+void ConfigureSigInt(bool sigInt);
+void CheckInterrupt();
 @
 
 If [[fSharedOpen]] is set, open() opens files with shared read/write permission.
@@ -418,7 +431,7 @@ void GUSIConfiguration::DoAutoInitGraf()
 @
 
 
-[[ConfigureAutoSigPipe]] controls whether [[SIGPIPE]] signals are generated.
+[[ConfigureSigPipe]] controls whether [[SIGPIPE]] signals are generated.
 <<Set defaults for [[GUSIConfiguration]] members>>=
 fSigPipe		= false;
 <<Read configuration resource into [[GUSIConfiguration]]>>=
@@ -437,6 +450,90 @@ void GUSIConfiguration::BrokenPipe()
 	if (fSigPipe)
 		raise(SIGPIPE);
 }
+@
+
+[[ConfigureSigInt] controls whether [[SIGINT]] signals are generated.
+<<Set defaults for [[GUSIConfiguration]] members>>=
+fSigInt		= true;
+<<Read configuration resource into [[GUSIConfiguration]]>>=
+fSigInt		= true;
+<<Inline member functions for class [[GUSIConfiguration]]>>=
+inline void GUSIConfiguration::ConfigureSigInt(bool sigInt)
+{
+	fSigInt 	= sigInt;
+}
+@
+
+[[CheckInterrupt()]] raises a [[SIGINT]] signal if desired.
+<<Privatissima of [[GUSIConfiguration]]>>=
+bool CmdPeriod(const EventRecord * event);
+<<Member functions for class [[GUSIConfiguration]]>>=
+void GUSIConfiguration::CheckInterrupt()
+{
+	if (fSigInt) {
+		EvQElPtr		eventQ;
+
+		for (eventQ = (EvQElPtr) LMGetEventQueue()->qHead; eventQ; )
+			if (CmdPeriod(reinterpret_cast<EventRecord *>(&eventQ->evtQWhat))) {
+				raise(SIGINT);
+				FlushEvents(-1, 0);
+				break; 
+			} else
+				eventQ = (EvQElPtr)eventQ->qLink;
+	}
+}
+@
+
+Checking for the Command-Period key combination is rather complex. Our technique is copied
+straight from tech note 263.
+<<Member functions for class [[GUSIConfiguration]]>>=
+bool GUSIConfiguration::CmdPeriod(const EventRecord * event)
+{
+	<<Constants for [[CmdPeriod]]>>
+	
+	if ((event->what == keyDown) || (event->what == autoKey)) {
+		// see if the command key is down.  If it is, find out the ASCII
+		// equivalent for the accompanying key.
+
+		if (event->modifiers & cmdKey ) {
+			<<Find ASCII equivalent of virtual key>>
+			
+			if ((keyInfo & kMaskASCII2) == '.' || (keyInfo & kMaskASCII1) == ('.' << 16))
+				return true;
+		}  // end the command key is down
+	}  // end key down event	
+	
+	return false;
+}
+<<Constants for [[CmdPeriod]]>>=
+const long kMaskModifiers 	= 0xFE00;  		// we need the modifiers without the
+                                   			// command key for KeyTrans
+const long kMaskVirtualKey 	= 0x0000FF00; 	// get virtual key from event message
+                                   			// for KeyTrans
+const long kUpKeyMask      	= 0x0080;
+const long kShiftWord      	= 8;          	// we shift the virtual key to mask it
+                                   			// into the keyCode for KeyTrans
+const long kMaskASCII1     	= 0x00FF0000; 	// get the key out of the ASCII1 byte
+const long kMaskASCII2     	= 0x000000FF; 	// get the key out of the ASCII2 byte
+<<Find ASCII equivalent of virtual key>>=
+short 	virtualKey 	= (event->message & kMaskVirtualKey) >> kShiftWord;
+short 	keyCode    	= (event->modifiers & kMaskModifiers) | virtualKey;
+UInt32	state      	= 0;
+Handle	hKCHR 		= nil; 
+Ptr		KCHRPtr 	= reinterpret_cast<Ptr>(GetScriptManagerVariable(smKCHRCache));
+if (!KCHRPtr) {
+	short script 	= GetScriptManagerVariable(smKeyScript);
+	short kcID 		= GetScriptVariable(script, smScriptKeys);
+	hKCHR   		= GetResource('KCHR', kcID);
+	KCHRPtr 		= *hKCHR;
+}
+short	keyInfo;
+if (KCHRPtr) {
+	keyInfo = KeyTrans(KCHRPtr, keyCode, &state);
+	if (hKCHR)
+		ReleaseResource(hKCHR);
+} else
+	keyInfo = event->message;
 @
 
 [[fAccurateStat]] and [[fSharedOpen]] are tested from client code.
