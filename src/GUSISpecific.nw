@@ -1,0 +1,252 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSISpecific.nw		-	Thread specific variables
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIBasics.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Thread Specific Variables}
+
+It is often useful to have variables which maintain a different value 
+for each process. The [[GUSISpecific]] class implements such a mechanism
+in a way that is easily mappable to pthreads.
+
+<<GUSISpecific.h>>=
+#ifndef _GUSISpecific_
+#define _GUSISpecific_
+
+#ifndef GUSI_SOURCE
+
+typedef struct GUSISpecific	GUSISpecific;
+
+#else
+
+#include <Types.h>
+
+<<Definition of class [[GUSISpecific]]>>
+<<Definition of class [[GUSISpecificTable]]>>
+
+<<Inline member functions for class [[GUSISpecific]]>>
+<<Inline member functions for class [[GUSISpecificTable]]>>
+
+#endif /* GUSI_SOURCE */
+
+#endif /* _GUSISpecific_ */
+@
+
+<<GUSISpecific.cp>>=
+#include "GUSIInternal.h"
+#include "GUSISpecific.h"
+#include "GUSIContext.h"
+#include "GUSIDiag.h"
+
+#include <TextUtils.h>
+
+<<Member functions for class [[GUSISpecificTable]]>>
+@
+
+
+\subsection{Definition of Thread Specific Variables}
+
+A [[GUSISpecific]]Êinstance contains a variable ID and a per-process 
+destructor.
+<<Definition of class [[GUSISpecific]]>>=
+extern "C"  {
+	typedef void (*GUSISpecificDestructor)(void *);
+}
+
+class GUSISpecific {
+	friend class GUSISpecificTable;
+public:
+	GUSISpecific(GUSISpecificDestructor destructor = nil);
+	~GUSISpecific();
+	
+	void 		Destruct(void * data);
+private:
+	void	  (*fDestructor)(void * data);
+	int			fID;
+	static int	sNextID;
+};
+@ %def GUSISpecific
+
+A [[GUSIContext]] contains a [[GUSISpecificTable]] storing the values of all
+thread specific variables defined for this thread. 
+<<Definition of class [[GUSISpecificTable]]>>=
+class GUSISpecificTable {
+	friend class GUSISpecific;
+public:
+	GUSISpecificTable();
+	~GUSISpecificTable();
+	void * 	GetSpecific(const GUSISpecific * key) const;
+	void	SetSpecific(const GUSISpecific * key, void * value);
+	void 	DeleteSpecific(const GUSISpecific * key);
+private:
+	static void Register(GUSISpecific * key);
+	static void Destruct(GUSISpecific * key);
+	
+	<<Privatissima of [[GUSISpecificTable]]>>
+};
+
+@ %def GUSISpecificTable
+
+\subsection{Implementation of Thread Specific Variables}
+
+[[GUSISpecific]] is trivial to implement, so we keep all of the members inline.
+<<Member functions for class [[GUSISpecific]]>>=
+static int GUSISpecific::sNextID = 0;
+@
+
+<<Inline member functions for class [[GUSISpecific]]>>=
+inline GUSISpecific::GUSISpecific(GUSISpecificDestructor destructor)
+	: fDestructor(destructor), fID(sNextID++)
+{
+	GUSISpecificTable::Register(this);
+}
+
+inline GUSISpecific::~GUSISpecific()
+{
+	GUSISpecificTable::Destruct(this);
+}
+
+inline void GUSISpecific::Destruct(void * data)
+{
+	if (fDestructor)
+		fDestructor(data);
+}
+@
+
+To strike a compromise between space and time efficiency, we store a 
+[[GUSISpecificTable]] as a contiguous range of IDs.
+<<Privatissima of [[GUSISpecificTable]]>>=
+void ***				fValues;
+int						fFirstID;
+int						fLastID;
+
+bool					Valid(const GUSISpecific * key) const;
+@
+
+<<Inline member functions for class [[GUSISpecificTable]]>>=
+inline bool GUSISpecificTable::Valid(const GUSISpecific * key) const
+{
+	return fValues && key && key->fID >= fFirstID && key->fID <= fLastID;
+}
+@
+
+To speed up the constructor, we are deliberately sloppy about initializing
+member fields.
+<<Inline member functions for class [[GUSISpecificTable]]>>=
+inline GUSISpecificTable::GUSISpecificTable()
+	: fValues(nil)
+{	
+}
+@
+
+<<Member functions for class [[GUSISpecificTable]]>>=
+GUSISpecificTable::~GUSISpecificTable()
+{
+	void * data;
+	
+	if (fValues)
+		for (int id = fFirstID; id <= fLastID; ++id) 
+			if (data = fValues[0][id - fFirstID])
+				sKeys[0][id]->Destruct(data);
+}
+@
+
+<<Inline member functions for class [[GUSISpecificTable]]>>=
+inline void * GUSISpecificTable::GetSpecific(const GUSISpecific * key) const
+{
+	if (Valid(key))
+		return fValues[0][key->fID - fFirstID];
+	else
+		return nil;
+}
+@
+
+<<Member functions for class [[GUSISpecificTable]]>>=
+void GUSISpecificTable::SetSpecific(const GUSISpecific * key, void * value)
+{
+	if (!key)
+		return;
+	
+	int firstNew = 0;
+	int lastNew  = 0;
+	if (!fValues) {
+		fFirstID = key->fID & ~7;
+		fLastID  = fFirstID+7;
+		firstNew = 0;
+		lastNew  = 8;
+		fValues  = (void ***)NewHandle(8*sizeof(void *));
+	} else if (key->fID < fFirstID) {
+		firstNew = 0;
+		lastNew  = fFirstID-(key->fID & ~7);
+		fFirstID = key->fID & ~7;
+		Munger(
+			Handle(fValues), 0, 
+			nil, 0, key, lastNew*sizeof(void *));
+	} else if (key->fID > fLastID) {
+		firstNew = fLastID-fFirstID+1;
+		lastNew  = ((key->fID - fFirstID) & ~7)+7;
+		SetHandleSize((Handle) fValues, (lastNew+1)*sizeof(void *));
+	}
+	while (firstNew < lastNew)
+		fValues[0][firstNew++] = nil;
+	fValues[0][key->fID-fFirstID] = value;
+}
+@
+
+<<Member functions for class [[GUSISpecificTable]]>>=
+void GUSISpecificTable::DeleteSpecific(const GUSISpecific * key)
+{
+	void * data;
+	
+	if (fValues && Valid(key) && (data = fValues[0][key->fID-fFirstID]))
+		sKeys[0][key->fID]->Destruct(data);
+}
+@
+
+All keys are registered in a global table.
+<<Privatissima of [[GUSISpecificTable]]>>=
+static GUSISpecific ***	sKeys;
+static int				sNumKeys;
+@
+
+<<Member functions for class [[GUSISpecificTable]]>>=
+GUSISpecific ***	GUSISpecificTable::sKeys = nil;
+int					GUSISpecificTable::sNumKeys = 0;
+@
+
+<<Member functions for class [[GUSISpecificTable]]>>=
+void GUSISpecificTable::Register(GUSISpecific * key)
+{
+	if (!sKeys)
+		sKeys = 
+			(GUSISpecific ***) NewHandle(
+				((key->fID & ~7)+8) * sizeof(GUSISpecific *));
+	else if (sNumKeys <= key->fID)
+		SetHandleSize((Handle)sKeys, ((key->fID & ~7)+8) * sizeof(GUSISpecific *));
+	while (sNumKeys < (key->fID & ~7)+8)
+		sKeys[0][sNumKeys++] = nil;
+	sKeys[0][key->fID] = key;
+}
+@
+
+<<Member functions for class [[GUSISpecificTable]]>>=
+void GUSISpecificTable::Destruct(GUSISpecific * key)
+{
+	for (
+		GUSIContext::iterator i = GUSIContext::begin(); 
+		i != GUSIContext::end(); 
+		++i
+	)
+		i->DeleteSpecific(key);	
+	sKeys[0][key->fID] = nil;
+}
+@
+
+
+\end{document}

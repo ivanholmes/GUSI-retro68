@@ -1,0 +1,89 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestHTGet.nw		-	Test files/TCP with a HTTP Get
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: TestMTTcp.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{A HTTP retriever}
+
+To test TCP and file system correctness and performance, we try to 
+write a HTTP page into a file.
+
+<<TestHTGet.cp>>=
+#define GUSI_SOURCE
+#define GUSI_INTERNAL
+
+#include "GUSIMTTcp.h"
+#include "GUSIMacFile.h"
+#include "GUSIDiag.h"
+
+#include <iostream.h>
+#include <iomanip.h>
+#include <string.h>
+#include <netinet/in.h>
+#include <sys/fcntl.h>
+#include <unistd.h>
+
+<<Main program for [[TestHTGet]]>>
+@
+
+This program does no multithreading, so it just consists of a single loop.
+<<Main program for [[TestHTGet]]>>=
+void main(int, char ** argv)
+{
+	GUSI_diag_log = fopen("TestHTGet.log", "w");
+	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
+	sockaddr_in		addr;
+	addr.sin_family		=	AF_INET;
+	addr.sin_addr.s_addr=	0x81840215; 	// www.iis.ee.ethz.ch
+	addr.sin_port		=	80;				// Echo port
+	GUSISocket *	s 	= 
+		GUSIMTTcpFactory::Instance()->socket(AF_INET, SOCK_STREAM, 0);
+
+	if (s->connect(&addr, sizeof(addr))) {
+		cerr << "Error connecting: " << errno << endl;
+		
+		goto killS;
+	}
+
+	s->write("GET ", 4);
+	s->write(argv[1], strlen(argv[1]));
+	s->write("\015\012\015\012", 4);	
+	
+	GUSISocket *  f = nil;
+	
+	if (argv[2])
+		if (!(f = GUSIDeviceRegistry::Instance()->open(argv[2], O_WRONLY|O_CREAT|O_TRUNC))) {
+			cerr << "Error opening file: " << errno << endl;
+			
+			goto killS;
+		}
+
+	int 	len;
+	char 	buffer[8000];
+	while (len = s->read(buffer, 8000)) {
+		if (len < 0) {
+			cout << "Read Error: " << errno << "\n";
+			
+			break;
+		}
+		if (f && f->write(buffer, len) < 0) {
+			cout << "Write Error: " << errno << "\n";
+			
+			break;
+		}
+	}
+	
+killF:	
+	delete f;
+killS:
+	delete s;
+}
+@
+
+\end{document}

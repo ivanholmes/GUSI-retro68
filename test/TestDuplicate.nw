@@ -1,0 +1,86 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	TestDuplicate.nw	-	Test files with a copy command
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: TestMTTcp.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{A HTTP retriever}
+
+To test file system socket correctness and performance, we try to 
+duplicate a file.
+
+<<TestDuplicate.cp>>=
+#define GUSI_SOURCE
+
+#include "GUSIDevice.h"
+#include "GUSISocket.h"
+#include "GUSIDiag.h"
+
+#include <iostream.h>
+#include <iomanip.h>
+#include <string.h>
+#include <netinet/in.h>
+#include <sys/fcntl.h>
+#include <unistd.h>
+
+<<Main program for [[TestDuplicate]]>>
+@
+
+This program does no multithreading, so it just consists of a single loop.
+<<Main program for [[TestDuplicate]]>>=
+void main(int, char ** argv)
+{
+	GUSI_diag_log = fopen("TestDuplicate.log", "w");
+	setvbuf(GUSI_diag_log, nil, _IONBF, 0);
+
+	long bigbuf = 1<<18;
+	
+	GUSISocket * src = 
+		GUSIDeviceRegistry::Instance()->open(argv[1], O_RDONLY);
+	if (!src) {
+		cerr << "Error opening source file: " << errno << endl;
+			
+		exit(1);
+	}
+	if (src->setsockopt(SOL_SOCKET, SO_RCVBUF, &bigbuf, sizeof(long)) < 0)
+		cerr << "setsockopt(src) returned error: " << errno << endl;
+	GUSISocket * dst = 
+		GUSIDeviceRegistry::Instance()->open(argv[2], O_WRONLY|O_CREAT|O_TRUNC);
+	if (!dst) {
+		cerr << "Error opening destination file: " << errno << endl;
+			
+		goto killS;
+	}
+	if (dst->setsockopt(SOL_SOCKET, SO_SNDBUF, &bigbuf, sizeof(long)) < 0)
+		cerr << "setsockopt(dst) returned error: " << errno << endl;
+
+	long	total = 0;
+	int 	len;
+	char 	buffer[2000];
+	while (len = src->read(buffer, 2000)) {
+		if (len < 0) {
+			cout << "Read Error: " << errno << "\n";
+			
+			break;
+		}
+		if (dst->write(buffer, len) < 0) {
+			cout << "Write Error: " << errno << "\n";
+			
+			break;
+		}
+		total += len;
+	}
+	cout << "Total read: " << (unsigned long)total << endl;
+	
+	delete dst;
+killS:
+	delete src;
+}
+@
+
+\end{document}

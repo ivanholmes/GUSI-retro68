@@ -1,0 +1,673 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIMacFile.nw		-	Disk files
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIMTTcp.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article} 
+\begin{document}
+\section{Disk files}
+
+A [[GUSIMacFileSocket]]Êimplements the TCP socket class for MacTCP. All instances
+of [[GUSIMacFileSocket]] are created by the [[GUSIMacFileFactory]] singleton, so
+there is no point in exporting the class itself.
+<<GUSIMacFile.h>>=
+#ifndef _GUSIMacFile_
+#define _GUSIMacFile_
+
+#ifdef GUSI_INTERNAL
+
+#include "GUSIDevice.h"
+
+<<Definition of class [[GUSIMacFileDevice]]>>
+
+<<Inline member functions for class [[GUSIMacFileDevice]]>>
+
+#endif /* GUSI_INTERNAL */
+
+#endif // _GUSIMacFile_
+@
+
+<<GUSIMacFile.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIMacFile.h"
+#include "GUSISocketMixins.h"
+#include "GUSIBasics.h"
+#include "GUSIDiag.h"
+
+#include <sys/fcntl.h>
+#include <stddef.h>
+
+#include <Devices.h>
+
+<<Definition of class [[GUSIMacFileSocket]]>>
+<<Interrupt level routines for [[GUSIMacFileSocket]]>>
+<<Interrupt routine wrappers for [[GUSIMacFileSocket]]>>
+<<Member functions for class [[GUSIMacFileDevice]]>>
+<<Member functions for class [[GUSIMacFileSocket]]>>
+@
+
+\subsection{Definition of [[GUSIMacFileDevice]]}
+
+[[GUSIMacFileDevice]] is a singleton subclass of [[GUSIDevice]].
+<<Definition of class [[GUSIMacFileDevice]]>>=
+class GUSIMacFileDevice : public GUSIDevice {
+public:
+	static GUSIDevice *	Instance();
+	virtual bool	Want(GUSIFileToken & file);
+	virtual GUSISocket * open(GUSIFileToken & file, int flags);
+	GUSISocket * open(short fileRef, int flags);
+protected:
+	GUSIMacFileDevice()				{}
+	static GUSIDevice *	sInstance;
+};
+@ %def GUSIMacFileDevice GUSIMacFileDevice::Want GUSIMacFileDevice::open GUSIMacFileDevice::sInstance
+
+\subsection{Definition of [[GUSIMacFileSocket]]}
+
+<<Definition of class [[GUSIMacFileSocket]]>>=
+class GUSIMacFileSocket : 
+	public GUSISocket,
+	protected 	GUSISMBlocking,
+	protected	GUSISMState,
+	protected	GUSISMInputBuffer,
+	protected 	GUSISMOutputBuffer
+{
+public:
+	GUSIMacFileSocket(short fileRef, bool append, bool readonly);
+	~GUSIMacFileSocket();
+	<<Overridden member functions for [[GUSIMacFileSocket]]>>
+private:
+	<<Privatissima of [[GUSIMacFileSocket]]>>
+};
+@ %def GUSIMacFileSocket
+
+\subsection{Implementation of [[GUSIMacFileDevice]]}
+
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+GUSIDevice * GUSIMacFileDevice::sInstance = nil;
+<<Inline member functions for class [[GUSIMacFileDevice]]>>=
+inline GUSIDevice * GUSIMacFileDevice::Instance()
+{
+	if (!sInstance)
+		sInstance = new GUSIMacFileDevice;
+	return sInstance;
+}
+@
+
+[[GUSIMacFileDevice]] will handle all file requests thrown at it, but no
+device requests.
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+bool GUSIMacFileDevice::Want(GUSIFileToken & file)
+{
+	return file.IsFile();
+}
+@
+
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+GUSISocket * GUSIMacFileDevice::open(GUSIFileToken & file, int flags)
+{
+	OSErr			err;
+	char 			permission;
+	short			fileRef;
+	
+	<<Translate [[flags]] into [[permission]]>>
+tryOpen:
+	<<Attempt [[FSpOpen]] into [[fileRef]]>>
+	<<If file didn't exist, try to create it and [[goto tryOpen]] if successful>>
+	<<Handle errors from [[FSpOpen]]>>
+	<<Handle [[O_EXCL]] and [[O_TRUNC]]>>
+	
+	return open(fileRef, flags);
+}
+@
+
+First, we need to translate the POSIX open flags into a Mac file permission.
+<<Translate [[flags]] into [[permission]]>>=
+switch (flags & 3) {
+case O_RDONLY:		
+	permission = fsRdPerm; 		
+	break;
+case O_WRONLY:
+case O_RDWR:		
+	permission = fsRdWrPerm; 	
+	break;
+}
+@
+
+Now, we attempt to open the data or resource fork of the file.
+<<Attempt [[FSpOpen]] into [[fileRef]]>>=
+if (flags & O_RSRC)
+	err = FSpOpenRF(&file, permission, &fileRef);
+else
+	err = FSpOpenDF(&file, permission, &fileRef);
+@
+
+If the file did not exist, we try to create it. We don't need to worry 
+about special casing for [[O_RSRC]] here, I think.
+<<If file didn't exist, try to create it and [[goto tryOpen]] if successful>>=
+if (err == fnfErr && (flags & O_CREAT)) {
+	err = FSpCreate(&file, 'MPS ', 'TEXT', -1);	// MUST touch folder here!
+	if (!err || err == dupFNErr) {
+		flags &= ~(O_CREAT | O_EXCL); 			// Avoid loop or false positive
+		goto tryOpen;							// Retry
+	}
+}
+@
+
+Now we check whether the [[FSpOpen]] ultimately succeeded.
+<<Handle errors from [[FSpOpen]]>>=
+switch (err) {
+case afpObjectTypeErr:
+	return GUSISetPosixError(EISDIR), static_cast<GUSIMacFileSocket *>(nil);
+default:		
+	return GUSISetMacError(err), static_cast<GUSIMacFileSocket *>(nil);
+case noErr:
+	break;
+}
+@
+
+If we got to this point with [[O_EXCL]] still set, the file must have existed,
+but it shouldn't have. If [[O_TRUNC]] is set, truncate the file.
+<<Handle [[O_EXCL]] and [[O_TRUNC]]>>=
+if (flags & O_EXCL) {
+	FSClose(fileRef);
+	return GUSISetPosixError(EEXIST), static_cast<GUSIMacFileSocket *>(nil);
+}
+		
+if (flags & O_TRUNC)
+	SetEOF(fileRef, 0);
+@
+
+There is also a special case backdoor [[open]], available only for 
+[[GUSIMacFileDevice]] to handle files which are already open somehow.
+This open will never fail except for lack of memory.
+<<Member functions for class [[GUSIMacFileDevice]]>>=
+GUSISocket * GUSIMacFileDevice::open(short fileRef, int flags)
+{
+	GUSISocket * sock;
+	
+	if (!(sock = 
+		new GUSIMacFileSocket(fileRef, (flags & O_APPEND) != 0, (flags & 3) == O_RDONLY)
+	)) {
+		FSClose(fileRef);
+		GUSISetPosixError(ENOMEM);
+	}
+	
+	return sock;
+}
+@
+
+\subsection{Implementation of [[GUSIMacFileSocket]]}
+
+The implementation of [[GUSIMacFileSocket]] consists of a synchronous high level
+part which mostly deals with [[GUSIRingBuffers]] and an asynchronous low
+level part. Since file sockets have some different properties than other sockets,
+it is helpful to start with the high level routines.
+
+\subsubsection{High level interface for [[GUSIMacFileSocket]]}
+
+The constructor has to initialize a rather large number of data fields, and as a 
+side effect opens the MacTCP driver if necessary. No other interesting activity
+occurs.
+<<Privatissima of [[GUSIMacFileSocket]]>>=
+short	fFileRef;
+bool	fAppend;
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+GUSIMacFileSocket::GUSIMacFileSocket(short fileRef, bool append, bool readonly)
+	: fFileRef(fileRef), fAppend(append)
+{
+	if (readonly) {
+		fWriteShutdown				= true;
+		fWritePB.ioParam.ioResult	= wrPermErr;
+	} else	
+		fReadShutdown = true;
+	<<Initialize fields of [[GUSIMacFileSocket]]>>
+}
+@
+
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+GUSIMacFileSocket::~GUSIMacFileSocket()
+{
+	fsync();
+	if (fFileRef)
+		FSClose(fFileRef);
+}
+@
+
+Under some circumstances, [[read]] uses a readahead buffer. Since this 
+optimization can actually pessimize applications, we're very conservative
+by only turning it on for readonly files and by turning it off as soon as
+[[lseek]] is called. [[SyncRead]] puts the socket into a predictable state
+afterwards.
+<<Privatissima of [[GUSIMacFileSocket]]>>=
+void SyncRead();
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+void GUSIMacFileSocket::SyncRead()
+{
+	fReadShutdown = true;
+	<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>
+	if (!fInputBuffer.Valid())
+		return;
+	<<Discard data in input buffer of [[GUSIMacFileSocket]]>>
+}
+@
+
+As soon as [[fReadShutdown]] is set, no new reads will be started, so just wait
+for the current ones to complete.
+<<Wait for pending read operations on [[GUSIMacFileSocket]] to complete>>=
+if (fReadPB.ioParam.ioResult == 1) {
+	AddContext();
+	while (fReadPB.ioParam.ioResult == 1)
+		GUSIContext::Yield(true);
+	RemoveContext();
+}
+@
+
+If there was data in the buffer, we need to move the file position back by
+the amount of data. 
+<<Discard data in input buffer of [[GUSIMacFileSocket]]>>=
+fReadPB.ioParam.ioCompletion= sWakeupProc;
+fReadPB.ioParam.ioPosMode	= fsFromMark;
+fReadPB.ioParam.ioPosOffset	= -fInputBuffer.Valid();
+AddContext();
+PBSetFPosAsync(&fReadPB);
+while (fReadPB.ioParam.ioResult == 1)
+	GUSIContext::Yield(true);
+RemoveContext();
+fReadPB.ioParam.ioPosMode	= fsAtMark;
+for (long valid; valid = fInputBuffer.Valid(); )
+	fInputBuffer.FreeBuffer(nil, valid);
+@
+
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual ssize_t	read(GUSIScatterer buffer);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+ssize_t GUSIMacFileSocket::read(GUSIScatterer buffer)
+{
+	long	rest 	= buffer.Length();
+	long	offset	= 0;
+	
+	<<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>
+	<<Read directly from file into [[buffer]] if necessary>>
+}
+@
+
+As long as there has been no [[fReadShutdown]], we use the read-ahead buffer.
+<<Read from read-ahead buffer of [[GUSIMacFileSocket]] while possible>>=
+while ((!fReadShutdown || fInputBuffer.Valid()) && rest) {
+	if (fInputBuffer.Valid()) {
+		long len = rest;
+		fInputBuffer.Consume(buffer, len, offset);
+		rest 	-= len;
+	} else {
+		if (!fBlocking)
+			if (!offset) // Nothing read yet
+				return GUSISetPosixError(EWOULDBLOCK);
+			else
+				return offset;
+		AddContext();
+		while (!fReadShutdown && !fInputBuffer.Valid())
+			GUSIContext::Yield(true);
+		RemoveContext();
+	}
+}
+@
+
+If there is still data to be read, read it now.
+<<Read directly from file into [[buffer]] if necessary>>=
+if (!rest)
+	return buffer.Length();
+fReadPB.ioParam.ioCompletion 	= sWakeupProc;
+fReadPB.ioParam.ioBuffer		= Ptr(buffer.Buffer())+offset;
+fReadPB.ioParam.ioReqCount		= rest;
+AddContext();
+PBReadAsync(&fReadPB);
+while (fReadPB.ioParam.ioResult == 1)
+	GUSIContext::Yield(true);
+RemoveContext();
+rest -= fReadPB.ioParam.ioActCount;
+switch (fReadPB.ioParam.ioResult) {
+case eofErr:
+case noErr:
+	return int(buffer.Length() - rest);
+default:	
+	return GUSISetMacError(fReadPB.ioParam.ioResult);
+}
+@
+
+To speed up writes, they go into a write-behind buffer and are flushed out
+asynchronously. This causes errors to be reported with some delay.
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual ssize_t write(GUSIGatherer buffer);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+ssize_t GUSIMacFileSocket::write(GUSIGatherer buffer)
+{
+	if (fWriteShutdown)	// Background error
+		return GUSISetMacError(fWritePB.ioParam.ioResult);
+		
+	if (fAppend)
+		lseek(0, SEEK_END);
+
+	long rest 	= buffer.Length();
+	long offset = 0;
+	if (!fBlocking && fOutputBuffer.Free() < rest)
+		return GUSISetPosixError(EWOULDBLOCK);
+	while (rest) {
+		long len = rest;
+		<<Wait for free buffer space on [[GUSIMacFileSocket]]>>
+		fOutputBuffer.Produce(buffer, len, offset);
+		rest -= len;
+	}	
+	
+	return buffer.Length();
+}
+@
+
+<<Wait for free buffer space on [[GUSIMacFileSocket]]>>=
+if (!fWriteShutdown && !fOutputBuffer.Free()) {
+	AddContext();
+	while (!fWriteShutdown && !fOutputBuffer.Free())
+		GUSIContext::Yield(true);
+	RemoveContext();
+}
+if (fWriteShutdown)
+	return GUSISetMacError(fWritePB.ioParam.ioResult);
+@
+
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int	fsync();
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int GUSIMacFileSocket::fsync()
+{
+	if (!fWriteShutdown && fOutputBuffer.Valid()) {
+		AddContext();
+		while (!fWriteShutdown && fOutputBuffer.Valid())
+			GUSIContext::Yield(true);
+		RemoveContext();
+	}
+	if (fWriteShutdown)
+		return GUSISetMacError(fWritePB.ioParam.ioResult);
+	else
+		return 0;
+}
+@
+
+[[fcntl()]] handles the blocking support.
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int fcntl(unsigned int cmd, va_list arg);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int GUSIMacFileSocket::fcntl(unsigned int cmd, va_list arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoFcntl(&result, cmd, arg))
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("fcntl: illegal request %d\n", cmd));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[ioctl()]] deals with blocking support and with [[FIONREAD]].
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int ioctl(unsigned int request, va_list arg);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int GUSIMacFileSocket::ioctl(unsigned int request, va_list arg)
+{
+	int	result;
+	
+	if (GUSISMBlocking::DoIoctl(&result, request, arg)
+	 || GUSISMInputBuffer::DoIoctl(&result, request, arg)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("ioctl: illegal request %d\n", request));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+[[getsockopt]] and [[setsockopt]] are available for setting buffer sizes.
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int getsockopt(int level, int optname, void *optval, int * optlen);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int GUSIMacFileSocket::getsockopt(int level, int optname, void *optval, int * optlen)
+{
+	int	result;
+	
+	if (GUSISMInputBuffer::DoGetSockOpt(&result, level, optname, optval, optlen)
+	 || GUSISMOutputBuffer::DoGetSockOpt(&result, level, optname, optval, optlen)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("getsockopt: illegal request %d\n", optname));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual int setsockopt(int level, int optname, void *optval, int optlen);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+int GUSIMacFileSocket::setsockopt(int level, int optname, void *optval, int optlen)
+{
+	int	result;
+	
+	if (GUSISMInputBuffer::DoSetSockOpt(&result, level, optname, optval, optlen)
+	 || GUSISMOutputBuffer::DoSetSockOpt(&result, level, optname, optval, optlen)
+	)
+		return result;
+	
+	GUSI_ASSERT_CLIENT(false, ("setsockopt: illegal request %d\n", optname));
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+@
+
+MacTCP sockets implement socket style calls.
+<<Overridden member functions for [[GUSIMacFileSocket]]>>=
+virtual bool Supports(ConfigOption config);
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+bool GUSIMacFileSocket::Supports(ConfigOption config)
+{
+	return config == kSocketCalls;
+}
+@
+
+\subsubsection{Interrupt level routines for [[GUSIMacFileSocket]]}
+
+<<Privatissima of [[GUSIMacFileSocket]]>>=
+ParamBlockRec				fReadPB;
+ParamBlockRec				fWritePB;
+friend static void 			GUSIMFRead(GUSIMacFileSocket * sock);
+friend static void 			GUSIMFReadDone(ParamBlockRec * pb);
+friend static void 			GUSIMFWrite(GUSIMacFileSocket * sock);
+friend static void 			GUSIMFWriteDone(ParamBlockRec * pb);
+friend static void 			GUSIMFWakeup(ParamBlockRec * pb);
+static IOCompletionUPP		sReadProc;
+static IOCompletionUPP		sWriteProc;
+static IOCompletionUPP		sWakeupProc;
+@ %def GUSIMacFileSocket::fReadPB GUSIMFRead GUSIMFReadDone
+@ %def GUSIMacFileSocket::sReadProc
+@ %def GUSIMacFileSocket::fWritePB GUSIMFWrite GUSIMFWriteDone
+@ %def GUSIMacFileSocket::sWriteProc
+@ %def GUSIMacFileSocket::sWakeupProc GUSIMFWakeup
+
+On 68K machines, completion procedures get called with the argument in the
+A0 register, which really cramps our style. Therefore, we wrap each 
+procedure.
+<<Interrupt routine wrappers for [[GUSIMacFileSocket]]>>=
+#if !GENERATINGCFM
+static void GUSIMFReadDoneEntry(ParamBlockRec * pb : __A0)  
+{ 
+	GUSIMFReadDone(pb); 
+}
+
+static void GUSIMFWriteDoneEntry(ParamBlockRec * pb : __A0)  
+{ 
+	GUSIMFWriteDone(pb); 
+}
+
+static void GUSIMFWakeupEntry(ParamBlockRec * pb : __A0)  
+{ 
+	GUSIMFWakeup(pb); 
+}
+#else
+#define GUSIMFReadDoneEntry		GUSIMFReadDone
+#define GUSIMFWriteDoneEntry	GUSIMFWriteDone
+#define GUSIMFWakeupEntry		GUSIMFWakeupDone
+#endif
+@
+
+The UPPs for the completion procedures are set up the first time a socket
+is constructed.
+<<Member functions for class [[GUSIMacFileSocket]]>>=
+IOCompletionUPP	GUSIMacFileSocket::sReadProc	= 0;
+IOCompletionUPP	GUSIMacFileSocket::sWriteProc	= 0;
+IOCompletionUPP	GUSIMacFileSocket::sWakeupProc	= 0;
+<<Initialize fields of [[GUSIMacFileSocket]]>>=
+if (!fReadShutdown && !sReadProc)
+	sReadProc = NewIOCompletionProc(GUSIMFReadDoneEntry);
+if (!fWriteShutdown && !sWriteProc)
+	sWriteProc = NewIOCompletionProc(GUSIMFWriteDoneEntry);
+if (!sWakeupProc)
+	sWakeupProc = NewIOCompletionProc(GUSIMFWakeupEntry);
+@
+
+The write and read parameter blocks are highly specialized and never really
+change during the existence of a socket.
+<<Initialize fields of [[GUSIMacFileSocket]]>>=
+fReadPB.ioParam.ioResult	= 0;
+fReadPB.ioParam.ioRefNum	= fFileRef;
+fReadPB.ioParam.ioPosMode	= fsAtMark;
+if (!fReadShutdown) {
+	fReadPB.ioParam.ioCompletion	= sReadProc;
+
+	GUSIMFRead(this);
+}
+if (!fWriteShutdown) {
+	fWritePB.ioParam.ioCompletion	= sWriteProc;
+	fWritePB.ioParam.ioResult		= 0;
+	fWritePB.ioParam.ioRefNum		= fFileRef;
+	fWritePB.ioParam.ioPosMode		= fsAtMark;
+
+	GUSIMFWrite(this);
+}
+@
+
+[[GUSIMFWriteDone()]] does all its work between [[fWritePB]] and [[fOutputBuffer]].
+If a write fails, the whole write buffer is cleared.
+<<Interrupt level routines for [[GUSIMacFileSocket]]>>=
+static void GUSIMFWriteDone(ParamBlockRec * pb)
+{
+	GUSIMacFileSocket * sock = 
+		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fWritePB));
+	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
+	if (sock->fOutputBuffer.Locked())
+		sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWriteDone), pb);
+	else {
+		sock->fOutputBuffer.ClearDefer();
+		sock->fOutputBuffer.FreeBuffer(
+			sock->fWritePB.ioParam.ioBuffer, sock->fWritePB.ioParam.ioActCount);
+		if (sock->fWritePB.ioParam.ioResult) {
+			for (long valid; valid = sock->fOutputBuffer.Valid(); )
+				sock->fOutputBuffer.FreeBuffer(nil, valid);
+			sock->fWriteShutdown 	= true;
+		}
+		GUSIMFWrite(sock);
+		sock->Wakeup();
+	}
+}
+@
+
+[[GUSIMFWrite()]] starts a file write call if there is data to write and otherwise
+sets itself up as the deferred procedure of the output buffer (and thus is 
+guaranteed to be called the next time data is deposited in the buffer again).
+If all data has been delivered and a shutdown is requested, terminate.
+<<Interrupt level routines for [[GUSIMacFileSocket]]>>=
+static void GUSIMFWrite(GUSIMacFileSocket * sock)
+{
+	long	valid = sock->fOutputBuffer.Valid();
+	if (!valid) {
+		if (!sock->fWriteShutdown)
+			sock->fOutputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFWrite), sock);
+		else 
+			sock->fOutputBuffer.ClearDefer();
+	} else {
+		sock->fOutputBuffer.ClearDefer();
+		valid = min(valid, min(65535L, sock->fOutputBuffer.Size() >> 1));
+
+		sock->fWritePB.ioParam.ioBuffer		= sock->fOutputBuffer.ConsumeBuffer(valid);
+		sock->fWritePB.ioParam.ioReqCount	= valid;
+			
+		PBWriteAsync(&sock->fWritePB);		
+	}
+}
+@
+
+[[GUSIMFReadDone()]] does all its work between [[fReadPB]] and [[fInputBuffer]].
+If a read fails, the whole write buffer is cleared.
+<<Interrupt level routines for [[GUSIMacFileSocket]]>>=
+static void GUSIMFReadDone(ParamBlockRec * pb)
+{
+	GUSIMacFileSocket * sock = 
+		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
+	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
+	if (sock->fInputBuffer.Locked())
+		sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFReadDone), pb);
+	else {
+		sock->fInputBuffer.ClearDefer();
+		sock->fInputBuffer.ValidBuffer(
+			sock->fReadPB.ioParam.ioBuffer, sock->fReadPB.ioParam.ioActCount);
+		if (sock->fReadPB.ioParam.ioResult)
+			sock->fReadShutdown = true;
+		else if (!sock->fReadShutdown)
+			GUSIMFRead(sock);
+		sock->Wakeup();
+	}
+}
+@
+
+[[GUSIMFRead()]] starts a file read call.
+<<Interrupt level routines for [[GUSIMacFileSocket]]>>=
+static void GUSIMFRead(GUSIMacFileSocket * sock)
+{
+	long	free = sock->fInputBuffer.Free();
+	if (!free) {
+		if (!sock->fReadShutdown)
+			sock->fInputBuffer.Defer(GUSIRingBuffer::Deferred(GUSIMFRead), sock);
+		else 
+			sock->fInputBuffer.ClearDefer();
+	} else {
+		sock->fInputBuffer.ClearDefer();
+		free = min(free, min(4096L, sock->fInputBuffer.Size() >> 1));
+
+		sock->fReadPB.ioParam.ioBuffer		= sock->fInputBuffer.ProduceBuffer(free);
+		sock->fReadPB.ioParam.ioReqCount	= free;
+			
+		PBReadAsync(&sock->fReadPB);		
+	}
+}
+@
+
+[[GUSIMFWakeup()]] simply wakes up its socket.
+<<Interrupt level routines for [[GUSIMacFileSocket]]>>=
+static void GUSIMFWakeup(ParamBlockRec * pb)
+{
+	GUSIMacFileSocket * sock = 
+		reinterpret_cast<GUSIMacFileSocket *>((char *)pb-offsetof(GUSIMacFileSocket, fReadPB));
+	<<Perform sanity cross-check between [[sock]] and [[pb]]>>
+	sock->Wakeup();
+}
+@
+
+To atone for the risky practice of [[reinterpret_cast<>]], we at least check for 
+plausibility by comparing the two fields storing the file reference number.
+<<Perform sanity cross-check between [[sock]] and [[pb]]>>=
+GUSI_CASSERT_INTERNAL(sock->fFileRef == pb->ioParam.ioRefNum);
+@
+
+\end{document}

@@ -1,0 +1,244 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIDescriptor.nw	-	Descriptor Table
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIFactory.nw,v $
+% Revision 1.1  1996/12/16 02:12:40  neeri
+% TCP Sockets sort of work
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Mapping descriptors to sockets}
+
+POSIX routines do not, of course, operate on [[GUSISockets]] but on 
+numerical descriptors. The [[GUSIDescriptorTable]] singleton maps between
+descriptors and their [[GUSISockets]].
+<<GUSIDescriptor.h>>=
+#ifndef _GUSIDescriptor_
+#define _GUSIDescriptor_
+
+#ifdef GUSI_SOURCE
+
+#include "GUSISocket.h"
+
+<<Definition of class [[GUSIDescriptorTable]]>>
+
+<<Inline member functions for class [[GUSIDescriptorTable]]>>
+
+#endif /* GUSI_SOURCE */
+
+#endif // _GUSIDescriptor_
+@
+
+<<GUSIDescriptor.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIDescriptor.h"
+#include "GUSIBasics.h"
+#include "GUSIDiag.h"
+
+#include <sys/errno.h>
+
+<<Member functions for class [[GUSIDescriptorTable]]>>
+@
+
+\subsection{Definition of [[GUSIDescriptorTable]]}
+
+A [[GUSIDescriptorTable]] is another singleton class, behaving in many aspects
+like an array of [[GUSISocket]] pointers. [[InstallSocket]] installs a new socket 
+into the table, picking the first available slot with a descriptor greater than
+or equal to [[start]]. [[RemoveSocket]] empties one slot. 
+[[GUSIDescriptorTable::LookupSocket]] is a shorthand for 
+[[ (*GUSIDescriptorTable::Instance())[fd] ]]
+<<Definition of class [[GUSIDescriptorTable]]>>=
+class GUSIDescriptorTable {
+public:
+	enum { SIZE = 64 };
+	
+	static GUSIDescriptorTable * 	Instance();
+	
+	int					InstallSocket(GUSISocket * sock, int start = 0);
+	int					RemoveSocket(int fd);
+	GUSISocket * 		operator[](int fd);
+	static GUSISocket *	LookupSocket(int fd);
+	
+	class iterator;
+	friend class iterator;
+	
+	iterator & 			begin();
+	iterator & 			end();
+private:
+	<<Privatissima of [[GUSIDescriptorTable]]>>
+};
+@
+
+\subsection{Implementation of [[GUSIDescriptorTable]]}
+
+To make sure that the instance gets destructed if it ever gets constructed, we 
+keep it in a static [[auto_ptr]]. Am I eleet or what?
+<<Privatissima of [[GUSIDescriptorTable]]>>=
+static auto_ptr<GUSIDescriptorTable>	sInstance;
+friend class auto_ptr<GUSIDescriptorTable>;
+<<Inline member functions for class [[GUSIDescriptorTable]]>>=
+inline GUSIDescriptorTable * GUSIDescriptorTable::Instance()
+{
+	if (!sInstance.get())
+		sInstance = auto_ptr<GUSIDescriptorTable>(new GUSIDescriptorTable(true));
+	return sInstance.get();
+}
+@
+
+On creation, a [[GUSIDescriptorTable]] clears all descriptors and calls 
+[[GUSISetupConsole]] if the [[setupConsole]] parameter is true.
+<<Privatissima of [[GUSIDescriptorTable]]>>=
+GUSISocket *	fSocket[SIZE];
+int				fInvalidDescriptor;
+GUSIDescriptorTable(bool setupConsole);
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+extern "C" void GUSISetupConsole();
+
+GUSIDescriptorTable::GUSIDescriptorTable(bool setupConsole)
+	: fInvalidDescriptor(0)
+{
+	if (setupConsole)
+		GUSISetupConsole();
+}
+@
+
+Destructing a [[GUSIDescriptorTable]] may be a bit problematic, as this
+may have effects reaching up into the stdio layer. We therefore factor 
+out the stdio aspects into the procedures [[StdioClose]] and [[StdioFlush]]
+which we then can redefine in other, stdio library specific, libraries.
+<<Privatissima of [[GUSIDescriptorTable]]>>=
+~GUSIDescriptorTable();
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+extern "C" void StdioClose();	void StdioClose() { }
+extern "C" void StdioFlush();	void StdioFlush() { }
+
+GUSIDescriptorTable::~GUSIDescriptorTable()
+{
+	StdioFlush();
+	StdioClose();	
+	
+	for (iterator i = begin(); i != end(); ++i) 
+		RemoveSocket(*i);
+}
+@
+
+To keep the range of descriptor slots to search as small as possible, only 
+descriptors smaller than [[fInvalidDescriptor]] are potentially valid.
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+int GUSIDescriptorTable::InstallSocket(GUSISocket * sock, int start)
+{
+	if (start<0 || start >= SIZE)
+		return GUSISetPosixError(EINVAL);
+
+	while (start<fInvalidDescriptor)
+		if (!fSocket[start])
+			goto found;
+	if (start < SIZE)
+		++fInvalidDescriptor;
+	else
+		return GUSISetPosixError(EMFILE);
+
+found:
+	fSocket[start] = sock;
+		
+	sock->AddReference();
+	
+	return start;
+}
+@
+
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+int GUSIDescriptorTable::RemoveSocket(int fd)
+{
+	GUSISocket *	sock;
+
+	if (fd<0 || fd >= fInvalidDescriptor || !(sock = fSocket[fd]))
+		return GUSISetPosixError(EBADF);
+
+	fSocket[fd] 	=	nil;
+
+	sock->RemoveReference();
+
+	return 0;
+}
+@
+
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+GUSISocket * GUSIDescriptorTable::operator[](int fd)
+{
+	GUSISocket * sock;
+	
+	if (fd<0 || fd >= fInvalidDescriptor || !(sock = fSocket[fd]))
+		return GUSISetPosixError(EBADF), static_cast<GUSISocket *>(nil);
+	else
+		return sock;
+}
+@
+
+<<Member functions for class [[GUSIDescriptorTable]]>>=
+GUSISocket * GUSIDescriptorTable::LookupSocket(int fd)
+{
+	GUSIDescriptorTable * 	table = Instance();
+	GUSISocket * 			sock;
+	
+	if (fd<0 || fd >= table->fInvalidDescriptor || !(sock = table->fSocket[fd]))
+		return GUSISetPosixError(EBADF), static_cast<GUSISocket *>(nil);
+	else
+		return sock;
+}
+@
+
+<<Inline member functions for class [[GUSIDescriptorTable]]>>=
+class GUSIDescriptorTable::iterator {
+public:
+	iterator(GUSIDescriptorTable * table, int fd = 0) : fTable(table), fFd(fd) {} 	
+	GUSIDescriptorTable::iterator & operator++();
+	GUSIDescriptorTable::iterator operator++(int);
+	int	operator*()				{ return fFd;							}
+	bool operator==(const GUSIDescriptorTable::iterator & other) const;
+private:
+	GUSIDescriptorTable *		fTable;
+	int							fFd;
+};
+
+inline GUSIDescriptorTable::iterator & GUSIDescriptorTable::iterator::operator++()
+{
+	while (++fFd < fTable->fInvalidDescriptor && !fTable->fSocket[fFd])
+		;
+	
+	return *this;
+}
+
+inline GUSIDescriptorTable::iterator GUSIDescriptorTable::iterator::operator++(int)
+{
+	int oldFD = fFd;
+	
+	while (++fFd < fTable->fInvalidDescriptor && !fTable->fSocket[fFd])
+		;
+	
+	return GUSIDescriptorTable::iterator(fTable, oldFD);
+}
+
+inline bool GUSIDescriptorTable::iterator::operator==(const GUSIDescriptorTable::iterator & other) const
+{
+	return fFd == other.fFd;
+}
+
+inline GUSIDescriptorTable::iterator & GUSIDescriptorTable::begin()
+{
+	return iterator(this);
+}
+
+inline GUSIDescriptorTable::iterator & GUSIDescriptorTable::end()
+{
+	return iterator(this, fInvalidDescriptor);
+}
+@
+
+\end{document}

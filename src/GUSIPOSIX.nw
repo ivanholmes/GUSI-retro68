@@ -1,0 +1,649 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIPOSIX.nw		-	POSIX/Socket wrappers
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIFactory.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{POSIX/Socket Wrappers}
+
+Now everything is in place to define the POSIX and socket routines
+themselves. As opposed to our usual practice, we don't declare the 
+exported routines here, as they all have been declared in [[unistd.h]]
+or [[sys/socket.h]] already.
+<<GUSIPOSIX.h>>=
+#ifndef _GUSIPOSIX_
+#define _GUSIPOSIX_
+
+#include <unistd.h>
+#include <sys/socket.h>
+
+#endif // _GUSIPOSIX_
+@
+
+We try to distinguish between functions mentioned in the POSIX.1 standard and
+those who are just considered traditionally part of the BSD socket interfaces.
+<<GUSIPOSIX.cp>>=
+#include "GUSIInternal.h"
+#include "GUSISocket.h"
+#include "GUSIFactory.h"
+#include "GUSIDevice.h"
+#include "GUSIDescriptor.h"
+#include "GUSIPipe.h"
+#include "GUSIConfig.h"
+#include "GUSIBasics.h"
+#include "GUSIDiag.h"
+
+#include <signal.h>
+#include <errno.h>
+#include <sys/time.h>
+#include <sys/stat.h>
+#include <sys/types.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/ioctl.h>
+
+#include <LowMem.h>
+
+<<POSIX function wrappers>>
+<<Socket function wrappers>>
+@
+
+\subsection{Implementation of POSIX wrappers}
+
+[[pipe]] is in fact a special case of [[socketpair]], but we bypass the domain 
+registry because pipe sockets are not installed as a domain.
+<<POSIX function wrappers>>=
+int pipe(int * fd)
+{
+	GUSIErrorSaver			saveError;
+	GUSISocketFactory *		factory	= GUSIPipeFactory::Instance();
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+	GUSISocket * 			sock[2];
+	
+	if (!factory->socketpair(0, 0, 0, sock)) {
+		if ((fd[0] = table->InstallSocket(sock[0])) > -1)
+			if ((fd[1] = table->InstallSocket(sock[1])) > -1) {
+				shutdown(fd[0], 1);
+				shutdown(fd[1], 0);
+				
+				return 0;
+			} else
+				table->RemoveSocket(fd[0]);
+		delete sock[0];
+		delete sock[1];
+	}
+	if (!errno)
+		return GUSISetPosixError(ENOMEM);
+	else
+		return -1;
+}
+@ %def pipe
+
+[[close]] closes one file descriptor associated with a socket and deletes the 
+socket if this was the last desriptor.
+<<POSIX function wrappers>>=
+int close(int s)
+{
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+
+	return table->RemoveSocket(s);
+}
+@ %def close
+
+Many of the other routines are quite stereotypical: They translate their file
+descriptor argument to a [[GUSISocket]] and dispatch the call to it.
+<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>=
+GUSISocket * sock	= GUSIDescriptorTable::LookupSocket(s);
+
+if (!sock)
+	return -1;
+@
+
+<<POSIX function wrappers>>=
+ssize_t read(int s, void *buffer, size_t buflen)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+	
+	return sock->read(buffer, buflen);
+}
+@ %def read
+
+<<POSIX function wrappers>>=
+static ssize_t HandleWriteErrors(ssize_t retval)
+{
+	if (retval == -1)
+		switch (errno) {
+		case EINTR:
+		case EWOULDBLOCK:
+		case EINPROGRESS:
+		case EALREADY:
+			break;
+		default:
+			if (GUSIConfiguration::Instance()->fSigPipe)
+				raise(SIGPIPE);
+			break;
+		}
+	
+	return retval;
+}
+
+ssize_t write(int s, void *buffer, size_t buflen)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return HandleWriteErrors(sock->write(buffer, buflen));
+}
+@ %def write
+
+All requests to [[fcntl]] except for [[F_DUPFD]] get dispatched to the socket.
+<<POSIX function wrappers>>=
+int fcntl(int s, unsigned int cmd, ...)
+{
+	va_list arglist;
+	va_start(arglist, cmd);
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	if (cmd == F_DUPFD) {
+		GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+
+		return table->InstallSocket(sock, va_arg(arglist, int));
+	} else
+		return sock->fcntl(cmd, arglist);
+}
+@ %def fcntl
+
+[[dup]] and [[dup2]] are slight variations of the preceding.
+<<POSIX function wrappers>>=
+int dup(int s)
+{
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return table->InstallSocket(sock);
+}
+
+int dup2(int s, int s1)
+{
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	table->RemoveSocket(s1);
+	return table->InstallSocket(sock, s1);
+}
+@ %def dup dup2
+
+<<POSIX function wrappers>>=
+int fstat(int s, struct stat * buf)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->fstat(buf);
+}
+@ %def fstat
+
+MacOS soon will work with 64 bit file offsets, so [[off_t]] is defined as a 
+64 bit integer.
+<<POSIX function wrappers>>=
+off_t lseek(int s, off_t offset, int whence)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->lseek(offset, whence);
+}
+@ %def lseek
+
+We also should define [[ttyname]] but that will have to wait.
+<<POSIX function wrappers>>=
+int isatty(int s)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->isatty();
+}
+@ %def isatty
+
+Sleeping is simple, computing the rest time is not. For convenience, we also
+special case sleep(0) as a yield.
+<<POSIX function wrappers>>=
+u_int sleep(u_int seconds) 
+{
+	if (!seconds) {
+		GUSIContext::Yield(false);
+		
+		return 0;
+	}
+	long ticks = LMGetTicks();
+	GUSITimer * timer = new GUSITimer;
+	timer->Sleep(seconds*1000);
+	GUSIContext::Yield(true);
+	delete timer;
+	ticks = seconds*60-(LMGetTicks()-ticks);
+	
+	return ticks<0 ? 0 : ticks/60;
+}
+@ %def sleep
+
+\subsection{Implementation of Socket wrappers}
+
+[[getdtablesize]] returns the size of the descriptor table.
+<<Socket function wrappers>>=
+int getdtablesize()
+{
+	return GUSIDescriptorTable::SIZE;
+}
+@ %def getdtablesize
+
+[[socket]] creates a socket and installs it in the descriptor table.
+<<Socket function wrappers>>=
+int socket(int domain, int type, int protocol)
+{
+	GUSIErrorSaver			saveError;
+	GUSISocketFactory *		factory	= GUSISocketDomainRegistry::Instance();
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+	GUSISocket * 			sock;
+	int						fd;
+	
+	if (sock = factory->socket(domain, type, protocol)) {
+		if ((fd = table->InstallSocket(sock)) > -1)
+			return fd;
+		delete sock;
+	}
+	if (!errno)
+		return GUSISetPosixError(ENOMEM);
+	else
+		return -1;
+}
+@ %def socket
+
+[[socketpair]] works similar to [[socket]], although the opportunity for problems
+is a bit greater.
+<<Socket function wrappers>>=
+int socketpair(int domain, int type, int protocol, int * sv)
+{
+	GUSIErrorSaver			saveError;
+	GUSISocketFactory *		factory	= GUSISocketDomainRegistry::Instance();
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+	GUSISocket * 			sock[2];
+	
+	if (!factory->socketpair(domain, type, protocol, sock)) {
+		if ((sv[0] = table->InstallSocket(sock[0])) > -1)
+			if ((sv[1] = table->InstallSocket(sock[1])) > -1)
+				return 0;
+			else
+				table->RemoveSocket(sv[0]);
+		delete sock[0];
+		delete sock[1];
+	}
+	if (!errno)
+		return GUSISetPosixError(ENOMEM);
+	else
+		return -1;
+}
+@ %def socketpair
+
+[[bind]] binds a socket to a name.
+<<Socket function wrappers>>=
+int bind(int s, const struct sockaddr *name, int namelen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+	return sock->bind((void *) name, namelen);
+}
+@ %def bind
+
+[[connect]] connects a socket to a named peer.
+<<Socket function wrappers>>=
+int connect(int s, const struct sockaddr *addr, int addrlen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+	return sock->connect((void *) addr, addrlen);
+}
+@ %def connect
+
+[[listen]] puts a socket in passive mode.
+<<Socket function wrappers>>=
+int listen(int s, int qlen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+	return sock->listen(qlen);
+}
+@ %def listen
+
+[[accept]] accepts a connection from another socket.
+<<Socket function wrappers>>=
+int accept(int s, struct sockaddr *addr, int *addrlen)
+{
+	GUSIDescriptorTable *	table	= GUSIDescriptorTable::Instance();
+
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	if (sock = sock->accept(addr, addrlen))
+		if ((s = table->InstallSocket(sock)) != -1)
+			return s;
+		else
+			delete sock;
+
+	return -1;
+}
+@ %def accept
+
+<<Socket function wrappers>>=
+ssize_t readv(int s, const struct iovec *iov, int count)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->read(GUSIScatterer(iov, count));
+}
+@ %def readv
+
+<<Socket function wrappers>>=
+ssize_t recv(int s, void *buffer, size_t buflen, int flags)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	int 		fromlen 	=	0;
+
+	return sock->recvfrom(buffer, buflen, flags, nil, &fromlen);
+}
+@ %def recv
+
+<<Socket function wrappers>>=
+ssize_t recvfrom(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, int *fromlen)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->recvfrom(buffer, buflen, flags, from, fromlen);
+}
+@ %def recvfrom
+
+<<Socket function wrappers>>=
+ssize_t recvmsg(int s, struct msghdr *msg, int flags)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->recvmsg(msg, flags);
+}
+@ %def recvmsg
+
+<<Socket function wrappers>>=
+ssize_t writev(int s, const struct iovec *iov, int count)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return HandleWriteErrors(sock->write(GUSIGatherer(iov, count)));
+}
+@ %def writev
+
+<<Socket function wrappers>>=
+ssize_t send(int s, const void *buffer, size_t buflen, int flags)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return HandleWriteErrors(sock->sendto(buffer, buflen, flags, nil, 0));
+}
+@ %def send
+
+<<Socket function wrappers>>=
+ssize_t sendto(int s, const void *buffer, size_t buflen, int flags, const struct sockaddr *to, int tolen)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return HandleWriteErrors(sock->sendto(buffer, buflen, flags, to, tolen));
+}
+@ %def sendto
+
+<<Socket function wrappers>>=
+ssize_t sendmsg(int s, const struct msghdr *msg, int flags)
+{
+	GUSIConfiguration::Instance()->AutoSpin();
+	
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return HandleWriteErrors(sock->sendmsg(msg, flags));
+}
+@ %def sendmsg
+
+<<Socket function wrappers>>=
+int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, struct timeval *timeout)
+{
+	GUSISocket *sock;
+	GUSITimer *	timer = static_cast<GUSITimer *>(0);
+	int 		s;
+	bool		canSleep = true;
+	bool		r,w,e;
+	bool *		canRead;
+	bool *		canWrite;
+	bool *		canExcept;
+
+	<<Initialize our file descriptor sets>>
+	<<Initialize [[startTime]] and [[waitTime]]>>
+	<<Check that all specified file descriptors are valid or [[return -1]]>>
+	<<Call [[pre_select]] for all file descriptors>>
+		
+	do {
+		<<Poll file descriptors>>
+		
+		if (count)
+			break;
+
+		if (waitTime) {
+			if (!timer)
+				timer = new GUSITimer;
+			timer->Sleep(canSleep ? (waitTime << 4) : 200);
+			GUSIContext::Yield(true);
+		} else
+			GUSIContext::Yield(false);	
+			
+		long curTime = LMGetTicks();
+		waitTime 	-= curTime-startTime;
+		startTime	= curTime;
+	}  while (waitTime > 0);
+
+	<<Call [[post_select]] for all file descriptors>>
+	<<Copy internal descriptor sets to parameters>>	
+
+	if (timer)
+		delete timer;
+
+	return count;
+}
+@ %def select
+
+<<Initialize our file descriptor sets>>=
+int 		count = 0;
+fd_set 		rd, wd, ed;
+FD_ZERO(&rd);
+FD_ZERO(&wd);
+FD_ZERO(&ed);
+@
+
+<<Initialize [[startTime]] and [[waitTime]]>>=
+long startTime, waitTime;
+
+if (timeout)
+	waitTime =  timeout->tv_sec*60 + timeout->tv_usec/16666;
+else
+	waitTime =	2000000000;	// Slightly more than a year; close enough to "no timeout"
+	
+startTime = LMGetTicks();
+@
+
+<<Check that all specified file descriptors are valid or [[return -1]]>>=
+for (s = 0; s < width ; ++s)
+	if (	(readfds && FD_ISSET(s,readfds))
+		||	(writefds && FD_ISSET(s,writefds))
+		||	(exceptfds && FD_ISSET(s,exceptfds))
+	)
+		if (!GUSIDescriptorTable::LookupSocket(s))
+			return -1;
+@
+
+<<Call [[pre_select]] for all file descriptors>>=
+for (s = 0; s < width ; ++s)
+	if (sock = GUSIDescriptorTable::LookupSocket(s)) {
+		r = readfds && FD_ISSET(s,readfds);
+		w = writefds && FD_ISSET(s,writefds);
+		e = exceptfds && FD_ISSET(s,exceptfds);
+
+		if (r || w || e)
+			canSleep = sock->pre_select(r, w, e) && canSleep;
+	}
+@
+
+<<Call [[post_select]] for all file descriptors>>=
+for (s = 0; s < width ; ++s)
+	if (sock = GUSIDescriptorTable::LookupSocket(s)) {
+		r = readfds && FD_ISSET(s,readfds);
+		w = writefds && FD_ISSET(s,writefds);
+		e = exceptfds && FD_ISSET(s,exceptfds);
+
+		if (r || w || e)
+			sock->post_select(r, w, e);
+	}
+@
+
+<<Copy internal descriptor sets to parameters>>=
+if (readfds)
+	*readfds = rd;
+if (writefds)
+	*writefds = wd;
+if (exceptfds)
+	*exceptfds = ed;
+@
+
+<<Poll file descriptors>>=
+for (s = 0; s < width ; ++s)  {
+	if (sock = GUSIDescriptorTable::LookupSocket(s)) {
+		r = false;
+		w = false;
+		e = false;
+
+		canRead = (readfds && FD_ISSET(s,readfds)) ? &r : nil;
+		canWrite = (writefds && FD_ISSET(s,writefds)) ? &w : nil;
+		canExcept = (exceptfds && FD_ISSET(s,exceptfds)) ? &e : nil;
+
+		if (canRead || canWrite || canExcept) {
+			if (sock->select(canRead, canWrite, canExcept))
+				++count;
+
+			if (r)
+				FD_SET(s,&rd);
+			if (w)
+				FD_SET(s,&wd);
+			if (e)
+				FD_SET(s,&ed);
+		}
+	}
+}
+@
+
+<<Socket function wrappers>>=
+int getsockname(int s, struct sockaddr *name, int *namelen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->getsockname(name, namelen);
+}
+
+int getpeername(int s, struct sockaddr *name, int *namelen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->getpeername(name, namelen);
+}
+@ %def getsockname getpeername
+
+<<Socket function wrappers>>=
+int shutdown(int s, int how)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->shutdown(how);
+}
+@ %def shutdown
+
+Bit of trivia: [[ioctl]] is actually not a POSIX function.
+<<Socket function wrappers>>=
+int ioctl(int s, unsigned long request, ...)
+{
+	va_list arglist;
+	va_start(arglist, request);
+
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+	
+	return sock->ioctl(request, arglist);
+}
+@ %def ioctl
+
+The length argument should eventually become a [[socklen_t]].
+<<Socket function wrappers>>=
+int getsockopt(int s, int level, int optname, void *optval, int * optlen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->getsockopt(level, optname, optval, optlen);
+}
+@ %def getsockopt
+
+<<Socket function wrappers>>=
+int setsockopt(int s, int level, int optname, const void *optval, int optlen)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock->setsockopt(level, optname, (void *) optval, optlen);
+}
+@ %def setsockopt
+
+<<Socket function wrappers>>=
+int ftruncate(int s, off_t offset)
+{
+	<<Translate descriptor [[s]] to [[GUSISocket * sock]] or return [[-1]]>>
+
+	return sock ? sock->ftruncate(offset) : -1;
+}
+@ %def ftruncate
+
+While [[sleep]] is a POSIX function, [[usleep]] is not.
+<<Socket function wrappers>>=
+void usleep(u_int useconds)
+{
+	if (!useconds) {
+		GUSIContext::Yield(false);
+		
+		return;
+	}
+	GUSITimer * timer = new GUSITimer;
+	timer->MicroSleep(useconds);
+	GUSIContext::Yield(true);
+	delete timer;
+	
+	return;
+}
+@ %def usleep
+
+\end{document}

@@ -1,0 +1,397 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIDevice.nw		-	Devices
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIFactory.nw,v $
+% Revision 1.1  1996/12/16 02:12:40  neeri
+% TCP Sockets sort of work
+%
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{Devices}
+
+Similar to the creation of sockets, operations on files like opening or
+renaming them need to be dispatched to a variety of special cases (Most of
+them of the form "Dev:" preceded by a device name). Analogous to the
+[[GUSISocketFactory]] subclasses registered in a [[GUSISocketDomainRegistry]],
+we therefore have subclasses of [[GUSIDevice]] registered in a 
+[[GUSIDeviceRegistry]], although the details of the two registries are
+quite different.
+
+During resolution of a file name, the name and information about it is passed
+around in a [[GUSIFileToken]].
+<<GUSIDevice.h>>=
+#ifndef _GUSIDevice_
+#define _GUSIDevice_
+
+#ifdef GUSI_SOURCE
+
+#include "GUSISocket.h"
+#include "GUSIFileSpec.h"
+
+<<Definition of class [[GUSIFileToken]]>>
+<<Definition of class [[GUSIDeviceRegistry]]>>
+<<Definition of class [[GUSIDevice]]>>
+
+<<Inline member functions for class [[GUSIDeviceRegistry]]>>
+
+#endif /* GUSI_SOURCE */
+
+#endif // _GUSIDevice_
+@
+
+<<GUSIDevice.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIDevice.h"
+#include "GUSIMacFile.h"
+#include "GUSIDiag.h"
+
+#include <sys/fcntl.h>
+
+<<Member functions for class [[GUSIFileToken]]>>
+<<Member functions for class [[GUSIDevice]]>>
+<<Member functions for class [[GUSIDeviceRegistry]]>>
+@
+
+\subsection{Definition of [[GUSIFileToken]]}
+
+A [[GUSIFileToken]] consists of a pointer to the name as a C string, of a pointer
+to the [[GUSIDevice]] the token resolves to, and, if the token refers to a
+file name rather than a device name, a pointer to a [[GUSIFileSpec]]. Since 
+depending on the call, different [[GUSIDevice]] subclasses may handle it, a
+request code has to be passed to the constructor, too.
+<<Definition of class [[GUSIFileToken]]>>=
+class GUSIDevice;
+
+class GUSIFileToken {
+public:
+	enum Request {
+		<<Requests for [[GUSIFileToken]]>>
+		kNoRequest
+	};
+	
+	GUSIFileToken(const char * path, Request request, bool useAlias = false);
+	GUSIFileToken(const GUSIFileSpec & spec, Request request);
+	GUSIFileToken(short fRefNum, Request request);
+	
+	bool	 		IsFile() 		const { return fIsFile; 	}
+	bool	 		IsDevice() 		const { return !fIsFile; 	}
+	Request			WhichRequest()	const { return fRequest;	}	
+	GUSIDevice *	Device()		const {	return fDevice;		}
+	const char *	Path()			const { return fPath;		}
+	
+	<<Conversion operators for [[GUSIFileToken]]>>
+private:
+	friend class pointer;
+	friend class const_pointer;
+	
+	GUSIFileSpec	fFile;
+	GUSIDevice * 	fDevice;
+	const char *	fPath;
+	bool			fIsFile;
+	Request			fRequest;
+};
+@ %def GUSIFileToken
+
+<<Conversion operators for [[GUSIFileToken]]>>=
+operator 		GUSIFileSpec &()	  	{ return fFile;		}
+operator const 	GUSIFileSpec &() const	
+	{ const GUSIFileSpec & spec(fFile); return spec;		}
+operator const 	FSSpec &() const 	  	
+	{ const GUSIFileSpec & spec(fFile); return static_cast<const FSSpec &>(spec);		}
+
+class pointer {
+public:
+	pointer(GUSIFileToken * ptr) : fPtr(ptr)	{				}
+	operator GUSIFileToken *()	const 			{ return fPtr;	}
+	operator GUSIFileSpec *() 	const	
+		{ GUSIFileSpec & spec(*fPtr); return &spec;				}
+	operator const FSSpec *() 	const	
+		{ GUSIFileSpec & spec(*fPtr); return &spec;				}
+private:
+	GUSIFileToken * fPtr;
+};
+pointer operator&()				{	return pointer(this);	}
+
+class const_pointer {
+public:
+	const_pointer(const GUSIFileToken * ptr)  : fPtr(ptr)	{	}
+	operator const GUSIFileToken *() const 
+		{ return fPtr;											}
+	operator const GUSIFileSpec * () const
+		{ const GUSIFileSpec & spec(*fPtr);	return &spec;		}
+	operator const FSSpec * () const
+		{ const GUSIFileSpec & spec(*fPtr);	return &spec;		}
+private:
+	const GUSIFileToken * fPtr;
+};
+const_pointer operator&() const	{	return const_pointer(this);	}
+@
+
+\subsection{Definition of [[GUSIDevice]]}
+
+[[GUSIDevice]] consists of a few maintenance functions and the 
+device operations. The request dispatcher first calls [[Want()]] for
+each candidate device and as soon as it's successful, calls the specific
+operation. Devices are kept in a linked list by the [[GUSIDeviceRegistry]].
+<<Definition of class [[GUSIDevice]]>>=
+class GUSIDevice {
+public:
+	virtual bool	Want(GUSIFileToken & file);
+	
+	<<Operations for [[GUSIDevice]]>>
+protected:
+	friend class GUSIDeviceRegistry;
+	friend class GUSIDeviceRegistry::iterator;
+	
+	GUSIDevice() : fNextDevice(nil)			{}
+	virtual ~GUSIDevice()					{}
+	
+	GUSIDevice	*	fNextDevice;
+};
+@ %def GUSIDevice
+
+\subsection{Definition of [[GUSIDeviceRegistry]]}
+
+The [[GUSIDeviceRegistry]] is a singleton class registering all socket 
+domains.
+<<Definition of class [[GUSIDeviceRegistry]]>>=
+class GUSIDeviceRegistry {
+public:
+	<<Creation of [[GUSIDeviceRegistry]]>>
+	<<Operations for [[GUSIDeviceRegistry]]>>
+	<<Registration interface of [[GUSIDeviceRegistry]]>>
+	<<Iterator on [[GUSIDeviceRegistry]]>>
+protected:
+	<<Looking up a device in the [[GUSIDeviceRegistry]]>>
+private:
+	<<Privatissima of [[GUSIDeviceRegistry]]>>
+};
+@ %def GUSIDeviceRegistry
+
+The only instance of [[GUSIDeviceRegistry]] is, as usual, obtained by calling
+[[Instance()]]. 
+<<Creation of [[GUSIDeviceRegistry]]>>=
+static  GUSIDeviceRegistry *	Instance();
+@ %def GUSIDeviceRegistry::Instance
+
+[[AddDevice()]] and [[RemoveDevice()]] add and remove a [[GUSIDevice]]. 
+<<Registration interface of [[GUSIDeviceRegistry]]>>=
+void AddDevice(GUSIDevice * device);
+void RemoveDevice(GUSIDevice * device);
+@ %def GUSIDeviceRegistry::AddDevice GUSIDeviceRegistry::RemoveDevice 
+
+On construction, a [[GUSIFileToken]] looks up the appropriate device in the
+[[GUSIDeviceRegistry]].
+<<Looking up a device in the [[GUSIDeviceRegistry]]>>=
+friend class GUSIFileToken;
+
+GUSIDevice *	Lookup(GUSIFileToken & file);
+@
+
+It is convenient to define iterators to iterate across all devices.
+<<Iterator on [[GUSIDeviceRegistry]]>>=
+class iterator;
+
+iterator &		begin();
+iterator &		end();
+@ %def GUSIDeviceRegistry::iterator
+
+\subsection{Operations on Devices}
+
+The [[open()]] operation creates a new socket for the specified path or file
+specification.
+<<Requests for [[GUSIFileToken]]>>=
+kWillOpen,
+<<Operations for [[GUSIDevice]]>>=
+virtual GUSISocket * open(GUSIFileToken & file, int flags);
+<<Operations for [[GUSIDeviceRegistry]]>>=
+GUSISocket * open(const char * path, int flags);
+@
+
+\subsection{Implementation of [[GUSIFileToken]]}
+
+Identifying a name starting with "Dev:" as a file or a device is a dangerous job.
+Currently, there is no possibility to entirely disable device interpretation, so 
+we're using the following heuristics in order to minimize conflicts with real file
+names:
+
+\begin{itemize}
+\item Any name corresponding to an existing file is a file
+\item Any name not recognized by any device domain is a file
+\end{itemize}
+
+<<Member functions for class [[GUSIFileToken]]>>=
+static bool IsDevice(const char * path)
+{
+	return 	(	
+		(path[0] | 0x20) == 'd'
+	&& (path[1] | 0x20) == 'e'
+	&& (path[2] | 0x20) == 'v'
+	&& path[3] == ':');
+}
+
+GUSIFileToken::GUSIFileToken(const char * path, Request request, bool useAlias)
+	: fPath(path), fFile(path, useAlias), fDevice(nil), fRequest(request), fIsFile(false)
+{
+	if (!::IsDevice(path) || (!fFile.Error() && fFile.Exists()))
+		goto treatAsFile;
+
+	if (fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this))
+		return;
+
+treatAsFile:	
+	fIsFile = true;
+	fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this);
+}
+@
+
+The other constructors of [[GUSIFileToken]] are always called for real files
+and thus present no ambiguities.
+<<Member functions for class [[GUSIFileToken]]>>=
+GUSIFileToken::GUSIFileToken(const GUSIFileSpec & spec, Request request)
+	: fPath(nil), fFile(spec), fDevice(nil), fRequest(request), fIsFile(true)
+{
+	fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this);
+}
+
+GUSIFileToken::GUSIFileToken(short fRefNum, Request request)
+	: fPath(nil), fFile(fRefNum), fDevice(nil), fRequest(request), fIsFile(true)
+{
+	fDevice = GUSIDeviceRegistry::Instance()->Lookup(*this);
+}
+@
+
+\subsection{Implementation of [[GUSIDevice]]}
+
+By default, a device wants no files.
+<<Member functions for class [[GUSIDevice]]>>=
+bool	GUSIDevice::Want(GUSIFileToken &)
+{
+	return false;
+}
+@
+
+Since individual devices are free to opt out of every operation, we have to 
+implement them all as empty functions here. Calling any of these functions is
+an internal error.
+<<This should not happen, fail assertion and return [[EOPNOTSUPP]]>>=
+{
+	GUSI_SASSERT_INTERNAL(false, "Undefined device operation");
+	
+	return GUSISetPosixError(EOPNOTSUPP);
+}
+<<Member functions for class [[GUSIDevice]]>>=
+GUSISocket * GUSIDevice::open(GUSIFileToken &, int)
+{
+	GUSI_SASSERT_INTERNAL(false, "Undefined device operation");
+
+	return nil;
+}
+@
+
+\subsection{Implementation of [[GUSIDeviceRegistry]]}
+
+<<Privatissima of [[GUSIDeviceRegistry]]>>=
+static GUSIDeviceRegistry *	sInstance;
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+GUSIDeviceRegistry *	GUSIDeviceRegistry::sInstance;
+<<Inline member functions for class [[GUSIDeviceRegistry]]>>=
+inline GUSIDeviceRegistry * GUSIDeviceRegistry::Instance()
+{
+	if (!sInstance)
+		sInstance = new GUSIDeviceRegistry();
+	return sInstance;
+}
+@
+
+Devices are stored in a linked list. On creation of the registry, it immediately
+registers the instance for plain Macintosh file sockets, to which pretty much all
+operations default. This device will never refuse any request.
+<<Privatissima of [[GUSIDeviceRegistry]]>>=
+GUSIDevice *	fFirstDevice;
+GUSIDeviceRegistry();
+@ %def GUSIDeviceRegistry::fFirstDevice
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+GUSIDeviceRegistry::GUSIDeviceRegistry()
+	: fFirstDevice(nil)
+{
+	AddDevice(GUSIMacFileDevice::Instance());
+}
+@
+
+[[AddDevice()]] and [[RemoveDevice()]] add and remove a [[GUSIDevice]].
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+void GUSIDeviceRegistry::AddDevice(GUSIDevice * device)
+{
+	device->fNextDevice = fFirstDevice;
+	fFirstDevice		= device;
+}
+
+void GUSIDeviceRegistry::RemoveDevice(GUSIDevice * device)
+{
+	if (fFirstDevice == device)
+		fFirstDevice = device->fNextDevice;
+	else
+		for (iterator dev = begin(); dev != end(); ++dev)
+			if (dev->fNextDevice == device) {
+				dev->fNextDevice = device->fNextDevice;
+				
+				break;
+			}
+}
+@
+
+To look up, we iterate through all devices.
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+GUSIDevice * GUSIDeviceRegistry::Lookup(GUSIFileToken & file)
+{
+	for (iterator dev = begin(); dev != end(); ++dev)
+		if (dev->Want(file))
+			return &(*dev);
+	
+	return static_cast<GUSIDevice *>(nil);
+}
+@
+
+<<Member functions for class [[GUSIDeviceRegistry]]>>=
+GUSISocket * GUSIDeviceRegistry::open(const char * path, int flags)
+{
+	GUSIFileToken	file(path, GUSIFileToken::kWillOpen, (flags & O_ALIAS) != 0);
+	
+	return file.Device()->open(file, flags);
+}
+@
+
+The [[GUSIDeviceRegistry]] forward iterator is simple.
+<<Inline member functions for class [[GUSIDeviceRegistry]]>>=
+class GUSIDeviceRegistry::iterator {
+public:
+	iterator(GUSIDevice * device = 0) : fDevice(device) {}
+	GUSIDeviceRegistry::iterator & operator++()		
+		{ fDevice = fDevice->fNextDevice; return *this; 					}
+	GUSIDeviceRegistry::iterator operator++(int)
+		{ GUSIDeviceRegistry::iterator old(*this); fDevice = fDevice->fNextDevice; return old; 	}
+	bool operator==(const GUSIDeviceRegistry::iterator other) const
+								{ return fDevice==other.fDevice; 			}
+	GUSIDevice & operator*()	{ return *fDevice;							}
+	GUSIDevice * operator->()	{ return fDevice;							}
+private:
+	GUSIDevice *				fDevice;
+};
+
+inline GUSIDeviceRegistry::iterator & GUSIDeviceRegistry::begin()		
+{ 
+	return GUSIDeviceRegistry::iterator(fFirstDevice);	
+}
+
+inline GUSIDeviceRegistry::iterator & GUSIDeviceRegistry::end()		
+{ 
+	return GUSIDeviceRegistry::iterator();				
+}
+@
+\end{document}

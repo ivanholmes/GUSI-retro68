@@ -1,0 +1,1127 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Project	:	GUSI				-	Grand Unified Socket Interface
+% File		:	GUSIFileSpec.nw		-	File specifications
+% Author	:	Matthias Neeracher
+% Language	:	C++
+% 
+% $Log: GUSIFactory.nw,v $
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentstyle[noweb]{article}
+\begin{document}
+\section{File specifications}
+
+While the Macintosh toolbox has a convenient type [[FSSpec]] to pass to
+file system routines, it lacks manipulation functions. We provide them here.
+This module has been known under a different name and with different data types
+in GUSI 1.
+<<GUSIFileSpec.h>>=
+#ifndef _GUSIFileSpec_
+#define _GUSIFileSpec_
+
+#include <Types.h>
+#include <Files.h>
+#include <Folders.h>
+
+#include <string.h>
+
+// @<<Plain C declarations for [[GUSIFileSpec]]@>>
+
+#ifdef GUSI_SOURCE
+
+#include "GUSIBasics.h"
+
+<<Definition of class [[GUSICatInfo]]>>
+<<Definition of class [[GUSIFileSpec]]>>
+
+<<Inline member functions for class [[GUSICatInfo]]>>
+<<Inline member functions for class [[GUSIFileSpec]]>>
+
+#endif /* GUSI_SOURCE */
+
+#endif // GUSIFileSpec
+@
+
+<<GUSIFileSpec.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIFileSpec.h"
+
+#include <PLStringFuncs.h>
+#include <Errors.h>
+#include <TextUtils.h>
+#include <Resources.h>
+#include <Memory.h>
+#include <Aliases.h>
+
+#include <ctype.h>
+#include <stdlib.h>
+#include <stdio.h>
+
+<<Auxiliary functions for class [[GUSIFileSpec]]>>
+<<Member functions for class [[GUSIFileSpec]]>>
+@
+
+\subsection{Definition of [[GUSICatInfo]]}
+
+[[GUSICatInfo]] is a wrapper for [[CInfoPBRec]].
+<<Definition of class [[GUSICatInfo]]>>=
+class GUSICatInfo : public CInfoPBRec {
+public:
+	bool		IsFile() const;
+	bool		IsAlias() const;
+	bool 		DirIsExported() const;
+	bool	 	DirIsMounted() const;
+	bool	 	DirIsShared() const;
+	bool	 	HasRdPerm() const;
+	bool 		HasWrPerm() const;
+};
+@ %def GUSICatInfo
+
+
+\subsection{Definition of [[GUSIFileSpec]]}
+
+A [[GUSIFileSpec]] is a manipulation friendly version of an [[FSSpec]]. Due to
+conversion operators, a [[GUSIFileSpec]] can be used whereever a [[const FSSpec]]
+is specified. For any long term storage, [[FSSpec]] should be used rather than the
+much bulkier [[GUSIFileSpec]].
+<<Definition of class [[GUSIFileSpec]]>>=
+class GUSIFileSpec : private FSSpec {
+public:
+	<<Constructors for [[GUSIFileSpec]]>>
+	<<Error handling in [[GUSIFileSpec]]>>
+	<<Default directory handling in [[GUSIFileSpec]]>>
+	<<Converting a [[GUSIFileSpec]] to a [[FSSpec]]>>
+	<<Getting the [[GUSICatInfo]] for a [[GUSIFileSpec]]>>
+	<<Getting path names from a [[GUSIFileSpec]]>>
+	<<Alias resolution for a [[GUSIFileSpec]]>>
+	<<Manipulating a [[GUSIFileSpec]]>>
+	<<Comparing two [[GUSIFileSpec]] objects>>
+protected:
+	<<Privatissima of [[GUSIFileSpec]]>>
+};
+@ %def GUSIFileSpec
+
+A [[GUSIFileSpec]] can be constructed in lots of different ways. Most of the 
+constructors have a final argument [[useAlias]] that, when [[true]], suppresses
+resolution of leaf aliases.
+
+First, two trivial cases: The default constructor and the copy constructor, which
+do exactly what you'd expect them to do.
+<<Constructors for [[GUSIFileSpec]]>>=
+GUSIFileSpec()	{}
+GUSIFileSpec(const GUSIFileSpec & spec);
+@
+
+The [[FSSpec]] conversion is almost a copy constructor, but by default resolves
+leaf aliases.
+<<Constructors for [[GUSIFileSpec]]>>=
+GUSIFileSpec(const FSSpec & spec, bool useAlias = false);
+@
+
+A number of convenience constructors let you construct a [[GUSIFileSpec]] from
+various components.
+<<Constructors for [[GUSIFileSpec]]>>=
+// Construct from volume reference number, directory ID & file name
+GUSIFileSpec(short vRefNum, long parID, ConstStr31Param name, bool useAlias = false);
+
+// Construct from working directory & file name
+GUSIFileSpec(short wd, ConstStr31Param name, bool useAlias = false);
+
+// Construct from full or relative path
+GUSIFileSpec(const char * path, bool useAlias = false);
+	
+// Construct from open file reference number
+explicit GUSIFileSpec(short fRefNum);
+@
+
+Finally, there is a constructor for constructing a [[GUSIFileSpec]] for one of
+the folders obtainable with [[FindFolder()]].
+<<Constructors for [[GUSIFileSpec]]>>=
+GUSIFileSpec(OSType object, short vol = kOnSystemDisk);
+@
+
+All [[GUSIFileSpecs]] share a single error variable from which the last error
+is available.
+<<Error handling in [[GUSIFileSpec]]>>=
+static OSErr		Error();
+					operator void*() const;
+bool				operator!() const;
+@
+
+While earlier versions of GUSI maintained a notion of "current directory" that
+was independent of the HFS default directory, there is no such distinction anymore
+in GUSI 2. [[SetDefaultDirectory]] sets the default directory to [[vRefNum, dirID]].
+[[GetDefaultDirectory]] sets [[vRefNum,dirID]] to the default directory. Neither
+routine affects the [[name]]. [[GetVolume]] gets the named or indexed volume.
+<<Default directory handling in [[GUSIFileSpec]]>>=
+OSErr	SetDefaultDirectory() const;
+OSErr	GetDefaultDirectory();
+OSErr	GetVolume(short index = -1);
+@
+
+Conversions of [[GUSIFileSpec]] to [[FSSpec]] values and references is, of course, 
+simple. Pointers are a bit trickier; we define an custom [[operator&]] and two 
+smart pointer classes. [[operator->()]], however, is simpler.
+<<Converting a [[GUSIFileSpec]] to a [[FSSpec]]>>=
+operator const FSSpec &() const;
+
+class pointer {
+public:
+	pointer(GUSIFileSpec * ptr);
+	operator GUSIFileSpec *() const;
+	operator const FSSpec *() const;
+private:
+	GUSIFileSpec * ptr;
+};
+pointer operator&();
+
+class const_pointer {
+public:
+	const_pointer(const GUSIFileSpec * ptr);
+	operator const GUSIFileSpec *() const;
+	operator const FSSpec *() const;
+private:
+	const GUSIFileSpec * ptr;
+};
+const_pointer operator&() const;
+
+const FSSpec * operator->() const;
+@
+
+Each [[GUSIFileSpec]] has an implicit [[GUSICatInfo]] record associated with it.
+[[CatInfo()]] calls [[FSpGetCatInfo()]] fs the record is not already valid and
+returns a pointer to the record. [[DirInfo()]] replaces the [[GUSIFileSpec]] by 
+the specification of its parent directory and returns a pointer to information 
+about the parent. Both calls return a [[nil]] pointer if the object does not exist.
+If all you are interested in is whether the object exists, call [[Exists()]].
+<<Getting the [[GUSICatInfo]] for a [[GUSIFileSpec]]>>=
+const GUSICatInfo * CatInfo(short index);
+const GUSICatInfo * DirInfo();
+const GUSICatInfo * CatInfo() const;
+bool	Exists() const;
+@
+
+In many POSIXish contexts, it's necessary to specify path names with C string. 
+Although this practice is dangerous on a Mac, we of course have to conform to
+it. The basic operations are getting a full path and getting a path relative to
+a directory (the current directory by default).
+<<Getting path names from a [[GUSIFileSpec]]>>=
+char *	FullPath() const;
+char *	RelativePath() const;
+char *	RelativePath(const FSSpec & dir) const;
+@
+
+If the path ultimately is going to flow back into a GUSI routine again, it is 
+possible to simply encode the [[GUSIFileSpec]] in ASCII. This is fast and reliable,
+but you should of course not employ it with any non-GUSI destination routine and 
+should never store such a part across a reboot. The standard [[GUSIFileSpec]] 
+constructors for paths will accept encoded paths.
+
+The encoding is defined as:
+
+\begin{itemize}
+\item 1 byte:   DC1  (ASCII 0x11)
+\item 4 bytes:  Volume reference number in zero-padded hex
+\item 8 bytes:  Directory ID in zero-padded hex
+\item n bytes:  Partial pathname, starting with ':'
+\end{itemize}
+<<Getting path names from a [[GUSIFileSpec]]>>=
+char *	EncodedPath() const;
+@
+
+Most aliases are resolved implicitely, but occasionally you may want to do
+explicit resolution. [[Resolve]] resolves an alias. If [[gently]] is set, 
+nonexistent target files of aliases don't cause an error to be returned.
+<<Alias resolution for a [[GUSIFileSpec]]>>=
+OSErr	Resolve(bool gently = true);
+@
+
+[[AliasPath]] returns the path an alias points to without mounting any volumes. 
+<<Alias resolution for a [[GUSIFileSpec]]>>=
+char *	AliasPath() const;
+@
+
+A major feature of the [[GUSIFileSpec]] class is the set of operators for
+manipulating a file specification.
+
+[[operator--]] replaces a file specification with the directory specification of
+its parent.
+<<Manipulating a [[GUSIFileSpec]]>>=
+GUSIFileSpec &	operator--();
+@
+
+[[operator++]] sets the [[dirID]] of a directory specification to the ID of the
+directory.
+<<Manipulating a [[GUSIFileSpec]]>>=
+GUSIFileSpec &	operator++();
+@
+
+The two versions of [[operator+=]], which internally both call [[AddPathComponent]],
+replace a directory specification with the specification
+<<Manipulating a [[GUSIFileSpec]]>>=
+GUSIFileSpec &	AddPathComponent(const char * name, int length, bool fullSpec);
+GUSIFileSpec &	operator+=(ConstStr31Param name);
+GUSIFileSpec &	operator+=(const char * name);
+@
+
+[[operator+]] provides a non-destructive variant of [[operator+=]].
+<<Manipulating a [[GUSIFileSpec]]>>=
+friend GUSIFileSpec operator+(const FSSpec & spec, ConstStr31Param name);
+friend GUSIFileSpec operator+(const FSSpec & spec, const char * name);
+@
+
+Array access replaces the file specification with the [[index]]th object in the
+{\em parent directory} of the specification (allowing the same specification to
+be reused for reading a directory).
+<<Manipulating a [[GUSIFileSpec]]>>=
+GUSIFileSpec & operator[](short index);
+@
+
+Two [[GUSIFileSpecs]] can be compared for (in)equality.
+<<Comparing two [[GUSIFileSpec]] objects>>=
+friend bool operator==(const GUSIFileSpec & one, const GUSIFileSpec & other);
+@
+
+[[IsParentOf]] determines whether the object specifies a parent directory of 
+[[other]].
+<<Comparing two [[GUSIFileSpec]] objects>>=
+bool	IsParentOf(const GUSIFileSpec & other) const;
+@
+
+\subsection{Implementation of [[GUSICatInfo]]}
+
+All of the member functions for [[GUSICatInfo]] are inline.
+<<Inline member functions for class [[GUSICatInfo]]>>=
+inline bool GUSICatInfo::IsFile() const
+{
+	return !(dirInfo.ioFlAttrib & 0x10);
+}
+
+inline bool GUSICatInfo::IsAlias() const
+{
+	return
+		!(hFileInfo.ioFlAttrib & 0x10) &&
+		(hFileInfo.ioFlFndrInfo.fdFlags & (1 << 15));
+}
+
+inline bool GUSICatInfo::DirIsExported() const
+{
+	return (hFileInfo.ioFlAttrib & 0x20);
+}
+
+inline bool GUSICatInfo::DirIsMounted() const
+{
+	return (hFileInfo.ioFlAttrib & 0x08);
+}
+
+inline bool GUSICatInfo::DirIsShared() const
+{
+	return (hFileInfo.ioFlAttrib & 0x04);
+}
+
+inline bool GUSICatInfo::HasRdPerm() const
+{
+	return !(dirInfo.ioACUser & 0x02);
+}
+
+inline bool GUSICatInfo::HasWrPerm() const
+{
+	return !(dirInfo.ioACUser & 0x04);
+}
+@
+
+\subsection{Implementation of [[GUSIFileSpec]]}
+
+[[sError]] contains the error code for failed calls. [[Error]] returns the value.
+<<Privatissima of [[GUSIFileSpec]]>>=
+static OSErr	sError;
+<<Member functions for class [[GUSIFileSpec]]>>=
+OSErr GUSIFileSpec::sError;
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline OSErr GUSIFileSpec::Error()
+{
+	return sError;
+}
+
+inline GUSIFileSpec::operator void*() const
+{
+	return (void *)!sError;
+}
+
+inline bool GUSIFileSpec::operator!() const
+{
+	return sError!=0;
+}
+@
+
+For path name constructions, a sometimes large scratch area is needed which is 
+maintained in [[sScratch]]. A scratch request preserves a preexisting scratch area
+at the {\em end} of the new area if [[extend]] is nonzero.
+<<Privatissima of [[GUSIFileSpec]]>>=
+static char *		sScratch;
+static long			sScratchSize;
+
+static char *		CScratch(bool extend = false);
+static StringPtr	PScratch();
+<<Member functions for class [[GUSIFileSpec]]>>=
+char *	GUSIFileSpec::sScratch;
+long	GUSIFileSpec::sScratchSize;
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline StringPtr GUSIFileSpec::PScratch()
+{
+	return (StringPtr) CScratch();
+}
+<<Member functions for class [[GUSIFileSpec]]>>=
+char * GUSIFileSpec::CScratch(bool extend)
+{
+	if (extend) {
+		char * newScratch = NewPtr(sScratchSize + 64);
+		if (!newScratch)
+			return nil;
+		BlockMove(sScratch, newScratch+64, sScratchSize);
+		sScratchSize += 64;
+		DisposePtr(sScratch);
+		
+		return sScratch = newScratch;
+	} else if (!sScratchSize)
+		if (sScratch = NewPtr(256))
+			sScratchSize = 256;
+
+	return sScratch;
+}
+@
+
+A [[GUSIFileSpec]] has a [[GUSICatInfo]] embedded and a flag [[fValidInfo]] indicating
+that it is valid. 
+<<Privatissima of [[GUSIFileSpec]]>>=
+GUSICatInfo		fInfo;
+bool			fValidInfo;
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(const GUSIFileSpec & spec)
+	: fValidInfo(false)
+{
+	vRefNum = spec.vRefNum;
+	parID   = spec.parID;
+	if (*spec.name < 64)
+		PLstrcpy(name, spec.name);
+	sError	= noErr;
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(const FSSpec & spec, bool useAlias)							
+	: fValidInfo(false)
+{
+	vRefNum = spec.vRefNum;
+	parID   = spec.parID;
+	if (*spec.name < 64)
+		PLstrcpy(name, spec.name);
+	sError	= noErr;
+
+	if (!useAlias)
+		Resolve();
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(short vRefNum, long parID, ConstStr31Param name, bool useAlias)
+	: fValidInfo(false)
+{
+	OSErr	err;
+	
+	if ((err = FSMakeFSSpec(vRefNum, parID, name, this)) && (err != fnfErr)) {
+		this->vRefNum	=	vRefNum;
+		this->parID		=	parID;
+		memcpy(this->name, name, *name+1);
+	}
+	sError	= noErr;
+	
+	if (!useAlias)
+		Resolve();	
+		
+	if (EqualString(this->name, name, false, true))
+		memcpy(this->name, name, *name+1);		
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(short wd, ConstStr31Param name, bool useAlias)
+	: fValidInfo(false)
+{
+	OSErr	err;
+	
+	sError	= noErr;
+	if ((err = FSMakeFSSpec(wd, 0, name, this)) && (err != fnfErr)) {
+		WDPBRec	wdPB;
+		
+		wdPB.ioNamePtr 	= nil;
+		wdPB.ioVRefNum 	= wd;
+		wdPB.ioWDIndex 	= 0;
+		wdPB.ioWDProcID = 0;
+		
+		/* Change the Working Directory number in vRefnum into a real vRefnum */
+		/* and DirID. The real vRefnum is returned in ioVRefnum, and the real */
+		/* DirID is returned in ioWDDirID. */
+		
+		if (sError = PBGetWDInfoSync(&wdPB))
+			return;
+		
+		vRefNum	= wdPB.ioWDVRefNum;
+		parID	= wdPB.ioWDDirID;
+		memcpy(this->name, name, *name+1);
+	}
+	
+	if (!useAlias)
+		Resolve();
+		
+	if (EqualString(this->name, name, false, true))
+		memcpy(this->name, name, *name+1);		
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(OSType object, short vol)
+	: fValidInfo(false)
+{
+	sError = FindFolder(vol, object, true, &vRefNum, &parID);
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(short fRefNum)
+	: fValidInfo(false)
+{
+	FCBPBRec			fcb;
+
+	fcb.ioNamePtr	= 	name;
+	fcb.ioRefNum	=	fRefNum;
+	fcb.ioFCBIndx	= 	0;
+
+	if (sError = PBGetFCBInfoSync(&fcb))
+		return;
+
+	vRefNum 	=	fcb.ioFCBVRefNum;
+	parID		=	fcb.ioFCBParID;
+}
+@
+
+The pathname constructor is by far the most complex constructor. This code is also
+probably not portable to Rhapsody, whatever and whenever that will be.
+
+To minimize the number of [[CatInfo]] calls necessary, the [[fullSpec]] variable
+reflects whether the entire [[FSSpec]] under construction or only the [[vRefNum]]
+and [[parID]] are valid.
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec::GUSIFileSpec(const char * path, bool useAlias)
+	: fValidInfo(false)
+{
+	const char *	nextPath;
+	bool			fullSpec	= 	false;
+	
+	vRefNum = 0;
+	parID	= 0;
+	
+	<<Try decoding the path as an encoded [[FSSpec]]>>
+	<<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>	
+	
+	<<Determine the starting directory of the path>>
+
+	while (*path && !sError) {
+		if (*path == ':')	{
+			<<Walk directories upwards>>
+		} else {
+			fullSpec = true;
+			if (nextPath = strchr(path, ':')) {
+				AddPathComponent(path, nextPath-path, fullSpec);
+				path = nextPath+1;
+			} else {
+				AddPathComponent(path, strlen(path), fullSpec);
+				break;
+			}
+		}
+	}
+	if (!sError && !fullSpec)
+		--(*this);
+	if (!sError && !useAlias)
+		Resolve();
+}
+@
+
+First, we test whether the path represents an encoded [FSSpec]]. This is potentially
+ambiguous, but no sane person would start a disk name with DC1. The [[ReadHex]] function,
+which only works on big endian machines, reads a specified number of hex digits.
+<<Auxiliary functions for class [[GUSIFileSpec]]>>=
+bool ReadHex(const char * path, int bytes, char * result) 
+{
+	char hexbyte[3];
+	hexbyte[2] = 0;
+	while (bytes--) {
+		hexbyte[0] = *path++; hexbyte[1] = *path++;
+		if (isxdigit(hexbyte[0]) && isxdigit(hexbyte[1]))
+			*result = (char) strtol(hexbyte, nil, 16);
+		else
+			return false;
+	}
+	return true;
+}
+<<Try decoding the path as an encoded [[FSSpec]]>>=
+if (*path == 0x11 && path[13] == ':')			// Magic DC1 character
+	if (
+		!ReadHex(path+1, 2, (char *)&vRefNum) || !ReadHex(path+5, 4, (char *)&parID)
+	) {
+		vRefNum = 0;
+		parID   = 0;
+	} else
+		path += 13;
+@
+
+<<Try converting the path with [[FSMakeFSSpec]] and [[return]]>>=
+int 		pathLen = strlen(path);
+StringPtr	ppath  	= PScratch();
+if (pathLen < 256 && ppath) {
+	memcpy(ppath+1, path, ppath[0] = pathLen);
+	
+	switch (sError = FSMakeFSSpec(vRefNum, parID, ppath, this)) {
+	case fnfErr:
+		sError = noErr;
+		
+		return;
+	case noErr:
+		if (!useAlias)
+			Resolve();
+
+		while ((nextPath = strchr(path, ':')) && nextPath[1])
+			path = nextPath+1;
+		memcpy(ppath+1, path, ppath[0] = strlen(path) - (nextPath != 0));
+		if (EqualString(name, ppath, false, true))
+			memcpy(name, ppath, ppath[0]+1);		
+		
+		return;
+	default:
+		break;
+	}
+}
+@
+
+<<Determine the starting directory of the path>>=
+if (path[0] == ':' || !(nextPath = strchr(path, ':'))) {
+	if (!vRefNum && !parID)
+		GetDefaultDirectory();
+	
+	if (*path == ':')
+		++path;
+} else {
+	if (nextPath - (char *) path > 62) {
+		sError = bdNamErr;
+		
+		return;
+	}
+
+	memcpy(this->name+1, (char *) path, *this->name = nextPath - path);
+		
+	if (GetVolume())
+		return;
+	
+	path = nextPath + 1;
+}
+@
+
+Going upwards is a bit more complicated than might seem necessary at first, because
+if [["a:b"]] is an alias pointing to [["c:d:e:"]], we want a:b::"]] to be the same as 
+[["c:d:"]].
+<<Walk directories upwards>>=
+if (!fullSpec)
+	--(*this);
+if (!sError)
+	Resolve();
+fullSpec = false;
+while (!sError && *++path == ':')
+	--(*this);
+@
+
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline OSErr GUSIFileSpec::SetDefaultDirectory() const
+{
+	return sError = HSetVol(nil, vRefNum, parID);
+}
+
+inline OSErr GUSIFileSpec::GetDefaultDirectory()
+{
+	name[0] 		= 0;
+	fValidInfo		= false;
+	return sError 	= HGetVol(nil, &vRefNum, &parID);
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+OSErr GUSIFileSpec::GetVolume(short index)
+{
+	fValidInfo	=	false;
+	if (name[0] || index>=0) {
+		ParamBlockRec	vol;
+		
+		vol.volumeParam.ioVRefNum	=	vRefNum;
+		vol.volumeParam.ioNamePtr	=	index ? name : nil;
+		vol.volumeParam.ioVolIndex	=	index;
+		
+		if (sError = PBGetVInfoSync(&vol))
+			return sError;
+		
+		vRefNum	=	vol.volumeParam.ioVRefNum;
+	} else {
+		sError 	= 	noErr;
+		vRefNum	= 	0;
+	}
+	parID		=	fsRtParID;
+	
+	return sError;
+}
+@
+
+For convenience, we define a fictivous parent directory of all volumes.
+<<Privatissima of [[GUSIFileSpec]]>>=
+enum { ROOT_MAGIC_COOKIE = 666 };
+@
+
+[[operator--]] replaces file specifications with their parent directory, volumes with
+the root pseudo directory.
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec & GUSIFileSpec::operator--()
+{
+	if (parID == fsRtParID) {
+		vRefNum 	= ROOT_MAGIC_COOKIE;
+		parID   	= 0;
+		name[0] 	= 0;
+		sError		= noErr;
+		fValidInfo	= false;
+	} else 
+		DirInfo();
+	
+	return *this;
+}
+@
+
+[[operator++]] walks down one path component.
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec & GUSIFileSpec::operator++()
+{
+	if (!parID && vRefNum == ROOT_MAGIC_COOKIE) {
+		vRefNum	=	0;
+		parID	=	fsRtParID;
+		name[0]	=	0;
+		
+		goto punt;
+	} 
+			
+   	if (!CatInfo())
+		goto punt;
+	if (fInfo.IsAlias())
+		if (Resolve() || !CatInfo())
+			goto punt;
+	if (fInfo.IsFile()) {
+		sError = afpObjectTypeErr;
+		
+		goto punt;
+	}
+	
+	parID		= fInfo.dirInfo.ioDrDirID;
+	name[0] 	= 0;
+	fValidInfo	= false;
+
+punt:	
+	return *this;
+}
+@
+
+[AddPathComponent]] is the basic operation for descending a directory hierarchy.
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec & GUSIFileSpec::AddPathComponent(const char * name, int length, bool fullSpec)
+{
+	if (length > 63) {
+		sError = bdNamErr;
+		
+		goto punt;
+	}
+
+	if (fullSpec) 
+		if (!++(*this))
+			goto punt;
+	
+	memcpy(this->name+1, name, *this->name = length);
+		
+	if (parID == fsRtParID)
+		GetVolume();
+
+punt:	
+	return *this;
+}
+@
+
+[[operator+=]] and [[operator+]] are merely wrappers around [[AddPathComponent]].
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline GUSIFileSpec &	GUSIFileSpec::operator+=(ConstStr31Param name)
+{
+	return AddPathComponent((char *) name+1, *name, true);
+}
+
+inline GUSIFileSpec &	GUSIFileSpec::operator+=(const char * name)
+{
+	return AddPathComponent(name, strlen(name), true);
+}
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec operator+(const FSSpec & spec, ConstStr31Param name)
+{
+	GUSIFileSpec	s(spec);
+	
+	return s += name;
+}
+
+GUSIFileSpec operator+(const FSSpec & spec, const char * name)
+{
+	GUSIFileSpec	s(spec);
+	
+	return s += name;
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+GUSIFileSpec & GUSIFileSpec::operator[](short index)
+{
+	if (parID == fsRtParID) 
+		GetVolume(index);
+	else 
+		CatInfo(index);
+	
+	return *this;
+}
+@
+
+The sort of information obtained depends on the [[index]] parameter.
+<<Member functions for class [[GUSIFileSpec]]>>=
+const GUSICatInfo * GUSIFileSpec::CatInfo(short index)
+{
+	if (fValidInfo && !index)	// Valid already
+		return &fInfo;
+		
+	fInfo.dirInfo.ioVRefNum 	= vRefNum;
+	fInfo.dirInfo.ioDrDirID 	= parID;
+	fInfo.dirInfo.ioNamePtr 	= (StringPtr) name;
+	fInfo.dirInfo.ioFDirIndex 	= index;
+	fInfo.dirInfo.ioACUser 		= 0;
+		
+	fValidInfo = !(sError = PBGetCatInfoSync(&fInfo)) && index>=0;
+		
+	return sError ? nil : &fInfo;
+}
+@
+
+The other variations of the call are simple.
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline const GUSICatInfo * GUSIFileSpec::CatInfo() const
+{
+	return const_cast<GUSIFileSpec *>(this)->CatInfo(0);
+}
+
+inline const GUSICatInfo * GUSIFileSpec::DirInfo()
+{
+	if (CatInfo(-1)) {
+		parID 		= fInfo.dirInfo.ioDrParID;
+		fValidInfo	= true;
+		
+		return &fInfo;
+	} else
+		return nil;
+}
+
+inline bool GUSIFileSpec::Exists() const
+{
+	return CatInfo() != nil;
+}
+@
+
+We start the path getting functions with the full path. The full and relative
+path functions are quite similar, iterating a file specification [[current]] 
+upward, accumulating the path in [[path]]. 
+<<Member functions for class [[GUSIFileSpec]]>>=
+char * GUSIFileSpec::FullPath() const
+{
+	char * 					path = CScratch();
+	GUSIFileSpec 			current(*this);
+	const GUSICatInfo * 	info 		= current.CatInfo();
+	bool					directory	= info && !info->IsFile();
+
+	if (!path) 
+		return nil;
+	*(path += sScratchSize-1) = 0;
+	
+	for (;;) {
+		if (PrependPathComponent(path, current.name, directory))
+			return nil;
+		if (current.parID == fsRtParID)
+			return path;
+		if (!--current)
+			return nil;
+		directory = true;
+	}
+}
+@
+
+Each accumulation step is preformed in [[PrependPathComponent]].
+<<Privatissima of [[GUSIFileSpec]]>>=
+OSErr PrependPathComponent(char *&path, ConstStr63Param component, bool colon) const;
+<<Member functions for class [[GUSIFileSpec]]>>=
+OSErr GUSIFileSpec::PrependPathComponent(char *&path, ConstStr63Param component, bool colon) const
+{
+	if (colon)
+		*--path = ':';
+	if (path-sScratch < *component+1) {
+		long length = sScratch+sScratchSize-path;
+		if (!CScratch(true))
+			return sError = -108;
+		path = sScratch+sScratchSize-length;
+	}
+	memcpy(path -= *component, component+1, *component);
+	return noErr;
+}
+@
+
+[[RelativePath]] works similarly, but has to compare with the stop directory
+at each step. [[GetVolume]] is called to translate all drive numbers to real
+volume numbers.
+<<Member functions for class [[GUSIFileSpec]]>>=
+char *	GUSIFileSpec::RelativePath(const FSSpec & dir) const
+{
+	GUSIFileSpec current(dir);
+	if (current.GetVolume(0))
+		return FullPath();
+	short	relVRef = current.vRefNum;
+	long	relDirID= current.parID;
+	current = *this;
+	if (current.GetVolume(0) || current.vRefNum != relVRef)
+		return FullPath();
+		
+	char * 					path 		= CScratch();
+	const GUSICatInfo * 	info 		= current.CatInfo();
+	bool					directory	= info && !info->IsFile();
+
+	if (!path) 
+		return nil;
+	if (directory && info->dirInfo.ioDrDirID == relDirID)
+		return strcpy(path, ":");
+	*(path += sScratchSize-1) = 0;
+	
+	for (;;) {
+		if (PrependPathComponent(path, current.name, directory))
+			return nil;
+		if (current.parID == relDirID) {
+			if (directory)
+				*--path = ':';
+			return path;
+		}
+		if (current.parID == fsRtParID)
+			return path;
+			if (!--current)
+			return nil;
+		directory = true;
+	}
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+char *	GUSIFileSpec::RelativePath() const
+{
+	GUSIFileSpec	here;
+	here.GetDefaultDirectory();
+	return RelativePath(here);
+}
+@
+
+Encoding is simple. Note the use of the [["%#s"]] Metrowerks specific extension.
+<<Member functions for class [[GUSIFileSpec]]>>=
+char * GUSIFileSpec::EncodedPath() const
+{
+	if (!CScratch())
+		return nil;
+
+	sprintf(sScratch, "\021%04hX%08X:%#s", vRefNum, parID, name);
+	
+	return sScratch;
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+OSErr GUSIFileSpec::Resolve(bool gently)
+{
+	const GUSICatInfo * info = CatInfo();
+	
+	if (!info || (!info->IsAlias() && (sError = resFNotFound)))
+		if (gently)
+			return sError = noErr;
+		else
+			return sError;
+
+	Boolean		isFolder;
+	Boolean		wasAlias;
+	
+	return sError = ResolveAliasFile(this, true, &isFolder, &wasAlias);
+}
+@
+
+Getting the target of an alias without resolving it is quite tricky. We have to guess
+whether the target is a file or a directory.
+<<Member functions for class [[GUSIFileSpec]]>>=
+char * GUSIFileSpec::AliasPath() const
+{
+	const GUSICatInfo * info = CatInfo();
+	if (!info || (!info->IsAlias() && (sError = resFNotFound)))
+		return nil;
+
+	char * 			path 		= CScratch();
+	if (!path) 
+		return nil;
+	*(path += sScratchSize-1) = 0;
+
+	AliasHandle	alias;
+	<<Get the [[AliasHandle]] for the alias file and detach it>>
+	bool directory;
+	<<Find out if alias points at a file or a directory>>
+	Str63 component;
+	
+	/*
+		Build path from target up to root.  Separate with colons.
+	*/
+	for (short index = 0; !(sError = GetAliasInfo(alias, index, component)); ++index)
+		if (!*component || PrependPathComponent(path, component, directory)) 
+			break;
+		else
+			directory = true;
+	
+	if (!sError && !(sError = GetAliasInfo(alias, asiVolumeName, component)))
+		PrependPathComponent(path, component, true);
+
+	DisposeHandle((Handle) alias);
+	
+	return sError ? nil : path;
+}
+@
+
+<<Get the [[AliasHandle]] for the alias file and detach it>>=
+short	oldRes	=	CurResFile();
+short	res 	= 	FSpOpenResFile(this, fsRdPerm);
+if (res == -1) {
+	sError 	= 	ResError();
+	alias	=	nil;
+} else {
+	if (alias = (AliasHandle) Get1Resource('alis', 0))
+		DetachResource((Handle) alias);
+	else
+		sError = ResError();
+	
+	CloseResFile(res);
+}
+UseResFile(oldRes);
+
+if (!alias)
+	return nil;
+@
+
+We have to guess whether the alias points at a file or a directory, but if the alias
+was constructed by GUSI or by the Finder, this guess should be correct (though not
+necessarily up to date).
+<<Find out if alias points at a file or a directory>>=
+directory = false;
+if (info->hFileInfo.ioFlFndrInfo.fdCreator == 'MACS') 
+	switch (info->hFileInfo.ioFlFndrInfo.fdType) {
+	case 'srvr':
+	case 'fadr':
+	case 'faet':
+	case 'hdsk':
+	case 'famn':
+	case 'fash':
+	case 'fdrp':
+		directory = true;
+	}
+@
+
+Comparisons are again a bit tricky because of the volume numbers.
+<<Member functions for class [[GUSIFileSpec]]>>=
+bool operator==(const GUSIFileSpec & one, const GUSIFileSpec & other)
+{
+	if (one.parID != other.parID || !EqualString(one.name, other.name, false, true))
+		return false;
+	if (one.vRefNum == other.vRefNum)
+		return true;
+	GUSIFileSpec current;
+	current = one;
+	current.GetVolume(0);
+	short vRef1 = current.vRefNum;
+	current = other;
+	current.GetVolume(0);
+	short vRef2 = current.vRefNum;
+	
+	return vRef1 == vRef2;
+}
+@
+
+<<Member functions for class [[GUSIFileSpec]]>>=
+bool	GUSIFileSpec::IsParentOf(const GUSIFileSpec & other) const
+{
+	for (GUSIFileSpec current = other; (void *)--current;)
+		if (current == *this)
+			return true;
+	
+	return false;
+}
+@
+
+Reference conversion is straightforward, as is [[operator->]].
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline GUSIFileSpec::operator const FSSpec &() const
+{
+	return *this;
+}
+inline const FSSpec * GUSIFileSpec::operator->() const
+{
+	return this;
+}
+@
+
+Pointers, however, are a trickier issue, as they might be used either as a 
+[[GUSIFileSpec *]] or as an [[FSSpec *]].
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline GUSIFileSpec::const_pointer::const_pointer(const GUSIFileSpec * ptr)
+	: ptr(ptr)
+{
+}
+inline GUSIFileSpec::const_pointer::operator const GUSIFileSpec *() const
+{
+	return ptr;
+}
+inline GUSIFileSpec::const_pointer::operator const FSSpec *() const
+{
+	return &static_cast<const FSSpec &>(*ptr);
+}
+inline GUSIFileSpec::const_pointer GUSIFileSpec::operator&() const
+{
+	return const_pointer(this);
+}
+@
+[[GUSIFileSpec::pointer]] is the non-constant equivalent to [[GUSIFileSpec::const_pointer]].
+<<Inline member functions for class [[GUSIFileSpec]]>>=
+inline GUSIFileSpec::pointer::pointer(GUSIFileSpec * ptr)
+	: ptr(ptr)
+{
+}
+inline GUSIFileSpec::pointer::operator GUSIFileSpec *() const
+{
+	return ptr;
+}
+inline GUSIFileSpec::pointer::operator const FSSpec *() const
+{
+	return &static_cast<const FSSpec &>(*ptr);
+}
+inline GUSIFileSpec::pointer GUSIFileSpec::operator&()
+{
+	return pointer(this);
+}
+@
