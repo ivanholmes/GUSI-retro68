@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBasics.nw,v $
+% Revision 1.8  1999/03/17 09:05:04  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.7  1998/10/25 11:57:33  neeri
 % Ready to release 2.0a3
 %
@@ -362,6 +365,14 @@ int GUSISetMacError(OSErr error)
 		return GUSISetPosixError(EINVAL);
 	case diffVolErr:
 		return GUSISetPosixError(EXDEV);
+	case openFailed:
+		return GUSISetPosixError(ECONNREFUSED);
+	case duplicateSocket:
+		return GUSISetPosixError(EADDRINUSE);
+	case connectionTerminated:
+		return GUSISetPosixError(ECONNREFUSED);
+	case commandTimeout:
+		return GUSISetPosixError(ETIMEDOUT);		
 	default:
 		return GUSISetPosixError(EINVAL);
 	}
