@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPThread.nw,v $
+% Revision 1.8  1999/09/09 07:22:15  neeri
+% Add support for mutex and cond attribute creation/destruction
+%
 % Revision 1.7  1999/08/26 05:45:07  neeri
 % Fixes for literate edition of source code
 %
@@ -398,7 +401,7 @@ void * pthread_getspecific(pthread_key_t key);
 <<Implementation of Pthread thread specific data>>=
 void * pthread_getspecific(pthread_key_t key)
 {
-	return GUSIContext::Current()->GetSpecific(key);
+	return GUSIContext::CreateCurrent(true)->GetSpecific(key);
 }
 @ %def pthread_getspecific
 
@@ -408,7 +411,7 @@ int pthread_setspecific(pthread_key_t key, void * value);
 <<Implementation of Pthread thread specific data>>=
 int pthread_setspecific(pthread_key_t key, void * value)
 {
-	GUSIContext::Current()->SetSpecific(key, value);
+	GUSIContext::CreateCurrent(true)->SetSpecific(key, value);
 	
 	return 0;
 }
@@ -468,7 +471,7 @@ int pthread_mutex_lock(pthread_mutex_t * mutex)
 {
 	if (!*mutex)
 		*mutex = new GUSIContextQueue;
-	mutex[0]->push(GUSIContext::Current());
+	mutex[0]->push(GUSIContext::CreateCurrent(true));
 	while (mutex[0]->front() != GUSIContext::Current())
 		GUSIContext::Yield(true);
 	return 0;
@@ -482,7 +485,7 @@ int pthread_mutex_trylock(pthread_mutex_t * mutex)
 {
 	if (!*mutex)
 		*mutex = new GUSIContextQueue;
-	if (mutex[0]->empty() || mutex[0]->front() == GUSIContext::Current()) {
+	if (mutex[0]->empty() || mutex[0]->front() == GUSIContext::CreateCurrent(true)) {
 		mutex[0]->push(GUSIContext::Current());
 		
 		return 0;
@@ -497,7 +500,7 @@ int pthread_mutex_unlock(pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_mutex_unlock(pthread_mutex_t * mutex)
 {
-	if (!*mutex || mutex[0]->front() != GUSIContext::Current())
+	if (!*mutex || mutex[0]->front() != GUSIContext::CreateCurrent(true))
 		return EPERM;	// We don't hold that lock
 	mutex[0]->pop();
 	if (GUSIContext * new_boss = mutex[0]->front())
@@ -553,7 +556,7 @@ int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex);
 <<Implementation of Pthread varia>>=
 int pthread_cond_wait(pthread_cond_t * cond, pthread_mutex_t * mutex)
 {
-	if (!*mutex || mutex[0]->front() != GUSIContext::Current())
+	if (!*mutex || mutex[0]->front() != GUSIContext::CreateCurrent(true))
 		return EPERM;	// We don't hold that lock
 	mutex[0]->pop();
 	if (GUSIContext * new_boss = mutex[0]->front())
@@ -582,7 +585,7 @@ int pthread_cond_timedwait(
 		const struct timespec * patience)
 {
 	GUSITimer timer;
-	if (!*mutex || mutex[0]->front() != GUSIContext::Current())
+	if (!*mutex || mutex[0]->front() != GUSIContext::CreateCurrent(true))
 		return EPERM;	// We don't hold that lock
 	mutex[0]->pop();
 	if (GUSIContext * new_boss = mutex[0]->front())
@@ -641,7 +644,7 @@ pthread_t pthread_self(void);
 <<Implementation of Pthread varia>>=
 pthread_t pthread_self()
 {
-	return GUSIContext::Current();
+	return GUSIContext::CreateCurrent(true);
 }
 @ %def pthread_self
 

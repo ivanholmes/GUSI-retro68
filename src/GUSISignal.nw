@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.2  1999/08/26 05:45:09  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.1  1999/06/30 07:42:07  neeri
 % Getting ready to release 2.0b3
 %
@@ -489,7 +492,7 @@ int	sigaction(int signo, const struct sigaction * act, struct sigaction * oact)
 		if (proc->SetAction(signo, *act))
 			return -1;
 		else if (act->sa_handler==SIG_IGN)
-			GUSIContext::Current()->SigContext()->ClearPending(SigMask(signo));
+			GUSIContext::CreateCurrent()->SigContext()->ClearPending(SigMask(signo));
 	return 0;
 }
 @ %def sigaction
@@ -518,7 +521,7 @@ int	sigpending(sigset_t * pending)
 {
 	if (pending)
 		*pending = GUSIProcess::Instance()->SigProcess()->Pending() 
-			| GUSIContext::Current()->SigContext()->Pending();
+			| GUSIContext::CreateCurrent()->SigContext()->Pending();
 	return 0;
 }
 @ %def sigpending
@@ -527,7 +530,7 @@ int	sigpending(sigset_t * pending)
 <<POSIX functions for signal handling>>=
 int pthread_sigmask(int how, const sigset_t * mask, sigset_t * omask)
 {
-	GUSISigContext * context = GUSIContext::Current()->SigContext();
+	GUSISigContext * context = GUSIContext::CreateCurrent(true)->SigContext();
 	if (omask)
 		*omask = context->GetBlocked();
 	if (mask)
@@ -559,7 +562,7 @@ an error.
 <<POSIX functions for signal handling>>=
 int	sigsuspend(const sigset_t * mask)
 {
-	GUSISigContext * context = GUSIContext::Current()->SigContext();
+	GUSISigContext * context = GUSIContext::CreateCurrent()->SigContext();
 	sigset_t	blocksave = context->GetBlocked();
 	context->SetBlocked(*mask);
 	GUSIContext::SigSuspend();
@@ -580,7 +583,7 @@ int sigwait(const sigset_t * sigs, int * signo)
 	const sigset_t cursigs = *sigs & GUSIContext::Pending();
 	for (*signo = 1; !sigismember(&cursigs, *signo); ++*signo)
 		;
-	GUSIContext::Current()->SigContext()->ClearPending(SigMask(*signo));
+	GUSIContext::CreateCurrent()->SigContext()->ClearPending(SigMask(*signo));
 	GUSIProcess::Instance()->SigProcess()->ClearPending(SigMask(*signo));
 	
 	return 0;

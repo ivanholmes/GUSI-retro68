@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSITimer.nw,v $
+% Revision 1.6  1999/08/26 05:45:10  neeri
+% Fixes for literate edition of source code
+%
 % Revision 1.5  1999/08/02 07:02:46  neeri
 % Support for asynchronous errors and other socket options
 %
@@ -447,7 +450,7 @@ GUSITimer::TimerQueue	GUSITimer::sTimerQueue;
 GUSITimer::GUSITimer(bool wakeup, GUSIContext * context)
 {
 	if (!context)
-		context 		= GUSIContext::Current();
+		context 		= GUSIContext::CreateCurrent();
 	if (wakeup) {
 		if (!sTimerProc)
 			sTimerProc 	= NewTimerProc(GUSITimerProcEntry);
