@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.11  1999/09/09 07:18:06  neeri
+% Added support for foreign threads
+%
 % Revision 1.10  1999/08/26 05:44:59  neeri
 % Fixes for literate edition of source code
 %
@@ -223,18 +226,20 @@ public:
 	friend class GUSIProcess;
 	friend class GUSIContextFactory;
 	
-	ThreadID				ID()		{	return fThreadID;			}
+	ThreadID				ID()			{	return fThreadID;			}
 	virtual void 			Wakeup();
 	void					ClearWakeups()	{ fWakeup = false; 			}
-	GUSIProcess *			Process()	{	return fProcess;			}
-	void 					Detach()	{	fFlags |= detached;			}
+	GUSIProcess *			Process()		{	return fProcess;			}
+	void 					Detach()		{	fFlags |= detached;			}
 	void 					Liquidate();
-	OSErr					Error()		{ 	return fError;				}
+	OSErr					Error()			{ 	return fError;				}
 	bool					Done(bool join);
-	void *					Result()	{   return fResult;				}
-	GUSISigContext *		SigContext(){ 	return fSigContext;			}
+	void *					Result()		{   return fResult;				}
+	GUSISigContext *		SigContext()	{ 	return fSigContext;			}
 
-	static GUSIContext *	Current()	{	return sCurrentContext;		}
+	static GUSIContext *	Current()		{	return sCurrentContext;		}
+	static GUSIContext *	CreateCurrent(bool threading = false)	
+											{	if (!sCurrentContext) Setup(threading);	return sCurrentContext;	}
 	static GUSIContext *	Lookup(ThreadID id);
 	static void				Setup(bool threading);
 	static bool				Yield(bool wait);
@@ -962,7 +967,7 @@ so we rarely have to force a wakeup.
 <<Implementation of completion handling>>=
 void GUSIProcess::Yield(bool wait)
 {
-	GUSIConfiguration::Instance()->CheckInterrupt();
+	<<Check for interrupts if we are the front process>>
 	if (fReadyThreads > 1)
 		wait = false;
 	if (wait) {
@@ -982,6 +987,18 @@ void GUSIProcess::Yield(bool wait)
 	fWillSleep = false;
 	fDontSleep = false;
 }
+@
+
+By definition, an interrupt key press is only intended for us if we are in front.
+Applications can check this condition relatively easily by keeping track of
+suspend and resume events, but as a library, the only reliable way is to compare
+PSNs.
+<<Check for interrupts if we are the front process>>=
+ProcessSerialNumber	front;
+Boolean				same;
+	
+if (!GetFrontProcess(&front) && !SameProcess(&front, &fProcess, &same) && same)
+	GUSIConfiguration::Instance()->CheckInterrupt();
 @
 
 [[Raise]] raises all eligible signals. [[Pending]] returns the pending signals.
