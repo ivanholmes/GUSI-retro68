@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestTimers.nw,v $
+% Revision 1.3  1996/11/24  13:00:30  neeri
+% Fix comment leaders
+%
 % Revision 1.2  1996/11/24  12:52:12  neeri
 % Added GUSIPipeSockets
 %

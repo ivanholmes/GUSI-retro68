@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSISocket.nw,v $
+% $Log: GUSISocketMixins.nw,v $
+% Revision 1.1  1996/12/16 02:12:42  neeri
+% TCP Sockets sort of work
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article}
@@ -203,10 +206,7 @@ inline Boolean GUSISMInputBuffer::DoSetSockOpt(
 					void *optval, int)
 {
 	if (level == SOL_SOCKET && optname == SO_RCVBUF) {
-		long size = *(int *)optval;
-		
-		if (size != fInputBuffer.Size())
-			fInputBuffer.SwitchBuffer(size);
+		fInputBuffer.SwitchBuffer(*(int *)optval);
 		
 		return (*result = 0), true;
 	}
@@ -253,10 +253,7 @@ inline Boolean GUSISMOutputBuffer::DoSetSockOpt(
 					void *optval, int)
 {
 	if (level == SOL_SOCKET && optname == SO_SNDBUF) {
-		long size = *(int *)optval;
-		
-		if (size != fOutputBuffer.Size())
-			fOutputBuffer.SwitchBuffer(size);
+		fOutputBuffer.SwitchBuffer(*(int *)optval);
 		
 		return (*result = 0), true;
 	}

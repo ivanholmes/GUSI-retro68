@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.2  1996/12/22 19:57:57  neeri
+% TCP streams work
+%
 % Revision 1.1  1996/12/16 02:12:41  neeri
 % TCP Sockets sort of work
 %
@@ -72,7 +75,7 @@ inline GUSISocketFactory * GUSIMTTcpFactory::Instance()
 @
 
 <<Member functions for class [[GUSIMTTcpFactory]]>>=
-GUSISocket * GUSIMTTcpFactory::socket(int domain, int type, int protocol)
+GUSISocket * GUSIMTTcpFactory::socket(int, int, int)
 {
 	return new GUSIMTTcpSocket();
 }
@@ -583,6 +586,8 @@ int GUSIMTTcpSocket::listen(int queueLength)
 	<<Sanity checks for [[GUSIMTTcpSocket::listen()]]>>
 	<<Adjust [[queueLength]] according to BSD definition>>
 	
+	fInputBuffer.SwitchBuffer(0);
+	fOutputBuffer.SwitchBuffer(0);
 	fState 		= Listening;
 	fListeners 	= new Listener[fNumListeners = queueLength];
 	while (queueLength--)

@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.4 1996/12/16 02:18:47 neeri Exp $
+% $Id: Makefile.nw,v 1.5 1996/12/22 19:57:58 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build examples
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.5  1996/12/22 19:57:58  neeri
+% TCP streams work
+%
 % Revision 1.4  1996/12/16 02:18:47  neeri
 % Add MacTCP/TCP
 %
@@ -38,7 +41,7 @@
 
 Our build target for development is the Metrowerks C/C++ compiler.
 <<Compiler options for GUSI>>=
-COpt		=	-sym on -i ::include -w nopossible
+COpt		=	-sym on -i- -i ::include -w nopossible
 C68K		=	MWC68K ${COpt} -model far -mbg on
 CPPC		=	MWCPPC ${COpt} -traceback
 ROptions 	= 	-i :
@@ -58,9 +61,10 @@ html 	:	$(HTMLS)
 
 Almost all GUSI source files are built from nowebs.
 <<Source files for GUSI>>=
-SRCWEBS		=	GUSIDiag.nw			GUSIBasics.nw		GUSISocket.nw		\
-				GUSIBuffer.nw		GUSIPipe.nw			GUSIFactory.nw		\
-				GUSISocketMixins.nw	GUSIMTInet.nw		GUSIMTTcp.nw
+SRCWEBS		=	\
+	GUSIDiag.nw			GUSIBasics.nw		GUSISocket.nw	GUSIBuffer.nw		\
+	GUSIPipe.nw			GUSIFactory.nw		GUSIMTInet.nw	GUSISocketMixins.nw	\
+	GUSIMTTcp.nw		GUSIFileSpec.nw
 TESTWEBS	=	TestTimers.nw		TestPipes.nw		TestMTTcp.nw
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) $(TESTWEBS)

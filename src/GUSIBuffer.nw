@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIBuffer.nw,v $
+% Revision 1.5  1996/12/22 19:57:55  neeri
+% TCP streams work
+%
 % Revision 1.4  1996/12/16 02:16:02  neeri
 % Add Size(), make inlines inline, use BlockMoveData
 %
@@ -189,10 +192,12 @@ void		ClearDefer();
 
 It is possible to switch buffer sizes during the existence of a buffer, but we
 have to be somewhat careful, since some asynchronous call may still be writing
-into the old buffer.
+into the old buffer. [[PurgeBuffers()]], called at safe times, cleans up old
+buffers.
 <<Buffer switching for [[GUSIRingBuffer]]>>=
 void		SwitchBuffer(long bufsiz);
 long		Size();
+void		PurgeBuffers();
 @ %def GUSIRingBuffer::SwitchBuffer
 
 \subsection{Implementation of scattering/gathering}
@@ -349,7 +354,8 @@ GUSIGatherer::~GUSIGatherer()
 The buffer area of a ring buffer extends between [[fBuffer]]Êand [[fEnd]]. [[fValid]] 
 contains the number of valid bytes, while [[fFree]] and [[fSpare]]Ê(Whose purpose
 will be explained later) sum up to the number of free bytes. [[fProduce]]Êpoints at the 
-next free byte, while [[fConsume]]Êpoints at the next valid byte.
+next free byte, while [[fConsume]]Êpoints at the next valid byte. [[fInUse]] 
+indicates that an asynchronous call might be writing into the buffer.
 <<Privatissima of [[GUSIRingBuffer]]>>=
 Ptr		fBuffer;
 Ptr		fEnd;
@@ -358,13 +364,16 @@ Ptr		fProduce;
 long	fFree;
 long	fValid;
 long	fSpare;
+Boolean	fInUse;
 @ %def GUSIRingBuffer::fBuffer GUSIRingBuffer::fEnd GUSIRingBuffer::fConsume GUSIRingBuffer::fProduce GUSIRingBuffer::fFree GUSIRingBuffer::fValid GUSIRingBuffer::fSpare
-<<Initialize fields of [[GUSIRingBuffer]]>>=
-fBuffer			=	fConsume	=	fProduce	=	NewPtr(bufsiz);
+<<Initialize buffer of [[GUSIRingBuffer]]>>=
+fBuffer			=	fConsume	=	fProduce	=	bufsiz ? NewPtr(bufsiz) : 0;
 fEnd			=	fBuffer+bufsiz;
 
 fValid			=	fSpare		=	0;
 fFree			=	bufsiz;
+<<Initialize fields of [[GUSIRingBuffer]]>>=
+fInUse			=	false;
 @
 
 The relationships between the various pointers are captured by [[Invariant()]] which
@@ -417,10 +426,67 @@ The constructor initializes everything.
 <<Member functions for class [[GUSIRingBuffer]]>>=
 GUSIRingBuffer::GUSIRingBuffer(long bufsiz)
 {
+	<<Initialize buffer of [[GUSIRingBuffer]]>>
 	<<Initialize fields of [[GUSIRingBuffer]]>>	
 	
 	GUSI_SASSERT_INTERNAL(
 		Invariant(), "Invariant violated in GUSIRingBuffer::GUSIRingBuffer()!\n");
+}
+@
+
+We only switch the next time the buffer is empty, so we are prepared to create
+the new buffer dynamically and forward requests to it for a while.
+<<Privatissima of [[GUSIRingBuffer]]>>=
+GUSIRingBuffer * 	fNewBuffer;
+GUSIRingBuffer * 	fOldBuffer;
+void 				ObsoleteBuffer();
+@ %def GUSIRingBuffer::fNewBuffer GUSIRingBuffer::fOldBuffer
+<<Initialize fields of [[GUSIRingBuffer]]>>=
+fNewBuffer	=	nil;
+fOldBuffer	=	nil;
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::SwitchBuffer(long bufsiz)
+{
+	PurgeBuffers();
+	Lock();
+	if (fNewBuffer)
+		fNewBuffer->SwitchBuffer(bufsiz);
+	else if (bufsiz == fEnd-fBuffer)		// No change
+		return;
+	else if (!fInUse && !fValid) {
+		if (fBuffer)
+			DisposePtr(fBuffer);
+		<<Initialize buffer of [[GUSIRingBuffer]]>>
+	} else 
+		fNewBuffer = new GUSIRingBuffer(bufsiz);
+	Release();
+}
+void GUSIRingBuffer::PurgeBuffers()
+{
+	if (fOldBuffer)
+		delete fOldBuffer;
+}
+@
+
+[[ObsoleteBuffer()]] swaps the data structures of [[fNewBuffer]] and the current
+buffer and finally prepends [[fNewBuffer]] to [[fOldBuffer]].
+<<Member functions for class [[GUSIRingBuffer]]>>=
+void GUSIRingBuffer::ObsoleteBuffer()
+{
+	Ptr oldBuffer = fBuffer;
+	fBuffer 		= fNewBuffer->fBuffer;
+	fEnd	 		= fNewBuffer->fEnd;
+	fConsume 		= fNewBuffer->fConsume;
+	fProduce 		= fNewBuffer->fProduce;
+	fFree 			= fNewBuffer->fFree;
+	fValid 			= fNewBuffer->fValid;
+	fSpare 			= fNewBuffer->fSpare;
+	fInUse 			= fNewBuffer->fInUse;
+	fNewBuffer->fOldBuffer  = fOldBuffer;
+	fOldBuffer		= fNewBuffer;
+	fNewBuffer		= fOldBuffer->fNewBuffer;
+	fOldBuffer->fBuffer		= oldBuffer;
+	fOldBuffer->fNewBuffer	= nil;
 }
 @
 
@@ -431,6 +497,9 @@ GUSIRingBuffer::~GUSIRingBuffer()
 	Release();
 	if (fBuffer)
 		DisposePtr(fBuffer);
+	PurgeBuffers();
+	if (fNewBuffer)
+		delete fNewBuffer;
 }
 @
 
@@ -440,17 +509,29 @@ freedom in how to do its job.
 <<Member functions for class [[GUSIRingBuffer]]>>=
 Ptr GUSIRingBuffer::ProduceBuffer(long & len)
 {
+	Lock();
+	<<Forward [[ProduceBuffer]] to [[fNewBuffer]]>>
 	long	requested_length	=	len;
 
-	Lock();
 	<<Reset pointers if [[GUSIRingBuffer]] is empty>>	
 	<<Calculate the size of a free block in [[GUSIRingBuffer]] and adjust [[len]]>>
 	GUSI_SASSERT_INTERNAL(
 		Invariant(), "Invariant violated in GUSIRingBuffer::ProduceBuffer()!\n");
 	GUSI_CASSERT_INTERNAL(len <= requested_length);
-	Ptr	result = fProduce;
+	Ptr	result 	= fProduce;
+	fInUse		= true;
 	Release();
 	return result;
+}
+@
+
+If a new buffer exists, [[ProduceBuffer]] requests get directed there.
+<<Forward [[ProduceBuffer]] to [[fNewBuffer]]>>=
+while (fNewBuffer) {
+	if (!fValid)
+		ObsoleteBuffer();
+	else
+		return fNewBuffer->ProduceBuffer(len);
 }
 @
 
@@ -466,49 +547,12 @@ if (len > streak)
 	len	= streak;
 @
 
-We only switch the next time the buffer is empty, so we store away the new buffer.
-<<Privatissima of [[GUSIRingBuffer]]>>=
-Ptr		fOtherBuffer;
-Ptr		fOtherEnd;
-Boolean	fIsNew;
-@ %def GUSIRingBuffer::fNewBuffer GUSIRingBuffer::fNewEnd
-<<Initialize fields of [[GUSIRingBuffer]]>>=
-fIsNew			=	false;
-fOtherBuffer	=	nil;
-fOtherEnd		=	nil;
-<<Member functions for class [[GUSIRingBuffer]]>>=
-void GUSIRingBuffer::SwitchBuffer(long bufsiz)
-{
-	if (fIsNew && fOtherBuffer)
-		DisposePtr(fOtherBuffer);
-	<<Dispose [[fOtherBuffer]] if necessary>>
-	fOtherBuffer	= NewPtr(bufsiz);
-	fOtherEnd 		= fOtherBuffer + bufsiz;
-	fIsNew			= true;
-}
-@
-
-Old buffers have to be retained until a safe, non-interrupt situation occurs.
-This is the case in direct interface calls and when [[SwitchBuffer()]] is called.
-<<Dispose [[fOtherBuffer]] if necessary>>=
-if (!fIsNew && fOtherEnd) {
-	DisposePtr(fOtherEnd);
-	fOtherEnd = nil;
-}
-@
-
 To keep free space as contiguous as possible, we reset the production and consumption
 pointers whenever the buffer becomes empty. Since this code is only called from 
 [[ProduceBuffer()]], we know that there is no outstanding data producing call. This
 is also a good opportunity to switch buffers.
 <<Reset pointers if [[GUSIRingBuffer]] is empty>>=
 if (!fValid) {
-	if (fOtherBuffer && fIsNew) {
-		fEnd		= fOtherEnd;
-		fOtherEnd	= fBuffer;
-		fBuffer		= fOtherBuffer;
-		fIsNew		= false;
-	}
 	fProduce 	= 	fConsume = fBuffer;
 	fSpare   	= 	0;
 	fFree		=	fEnd - fBuffer;
@@ -533,8 +577,9 @@ option of skipping anything.
 <<Member functions for class [[GUSIRingBuffer]]>>=
 Ptr GUSIRingBuffer::ConsumeBuffer(long & len)
 {
-	long	requested_length	=	len;
 	Lock();
+	long	requested_length	=	len;
+	<<[[ObsoleteBuffer]] if possible>>
 	long	streak	=	fEnd - fConsume - fSpare;
 	if (streak > fValid)
 		streak = fValid;
@@ -549,6 +594,12 @@ Ptr GUSIRingBuffer::ConsumeBuffer(long & len)
 }
 @
 
+At this point, empty buffers can be thrown away unless they are in use
+<<[[ObsoleteBuffer]] if possible>>=
+while (fNewBuffer && !fValid && !fInUse)
+	ObsoleteBuffer();
+@
+
 [[ValidBuffer()]] concludes an action started by [[ProduceBuffer]]Êby advancing [[fProduce]].
 <<Member functions for class [[GUSIRingBuffer]]>>=
 void GUSIRingBuffer::ValidBuffer(long len)
@@ -556,11 +607,13 @@ void GUSIRingBuffer::ValidBuffer(long len)
 	Lock();
 	GUSI_CASSERT_INTERNAL(len <= fFree);
 	GUSI_CASSERT_INTERNAL(fProduce + len <= fEnd);
+	fInUse		=	false;
 	fValid 		+= 	len;
 	fFree		-=	len;
 	fProduce	+=	len;
 	if (fProduce == fEnd)
 		fProduce	=	fBuffer;
+	<<[[ObsoleteBuffer]] if possible>>
 	GUSI_SASSERT_INTERNAL(
 		Invariant(), "Invariant violated in GUSIRingBuffer::ValidBuffer()!\n");
 	Release();
@@ -581,6 +634,7 @@ void GUSIRingBuffer::FreeBuffer(long len)
 		fFree		+=	fSpare;
 		fSpare		=	0;
 	}
+	<<[[ObsoleteBuffer]] if possible>>
 	GUSI_SASSERT_INTERNAL(
 		Invariant(), "Invariant violated in GUSIRingBuffer::FreeBuffer()!\n");
 	Release();
@@ -595,7 +649,7 @@ void GUSIRingBuffer::Produce(Ptr from, long & len)
 	long	rest;
 	Ptr		buf;
 	
-	<<Dispose [[fOtherBuffer]] if necessary>>
+	PurgeBuffers();
 	for (rest = len; (part = rest) && fFree; rest -= part)	{
 		buf	=	ProduceBuffer(part);
 		BlockMoveData(from, buf, part);
@@ -617,7 +671,7 @@ void GUSIRingBuffer::Consume(Ptr to, long & len)
 	long	rest;
 	Ptr		buf;
 	
-	<<Dispose [[fOtherBuffer]] if necessary>>
+	PurgeBuffers();
 	for (rest = len; (part = rest) && fValid; rest -= part)	{
 		buf		=	ConsumeBuffer(part);
 		BlockMoveData(buf, to, part);

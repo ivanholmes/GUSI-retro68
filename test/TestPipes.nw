@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestPipes.nw,v $
+% Revision 1.2  1996/11/24  13:00:29  neeri
+% Fix comment leaders
+%
 % Revision 1.1  1996/11/24  12:52:11  neeri
 % Added GUSIPipeSockets
 %

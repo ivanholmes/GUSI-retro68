@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.3  1996/11/24  13:00:28  neeri
+% Fix comment leaders
+%
 % Revision 1.2  1996/11/24  12:52:09  neeri
 % Added GUSIPipeSockets
 %
