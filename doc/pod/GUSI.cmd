@@ -1,5 +1,8 @@
 #
 # $Log: GUSI.cmd,v $
+# Revision 1.7  1999/08/05 05:54:32  neeri
+# Updated documentation
+#
 # Revision 1.6  1999/07/20 04:45:33  neeri
 # Getting ready for 2.0b5
 #
@@ -20,7 +23,7 @@
 #
 
 cover true
-release 'Version 2.0b7'
+release 'Version 2.0b9'
 booktitle 'GUSI 2 Reference Manual'
 author 'Matthias Neeracher'
 

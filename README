@@ -35,7 +35,7 @@ My primary objective in distributing GUSI is to have it used as widely as
 possible, while protecting my moral rights of authorship and limiting my 
 exposure to liability.
 
-Copyright © 1992-1999 Matthias Neeracher
+Copyright (C) 1992-1999 Matthias Neeracher
 
 Permission is granted to anyone to use this software for any purpose on any
 computer system, and to redistribute it freely, subject to the following
@@ -48,11 +48,11 @@ restrictions:
 - Altered versions must be plainly marked as such, and must not be misrepresented
   as being the original software.
 
-While I am giving C<GUSI> away for free, that does not mean that I don't like 
+While I am giving GUSI away for free, that does not mean that I don't like 
 getting appreciation for it. If you want to do something for me beyond your
 obligations outlined above, you can
 
-- Acknowledge the use of C<GUSI> in the about box of your application and/or
+- Acknowledge the use of GUSI in the about box of your application and/or
   your documentation.
 - Send me a CD as described in 
   http://www.iis.ee.ethz.ch/~neeri/macintosh/donations.html
@@ -87,6 +87,11 @@ Matthias Neeracher <neeri@iis.ee.ethz.ch>
 Cupertino, CA 95014
 
 RELEASE NOTES
+
+Version 2.0b9	02Sep99
+
+ - OpenTransport operations in threads sometimes would hang 
+ 	[Brian Pink, David Catmull].
 
 Version 2.0b8 	25Aug99
 
