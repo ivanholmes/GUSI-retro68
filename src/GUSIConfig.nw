@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.16  2000/05/23 06:54:39  neeri
+% Improve formatting, update to latest universal headers
+%
 % Revision 1.15  2000/03/15 07:10:29  neeri
 % Fix suffix searching code
 %
@@ -256,10 +259,23 @@ inline GUSIConfiguration * GUSIConfiguration::CreateInstance(short resourceID)
 The default implementation of [[GUSISetupConfig]] simply creates the instance.
 Feel free to override it.
 <<Member functions for class [[GUSIConfiguration]]>>=
+//
+// Prevent inlining to allow override
+//
+#ifdef __MWERKS__
+#pragma dont_inline on
+#else
+#pragma noinline_func GUSISetupConfig
+#endif
+
 void GUSISetupConfig()
 {
 	GUSIConfiguration::CreateInstance();
 }
+
+#ifdef __MWERKS__
+#pragma dont_inline reset
+#endif
 @
 
 The configuration resource format of GUSI is quite old by now and has grown 

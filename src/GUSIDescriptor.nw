@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.13  2000/06/12 04:23:43  neeri
+% Return values, not references; Introduce support for multiple descriptor tables
+%
 % Revision 1.12  2000/05/23 06:58:03  neeri
 % Improve formatting
 %
@@ -203,10 +206,23 @@ own initializations (notably to add further socket factories and devices), but
 if they chose to do so, they generally should include a call to
 [[GUSIDefaultSetupConsole]] in their version.
 <<Default implementation of [[GUSISetupConsole]]>>=
+//
+// Prevent inlining to allow override
+//
+#ifdef __MWERKS__
+#pragma dont_inline on
+#else
+#pragma noinline_func GUSISetupConsole
+#endif
+
 void GUSISetupConsole()
 {
 	GUSIDefaultSetupConsole();
 }
+
+#ifdef __MWERKS__
+#pragma dont_inline reset
+#endif
 @ %def GUSISetupConsole
 
 The file descriptor part and the stdio part of the initialization functionality
@@ -225,6 +241,15 @@ It may be necessary to override this function (notably for MPW support), but thi
 version covers the basic case. To avoid any dependence on Null devices being
 installed in the device table, we call the instance directly.
 <<Default implementation of [[GUSISetupConsole]]>>=
+//
+// Prevent inlining to allow override
+//
+#ifdef __MWERKS__
+#pragma dont_inline on
+#else
+#pragma noinline_func GUSISetupConsoleDescriptors
+#endif
+
 void GUSISetupConsoleDescriptors()
 {
 	GUSIDescriptorTable * table = GUSIDescriptorTable::Instance();
@@ -237,6 +262,10 @@ void GUSISetupConsoleDescriptors()
 	if (open("dev:console", O_WRONLY) < 0)
 		table->InstallSocket(null->open());
 }
+
+#ifdef __MWERKS__
+#pragma dont_inline reset
+#endif
 @ %def GUSISetupConsoleDescriptors
 
 Destructing a [[GUSIDescriptorTable]] may be a bit problematic, as this
@@ -249,9 +278,22 @@ void GUSIStdioClose();
 void GUSIStdioFlush();
 }
 <<Member functions for class [[GUSIDescriptorTable]]>>=
+//
+// Prevent inlining to allow override
+//
+#ifdef __MWERKS__
+#pragma dont_inline on
+#else
+#pragma noinline_func GUSIStdioClose GUSIStdioFlush GUSISetupConsoleStdio
+#endif
+
 void GUSIStdioClose() { }
 void GUSIStdioFlush() { }
 void GUSISetupConsoleStdio() { }
+
+#ifdef __MWERKS__
+#pragma dont_inline reset
+#endif
 
 GUSIDescriptorTable::~GUSIDescriptorTable()
 {
