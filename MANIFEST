@@ -1,6 +1,7 @@
 README						Basic information
 MANIFEST					This file
 Makefile.mk					Top level make file
+GUSIConfig.mk				Makefile configuration settings
 MacDistr					Distribution tool
 GUSI_Install.MPW			Installation script
 STLport_Install.MPW			Installation script for STLport

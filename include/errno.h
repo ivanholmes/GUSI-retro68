@@ -12,25 +12,25 @@
 #ifdef __MWERKS__
 #include <cerrno>
 /*
- * Undef error codes defined by MSL. We are overriding the MSL implementations, so 
+ * Undef error codes defined by MSL. We are overriding the MSL implementations, so
  * these versions of the codes should never be generated anyway.
  */
-#undef EEXIST		
-#undef ENOTEMPTY 	
-#undef EISDIR	       
-#undef EPERM	
-#undef EACCES		
-#undef EBADF		
-#undef EDEADLOCK	
-#undef EMFILE		
-#undef ENOENT		
-#undef ENFILE		
-#undef ENOSPC		
-#undef EINVAL	
-#undef EIO			
-#undef ENOMEM		
-#undef ENOSYS			
-#undef ENAMETOOLONG	   			
+#undef EEXIST
+#undef ENOTEMPTY
+#undef EISDIR
+#undef EPERM
+#undef EACCES
+#undef EBADF
+#undef EDEADLOCK
+#undef EMFILE
+#undef ENOENT
+#undef ENFILE
+#undef ENOSPC
+#undef EINVAL
+#undef EIO
+#undef ENOMEM
+#undef ENOSYS
+#undef ENAMETOOLONG
 #else
 #include <mpw/errno.h>
 #endif

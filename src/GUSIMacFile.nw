@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.23  2000/12/23 06:11:36  neeri
+% Move diagnostics to A5 safe time
+%
 % Revision 1.22  2000/10/16 04:02:00  neeri
 % Save A5 in completion routines
 %
@@ -1293,7 +1296,7 @@ do {
 We wait for the first [[read]] (and handle it synchronously) before deciding that
 file access is sequential enough for read-ahead.
 <<Start read-ahead if necessary>>=
-if (fReadAhead) {
+if (fReadAhead && !fReadShutdown) {
 	fReadAhead 						= false;
 	fReadPB.ioParam.ioCompletion	= sReadProc;
 	GUSIMFRead(this);
@@ -1523,8 +1526,8 @@ int GUSIMacFileSocket::ftruncate(off_t offset)
 {	
 	if (lseek(offset, SEEK_SET) == -1)
 		return -1;
-	if (fBeyondEOF)
-		return lseek(0, SEEK_END) == -1 ? -1 : 0;
+	if (fBeyondEOF) 
+  		return lseek(0, SEEK_END) == -1 ? -1 : 0;
 	else
 		return GUSISetMacError(SetEOF(fFileRef, fPosition));
 }
@@ -1693,7 +1696,7 @@ if (align)
 else if (valid > sock->fBlockSize)
 	valid -= valid % sock->fBlockSize;
 sock->fWritePB.ioParam.ioPosMode = fsAtMark +
-	(sock->fWriteBehind && valid >= sock->fBlockSize) ? 0x0020 : 0;
+	(sock->fWriteBehind && valid >= sock->fBlockSize) ? noCacheMask : 0;
 @
 
 [[GUSIMFReadDone]] does all its work between [[fReadPB]] and [[fInputBuffer]].

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.17  2000/10/16 04:07:23  neeri
+% Fix accept code
+%
 % Revision 1.16  2000/06/01 06:31:10  neeri
 % Reset shutdown flags on connect, refine test for data available, fix memory leak in UDP sendto
 %
@@ -378,8 +381,6 @@ inline uint32_t CompleteMask(OTEventCode code)
 pascal void GUSIOTNotify(
 	GUSIOTSocket * sock, OTEventCode code, OTResult result, void *cookie)
 {
-	GUSIOTStreamSocket * ss = dynamic_cast<GUSIOTStreamSocket *>(sock);
-	
 	switch (code & 0x7f000000L) {
 	case 0:
 		sock->fNewEvent |= code;
@@ -929,7 +930,7 @@ lingerer.Sleep(fLinger.l_linger*1000+1);
 AddContext();
 MopupEvents();
 while (OTGetEndpointState(fEndpoint) > T_IDLE)
-	if (fLinger.l_onoff && !lingerer.Primed()) { // Linger timer ran out
+	if (fLinger.l_onoff && lingerer.Expired()) { 
 		break;
 	} else {
 		<<Read and discard data sent to [[GUSIOTStreamSocket]]>>

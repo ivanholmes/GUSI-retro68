@@ -3,7 +3,7 @@
 #ifndef _INTTYPES_H_
 #define _INTTYPES_H_
 
-/* 
+/*
  * Regrettably, this is needed for *int64_t
  */
 #include <MacTypes.h>

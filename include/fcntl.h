@@ -119,7 +119,7 @@ int	open __P((const char *, int, ...));
 int	creat __P((const char *, ...));
 int	fcntl __P((int, int, ...));
 
-/* This properly belongs into stdio.h, but that header is outside of 
+/* This properly belongs into stdio.h, but that header is outside of
    GUSI's control
 */
 #ifdef __MWERKS__

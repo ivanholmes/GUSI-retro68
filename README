@@ -104,6 +104,14 @@ KNOWN BUGS
  
 RELEASE NOTES
 
+Version 2.1.5		16Jan01
+
+ - Make literate programming tools configurable to some extent [Jack Jansen].
+ - Made countless tweaks to scheduling and wakeups [Andreas Grosam].
+ - PRevent inlining of overridable functions [Andreas Grosam].
+ - Socket options did not work properly for OT sockets created by accept [Andreas Grosam].
+ - pthread_cond_timedwait never returned ETIMEDOUT [Andreas Grosam].
+ 
 Version 2.1.4		22Dec00
 
  - Using a GUSIFSxxx call before any POSIX calls could cause programs to hang

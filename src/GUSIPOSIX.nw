@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.21  2000/10/29 18:36:32  neeri
+% Fix time_t signedness issues
+%
 % Revision 1.20  2000/10/16 04:34:23  neeri
 % Releasing 2.1.2
 %
@@ -880,7 +883,7 @@ static int select_timed(bool canSleep, int width,
 			select_once(width, 
 				readfds, writefds, exceptfds,
 				readres, writeres, exceptres);
-		if (count || !timer.Primed())
+		if (count || timer.Expired())
 			break;
 		if (select_sleep(canSleep))
 			return GUSISetPosixError(EINTR);
