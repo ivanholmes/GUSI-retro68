@@ -65,6 +65,29 @@ typedef long			suseconds_t;/* Microseconds */
 typedef unsigned long	useconds_t;/* Microseconds */
 
 /*
+** This is a workaround for MSL time.h defining time as
+** long in stead of unsigned long.
+*/
+#if __MSL__ >= 0x6000
+#ifdef __cplusplus           /* hh  971206 */
+	#ifdef _MSL_USING_NAMESPACE
+		namespace std {
+	#endif
+	extern "C" {
+#endif
+#	ifndef _TIME_T_DEFINED
+		typedef unsigned long time_t;
+#		define _TIME_T_DEFINED 	/* avoid multiple def's of time_t */
+#	endif
+#ifdef __cplusplus      /* hh  971206 */
+	}
+	#ifdef _MSL_USING_NAMESPACE
+		}
+	#endif
+#endif
+#endif
+
+/*
  * This belongs in unistd.h, but is placed here to ensure that programs
  * casting the second parameter of lseek to off_t will get the correct
  * version of lseek.

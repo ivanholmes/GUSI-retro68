@@ -37,8 +37,8 @@
 #ifndef _SYS_TIME_H_
 #define _SYS_TIME_H_
 
-#include <time.h>
 #include <sys/types.h>
+#include <time.h>
 
 /*
  * Structure returned by gettimeofday(2) system call,
