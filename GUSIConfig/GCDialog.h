@@ -1,0 +1,41 @@
+/*
+	File:		GCDialog.h
+
+	Contains:	Run configuration dialog.
+
+	Derived from Apple's Appearance SDK
+
+	$Log$
+*/
+*/
+
+#pragma once
+#define GUSI_SOURCE
+
+#include <GUSIFileSpec.h>
+
+#include "BaseDialog.h"
+#include "GCPane.h"
+
+class GCDialog : public BaseDialog
+{
+	public:
+			GCDialog(FSSpec * file);
+		virtual ~GCDialog();
+	
+		virtual void		Idle();
+	
+		void				Read();
+	protected:
+		virtual void		HandleItemHit( SInt16 item );
+		virtual Boolean		Close();		
+
+	private:
+		void		SwitchPane( SInt16 paneIndex );
+		
+		GCPane*			fPane;
+		Handle			fHeader;
+		Handle			fFooter;
+		GUSIFileSpec	fFile;
+};
+
