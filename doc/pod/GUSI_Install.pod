@@ -251,9 +251,9 @@ the need to initialize the Toolbox if all you want to do is a basic MPW tool.
 
 =head2 Resources
 
-You should also rez your program with C<GUSI.r>. The section L<GUSI_Advanced/Resources>
-discusses when and how to add your own configuration resource to customize C<GUSI>
-defaults. Don't forget that your C<PowerPC> programs also need a C<cfrg> resource.
+Under some (rare) circumstances, you should also rez your program with C<GUSI.r>.
+The section L<GUSI_Advanced/Resources> discusses when and how to add your own
+configuration resource to customize C<GUSI> defaults. 
 
 =head2 Warning messages
 

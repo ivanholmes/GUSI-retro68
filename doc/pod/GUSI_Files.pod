@@ -137,7 +137,7 @@ C<S_IFSOCK> for sockets.
 =item C<int chmod(const char * filename, mode_t mode)> 
 
 changes the mode returned by C<stat()>. Currently,
-the only thing you can do with C<chmod()> is to turn the write permission off an on. This
+the only thing you can do with C<chmod()> is to turn the write permission off and on. This
 is translated to setting and clearing the file lock bit.
 
 =ittem C<int utime(const char * file, const struct utimbuf * tim)> 

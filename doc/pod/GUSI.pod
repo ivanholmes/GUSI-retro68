@@ -12,7 +12,7 @@ The most recent version of C<GUSI> may be obtained by anonymous ftp from
 C<sunsite.cnlab-switch.ch> in the directory C<software/platforms/macos/src/mw_c>.
 
 There is also a mailing list devoted to discussions about C<GUSI>. You can join the
-list by sending a mail to <F<gusi-request@iis.ee.ethz.ch> >whose body consists of 
+list by sending a mail to <F<gusi-request@iis.ee.ethz.ch>> whose body consists of 
 the word C<subscribe>.
 
 =head2 User's Manual
@@ -91,7 +91,7 @@ I'm sure there must be more incompatibilities. If you find any, let me know.
 
 =item *
 
-The C<choose()> function has been dropped. I don't think it every provided a
+The C<choose()> function has been dropped. I don't think it ever provided a
 benefit that outweighed the namespace intrusion.
 
 =item *
@@ -109,9 +109,9 @@ Many adjustments were made for UNIX 98 compatibility:
 
 =over 4
 
-=item [[select]] is now in F<sys/time.h>.
+=item C<select()> is now in F<sys/time.h>.
 
-=item Socket length arguments are now of type [[socklen_t]].
+=item Socket length arguments are now of type C<socklen_t>.
 
 =back
 
