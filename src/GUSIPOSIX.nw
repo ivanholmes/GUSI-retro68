@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.8  1999/05/30 03:09:31  neeri
+% Added support for MPW compilers
+%
 % Revision 1.7  1999/04/29 05:33:18  neeri
 % Fix fcntl prototype
 %
@@ -35,35 +38,11 @@
 Now everything is in place to define the POSIX and socket routines
 themselves. As opposed to our usual practice, we don't declare the 
 exported routines here, as they all have been declared in [[unistd.h]]
-or [[sys/socket.h]] already.
+or [[sys/socket.h]] already. The one exception is [[remove]], which is 
+declared in [[stdio.h]], which we'd rather not include.
 <<GUSIPOSIX.h>>=
 #ifndef _GUSIPOSIX_
 #define _GUSIPOSIX_
-
-#include <unistd.h>
-#include <sys/socket.h>
-#include <fcntl.h>
-#include <netdb.h>
-#include <arpa/inet.h>
-
-#endif // _GUSIPOSIX_
-@
-
-We try to distinguish between functions mentioned in the POSIX.1 standard,
-BSD functions which later became part of UNIX 98, and a few MPW specific 
-functions.
-<<GUSIPOSIX.cp>>=
-#include "GUSIInternal.h"
-#include "GUSISocket.h"
-#include "GUSIFactory.h"
-#include "GUSIDevice.h"
-#include "GUSIDescriptor.h"
-#include "GUSIPipe.h"
-#include "GUSIConfig.h"
-#include "GUSIBasics.h"
-#include "GUSIDiag.h"
-#include "GUSINetDB.h"
-#include "GUSITimer.h"
 
 #include <signal.h>
 #include <errno.h>
@@ -76,6 +55,30 @@ functions.
 #include <utime.h>
 #include <netdb.h>
 #include <arpa/inet.h>
+
+__BEGIN_DECLS
+int remove(const char * path);
+__END_DECLS
+
+#endif /* _GUSIPOSIX_ */
+@
+
+We try to distinguish between functions mentioned in the POSIX.1 standard,
+BSD functions which later became part of UNIX 98, and a few MPW specific 
+functions.
+<<GUSIPOSIX.cp>>=
+#include "GUSIInternal.h"
+#include "GUSIPOSIX.h"
+#include "GUSISocket.h"
+#include "GUSIFactory.h"
+#include "GUSIDevice.h"
+#include "GUSIDescriptor.h"
+#include "GUSIPipe.h"
+#include "GUSIConfig.h"
+#include "GUSIBasics.h"
+#include "GUSIDiag.h"
+#include "GUSINetDB.h"
+#include "GUSITimer.h"
 
 #include <LowMem.h>
 
@@ -747,14 +750,14 @@ static int select_once(int width,
 
 [[select_sleep]] sleeps as long as [[canSleep]] allows.
 <<Socket function wrappers>>=
-static void select_sleep(bool canSleep)
+static bool select_sleep(bool canSleep)
 {
 	if (canSleep) {
-		GUSIContext::Yield(true);
+		return GUSIContext::Yield(true);
 	} else {
 		GUSITimer	sleepTimer;
 		sleepTimer.Sleep(200);
-		GUSIContext::Yield(true);
+		return GUSIContext::Yield(true);
 	}
 }
 @ %def select_sleep
@@ -774,7 +777,8 @@ static int select_forever(bool canSleep, int width,
 				readres, writeres, exceptres);
 		if (count)
 			break;
-		select_sleep(canSleep);
+		if (select_sleep(canSleep))
+			return GUSISetPosixError(EINTR);
 	} 
 	
 	return count;			
@@ -800,7 +804,8 @@ static int select_timed(bool canSleep, int width,
 				readres, writeres, exceptres);
 		if (count || !timer.Primed())
 			break;
-		select_sleep(canSleep);
+		if (select_sleep(canSleep))
+			return GUSISetPosixError(EINTR);
 	}
 	
 	return count;			

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.2  1999/06/08 04:31:30  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.1  1999/03/17 09:05:12  neeri
 % Added GUSITimer, expanded docs
 %
@@ -46,7 +49,7 @@ The [[GUSIPPCFactory]] singleton creates [[GUSIPPCSockets]].
 
 #endif /* GUSI_INTERNAL */
 
-#endif // _GUSIPPC_
+#endif /* _GUSIPPC_ */
 @
 
 <<GUSIPPC.cp>>=
@@ -57,6 +60,8 @@ The [[GUSIPPCFactory]] singleton creates [[GUSIPPCSockets]].
 #include "GUSISocketMixins.h"
 
 #include <errno.h>
+
+#include <algorithm>
 
 <<Definition of class [[GUSIPPCSocket]]>>
 <<Member functions for class [[GUSIPPCFactory]]>>
@@ -647,16 +652,18 @@ if (!fListeners[fNextListener].fBusy && !fReadShutdown) {
 		GUSISetPosixError(EWOULDBLOCK);
 		return nil;
 	}
+	bool signal = false;
 	AddContext();
 	while (!fListeners[fNextListener].fBusy && !fReadShutdown) {
-		GUSIContext::Yield(true);
+		if (signal = GUSIContext::Yield(true))
+			break;
 	}
 	RemoveContext();
+	if (!fListeners[fNextListener].fBusy && signal)
+		return GUSISetPosixError(EINTR), static_cast<GUSISocket *>(0);
 }	
-if (!fListeners[fNextListener].fBusy && fReadShutdown) {
-	GUSISetPosixError(ESHUTDOWN);
-	return nil;
-}
+if (!fListeners[fNextListener].fBusy && fReadShutdown)
+	return GUSISetPosixError(ESHUTDOWN), static_cast<GUSISocket *>(0);
 @
 
 [[accept()]] uses a special constructor of [[GUSIPPCSocket]] which constructs
@@ -731,10 +738,14 @@ nonempty before a read can succeed.
 if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid()) {
 	if (!fBlocking)
 		return GUSISetPosixError(EWOULDBLOCK);
+	bool signal = false;
 	AddContext();
 	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
-		GUSIContext::Yield(true);
+		if (signal = GUSIContext::Yield(true))
+			break;
 	RemoveContext();
+	if (signal && !fInputBuffer.Valid())
+		return GUSISetPosixError(EINTR);
 }
 @
 
@@ -749,15 +760,16 @@ ssize_t GUSIPPCSocket::sendto(const GUSIGatherer & buffer, int flags, const void
 {
 	<<Sanity checks for [[GUSIPPCSocket::sendto()]]>>
 	
-	size_t rest 	= buffer.Length();
-	size_t offset = 0;
+	size_t 	rest 	= buffer.Length();
+	size_t 	offset 	= 0;
 	while (rest) {
-		size_t len = rest;
+		size_t 	len 	= rest;
+		bool	signal	= false;
 		<<Wait for free buffer space on [[GUSIPPCSocket]]>>
 		fOutputBuffer.Produce(buffer, len, offset);
 		rest -= len;
 	}
-		
+	
 	return offset;
 }
 @ %def GUSIPPCSocket::sendto
@@ -780,7 +792,7 @@ case Connected:
 }
 
 if (!fBlocking && !fOutputBuffer.Free())
-	return GUSISetPosixError(EWOULDBLOCK);
+	return GUSISetPosixError(EAGAIN);
 @
 
 <<Wait for free buffer space on [[GUSIPPCSocket]]>>=
@@ -789,14 +801,14 @@ if (!fBlocking && !fOutputBuffer.Free())
 if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free()) {
 	AddContext();
 	while (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free())
-		GUSIContext::Yield(true);
+		signal = GUSIContext::Yield(true);
 	RemoveContext();
 }
-if (fWriteShutdown && !fOutputBuffer.Free())
+if (signal || (fWriteShutdown && !fOutputBuffer.Free()))
 	if (offset)
 		break;
 	else
-		return GUSISetPosixError(ESHUTDOWN);
+		return GUSISetPosixError(signal ? EINTR : ESHUTDOWN);
 @
 
 [[select()]] checks for various conditions on the socket.

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.7  1999/05/29 06:26:45  neeri
+% Fixed header guards
+%
 % Revision 1.6  1999/03/17 09:05:12  neeri
 % Added GUSITimer, expanded docs
 %
@@ -205,11 +208,15 @@ if (Eof())
 	return 0;
 if (!fBlocking)
 	return GUSISetPosixError(EWOULDBLOCK);
+bool signal = false;
 AddContext();
 do {
-	GUSIContext::Yield(true);
+	if (signal = GUSIContext::Yield(true))
+		break;
 } while (!Eof() && !fBuffer.Valid());
 RemoveContext();
+if (signal)
+	return GUSISetPosixError(EINTR);
 @
 
 <<Privatissima of [[GUSIPipeSocket]]>>=
@@ -244,11 +251,15 @@ len = buflen;
 fPeer->fBuffer.Produce(buffer, len, offset);
 buflen -= len;
 WakeupPeer();
+bool signal = false;
 AddContext();
 while (!Shutdown() && !fPeer->fBuffer.Free()) {
-	GUSIContext::Yield(true);
+	if (signal = GUSIContext::Yield(true))
+		break;
 }
 RemoveContext();
+if (signal)
+	return offset ? (int) offset : GUSISetPosixError(EINTR);
 goto restart;
 @
 

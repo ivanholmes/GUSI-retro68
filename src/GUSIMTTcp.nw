@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.11  1999/06/08 04:31:29  neeri
+% Getting ready for 2.0b2
+%
 % Revision 1.10  1999/05/30 03:09:30  neeri
 % Added support for MPW compilers
 %
@@ -82,6 +85,8 @@ __END_DECLS
 #include <errno.h>
 
 #include <Devices.h>
+
+#include <algorithm>
 
 <<Definition of class [[GUSIMTTcpSocket]]>>
 <<Interrupt level routines for [[GUSIMTTcpSocket]]>>
@@ -713,15 +718,16 @@ Listener slots are filled one by one, so we simply check whether the next listen
 block has been filled yet.
 <<Wait for a connection to arrive for the [[GUSIMTTcpSocket]]>>=
 if (!fListeners[fNextListener].fBusy && !fReadShutdown) {
-	if (!fBlocking) {
-		GUSISetPosixError(EWOULDBLOCK);
-		return nil;
-	}
+	if (!fBlocking)
+		return GUSISetPosixError(EWOULDBLOCK), static_cast<GUSISocket *>(0);
+	bool signal = false;
 	AddContext();
-	while (!fListeners[fNextListener].fBusy && !fReadShutdown) {
-		GUSIContext::Yield(true);
-	}
+	while (!fListeners[fNextListener].fBusy && !fReadShutdown)
+		if (signal = GUSIContext::Yield(true))
+			break;
 	RemoveContext();
+	if (signal)
+		return GUSISetPosixError(EINTR), static_cast<GUSISocket *>(0);
 }	
 if (!fListeners[fNextListener].fBusy && fReadShutdown) {
 	GUSISetPosixError(ESHUTDOWN);
@@ -794,10 +800,14 @@ nonempty before a read can succeed.
 if (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid()) {
 	if (!fBlocking)
 		return GUSISetPosixError(EWOULDBLOCK);
+	bool signal = false;
 	AddContext();
 	while (!fReadShutdown && (fState == Connecting || fState == Connected || fState == Closing) && !fInputBuffer.Valid())
-		GUSIContext::Yield(true);
+		if (signal = GUSIContext::Yield(true))
+			break;
 	RemoveContext();
+	if (signal)
+		return GUSISetPosixError(EINTR);
 }
 @
 
@@ -850,10 +860,17 @@ if (!fBlocking && !fOutputBuffer.Free())
 if (!fBlocking && !fOutputBuffer.Free())
 	break;
 if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free()) {
+	bool signal = false;
 	AddContext();
 	while (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutputBuffer.Free())
-		GUSIContext::Yield(true);
+		if (signal = GUSIContext::Yield(true))
+			break;
 	RemoveContext();
+	if (signal)
+		if (offset)
+			break;
+		else
+			GUSISetPosixError(EINTR);
 }
 if (fWriteShutdown && !fOutputBuffer.Free())
 	if (offset)
