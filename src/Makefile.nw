@@ -1,11 +1,14 @@
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% $Id: Makefile.nw,v 1.17 1999/06/08 06:09:20 neeri Exp $
+% $Id: Makefile.nw,v 1.18 1999/06/30 07:42:08 neeri Exp $
 %
 % Project	:	GUSI 2				-	Grand Unified Socket Interface
 % File		:	Makefile			-	Build library
 % Author	:	Matthias Neeracher		Language	:	dmake
 %	
 % $Log: Makefile.nw,v $
+% Revision 1.18  1999/06/30 07:42:08  neeri
+% Getting ready to release 2.0b3
+%
 % Revision 1.17  1999/06/08 06:09:20  neeri
 % Create include/mpw
 %
@@ -147,7 +150,9 @@ MPWWEBS			= 	\
 	GUSIMPW.nw
 SIOUXWEBS		=	\
 	GUSISIOUX.nw
-SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) $(SIOUXWEBS)
+SIOWWEBS		=	\
+	GUSISIOW.nw
+SRCWEBS		=	$(COREWEBS) $(MSLWEBS) $(SFIOWEBS) $(STDIOWEBS) $(MPWWEBS) $(SIOUXWEBS) $(SIOWWEBS)
 BUILDWEBS	=	Makefile.nw
 WEBS		=	$(SRCWEBS) $(BUILDWEBS) 
 @
@@ -162,9 +167,10 @@ SFIOSRC		=	$(SFIOWEBS:s/.nw/.cp/)
 STDIOSRC	=	$(STDIOWEBS:s/.nw/.cp/)
 MPWSRC		=	$(MPWWEBS:s/.nw/.cp/)
 SIOUXSRC	=	$(SIOUXWEBS:s/.nw/.cp/)
+SIOWSRC		=	$(SIOWWEBS:s/.nw/.cp/)
 FORWARDSRC	= 	GUSIPOSIX.cp GUSISignal.cp
 SOURCES		= 	$(CORESRC) $(MSLSRC) $(SFIOSRC) $(MPWSRC) $(SIOUXSRC)
-MPWSOURCES	= 	$(CORESRC) $(SFIOSRC) $(MPWSRC) $(STDIOSRC)
+MPWSOURCES	= 	$(CORESRC) $(SFIOSRC) $(MPWSRC) $(STDIOSRC) $(SIOWSRC)
 @
 
 The C++ files get compiled into object files.
@@ -178,7 +184,7 @@ OBJMRC		=	{$(MPWSOURCES)}.MrC.o
 And finally, the object files get linked into libraries.
 <<Library files for GUSI>>=
 GUSIL		=	Core MSL Sfio MPW SIOUX
-GUSILMPW	=	Core Sfio MPW
+GUSILMPW	=	Core Sfio MPW SIOW
 GUSILIBS68K	=	GUSI_{$(GUSIL)}.68K.Lib GUSI_Forward.68K.Lib
 GUSILIBSPPC	=	GUSI_{$(GUSIL)}.PPC.Lib
 GUSILIBSSC	=	GUSI_{$(GUSILMPW) Stdio}.SC.Lib
@@ -271,6 +277,10 @@ GUSI_SIOUX.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(SIOUXSRC)}.68K.o
 GUSI_SIOUX.PPC.Lib	:	ObjectsPPC
 	$(LibPPC) -o $@ :obj:{$(SIOUXSRC)}.PPC.o
+GUSI_SIOW.SC.Lib	:	ObjectsSC
+	$(LibSC) -o $@ :obj:{$(SIOWSRC) $(MPWSRC)}.SC.o GUSIMPWGlue.SC.Lib
+GUSI_SIOW.MrC.Lib	:	ObjectsMrC
+	$(LibMrC) -o $@ :obj:{$(SIOWSRC) $(MPWSRC)}.MrC.o
 GUSI_Forward.68K.Lib	:	Objects68K
 	$(Lib68K) -o $@ :obj:{$(FORWARDSRC)}.68K.o
 @
