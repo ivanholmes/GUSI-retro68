@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.14  1999/11/15 07:22:34  neeri
+% Safe context setup. Fix sleep checking.
+%
 % Revision 1.13  1999/09/09 07:21:22  neeri
 % Add support for inet_aton
 %
@@ -526,7 +529,8 @@ time_t time(time_t * timer)
 int	gettimeofday(struct timeval * tv, struct timezone * tz)
 {
 	*tv = (timeval)GUSITime::Now();
-	*tz = GUSITime::Zone();
+	if (tz)
+		*tz = GUSITime::Zone();
 	
 	return 0;
 }
@@ -774,7 +778,7 @@ static int select_once(int width,
 				
 			r = w = e = false;
 			if (sock->select(canRead, canWrite, canExcept))
-				++count;
+				count += (canRead && *canRead)+(canWrite && *canWrite)+(canExcept && *canExcept);
 			if (r)
 				FD_SET(s,readres);
 			if (w)
