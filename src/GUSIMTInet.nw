@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTInet.nw,v $
+% Revision 1.8  1999/04/29 05:33:19  neeri
+% Fix fcntl prototype
+%
 % Revision 1.7  1999/03/17 09:05:08  neeri
 % Added GUSITimer, expanded docs
 %
@@ -60,7 +63,7 @@ __END_DECLS
 
 #endif /* GUSI_SOURCE */
 
-#endif // _GUSIMTInet_
+#endif /* _GUSIMTInet_ */
 @
 
 <<GUSIMTInet.cp>>=

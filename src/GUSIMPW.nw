@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMPW.nw,v $
+% Revision 1.6  1999/04/29 05:33:20  neeri
+% Fix fcntl prototype
+%
 % Revision 1.5  1999/03/29 09:51:28  neeri
 % New configuration system with support for hardcoded configurations.
 %
@@ -36,7 +39,7 @@ MPW support is installed implicitly through [[GUSISetupConsoleDescriptors]]
 #ifndef _GUSIMPW_
 #define _GUSIMPW_
 
-#endif // _GUSIMPW_
+#endif /* _GUSIMPW_ */
 @
 
 <<GUSIMPW.cp>>=

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISocket.nw,v $
+% Revision 1.10  1999/04/29 05:33:18  neeri
+% Fix fcntl prototype
+%
 % Revision 1.9  1999/03/17 09:05:13  neeri
 % Added GUSITimer, expanded docs
 %
@@ -60,7 +63,7 @@ to return sensible error codes.
 
 #endif /* GUSI_SOURCE */
 
-#endif // _GUSISocket_
+#endif /* _GUSISocket_ */
 @
 
 <<GUSISocket.cp>>=

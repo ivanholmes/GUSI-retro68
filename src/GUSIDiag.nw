@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDiag.nw,v $
+% Revision 1.7  1999/04/10 04:45:47  neeri
+% Add DCon stubs
+%
 % Revision 1.6  1999/03/17 09:05:07  neeri
 % Added GUSITimer, expanded docs
 %
@@ -60,7 +63,8 @@ __BEGIN_DECLS
 <<Definition of diagnostic levels>>
 <<Definition of diagnostics>>
 __END_DECLS
-#endif // _GUSIDiag_
+
+#endif /* _GUSIDiag_ */
 @
 
 <<GUSIDiag.cp>>=

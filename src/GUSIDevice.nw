@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDevice.nw,v $
+% Revision 1.6  1999/03/17 09:05:07  neeri
+% Added GUSITimer, expanded docs
+%
 % Revision 1.5  1998/11/22 23:06:52  neeri
 % Releasing 2.0a4 in a hurry
 %
@@ -62,7 +65,7 @@ around in a [[GUSIFileToken]].
 
 #endif /* GUSI_SOURCE */
 
-#endif // _GUSIDevice_
+#endif /* _GUSIDevice_ */
 @
 
 <<GUSIDevice.cp>>=
@@ -73,7 +76,9 @@ around in a [[GUSIFileToken]].
 #include "GUSIDiag.h"
 
 #include <fcntl.h>
-#include <utility.h>
+#include <utility>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Member functions for class [[GUSIFileToken]]>>
 <<Member functions for class [[GUSIDevice]]>>

@@ -4,7 +4,10 @@
 % Author	:	Matthias Neeracher
 % Language	:	C++
 % 
-% $Log: GUSINull.nw,v $
+% $Log: GUSIDCon.nw,v $
+% Revision 1.1  1999/03/17 09:05:06  neeri
+% Added GUSITimer, expanded docs
+%
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 \documentstyle[noweb]{article} 
@@ -32,7 +35,7 @@ there is no point in exporting the class itself.
 
 #endif /* GUSI_INTERNAL */
 
-#endif // _GUSIDCon_
+#endif /* _GUSIDCon_ */
 @
 
 <<GUSIDCon.cp>>=
@@ -73,7 +76,7 @@ A [[GUSIDConSocket]] writes to the console or to a file.
 class GUSIDConSocket : 
 	public GUSISocket
 {
-	const char *	fLog;
+	char *	fLog;
 public:
 	GUSIDConSocket(const char * log);
 	~GUSIDConSocket();

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIDescriptor.nw,v $
+% Revision 1.5  1999/04/29 05:00:48  neeri
+% Fix bug with bizarre uses of dup2
+%
 % Revision 1.4  1999/03/17 09:05:06  neeri
 % Added GUSITimer, expanded docs
 %
@@ -45,7 +48,7 @@ descriptors and their [[GUSISockets]].
 
 #endif /* GUSI_SOURCE */
 
-#endif // _GUSIDescriptor_
+#endif /* _GUSIDescriptor_ */
 @
 
 <<GUSIDescriptor.cp>>=
@@ -57,7 +60,9 @@ descriptors and their [[GUSISockets]].
 
 #include <errno.h>
 #include <fcntl.h>
-#include <utility.h>
+#include <utility>
+
+GUSI_USING_STD_NAMESPACE
 
 <<Member functions for class [[GUSIDescriptorTable]]>>
 @

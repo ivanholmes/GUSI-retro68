@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.9  1999/03/29 09:51:28  neeri
+% New configuration system with support for hardcoded configurations.
+%
 % Revision 1.8  1999/03/17 09:05:05  neeri
 % Added GUSITimer, expanded docs
 %
@@ -51,7 +54,7 @@ hook.
 <<Inline member functions for class [[GUSIConfiguration]]>>
 #endif /* GUSI_SOURCE */
 
-#endif // _GUSIConfig_
+#endif /* _GUSIConfig_ */
 @
 
 <<GUSIConfig.cp>>=
