@@ -1,0 +1,7550 @@
+%!PS-Adobe_3.0
+%%Title: (GUSI ][ Reference Manual)
+%%Creator: (pod2ps v1.0.1 D:19960807104830-07'00')
+%%CreationDate: (D:19990317145351-0800)
+%%BoundingBox: 0 0 612 792
+%%Pages: (atend)
+%%EndComments
+
+%%BeginProlog
+/bdef { bind def } bind def
+/ctext { 0 setgray } bdef
+/clink { 0 0 0.8 setrgbcolor } bdef
+
+/M { moveto } bdef
+   
+/tL {
+/txt exch def
+/kn exch def
+kn 0 8#040 txt widthshow
+} bdef
+
+/tR {
+/txt exch def
+/ypos exch def
+/xpos exch def
+xpos txt stringwidth pop sub ypos moveto
+txt show
+} bdef
+
+/tC {
+/txt exch def
+/ypos exch def
+/xpos exch def
+xpos txt stringwidth pop 0.5 mul sub ypos moveto
+txt show
+} bdef
+
+/BUL {
+2 2.7 rmoveto currentpoint gsave 2 -90 270 arc 
+gsave fill grestore grestore 2 -2.7 rmoveto } bdef
+
+/ISOL [
+    /.notdef             /.notdef             /.notdef             /.notdef
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /space               /exclam              /quotedbl            /numbersign         
+    /dollar              /percent             /ampersand           /quoteright         
+    /parenleft           /parenright          /asterisk            /plus               
+    /comma               /minus               /period              /slash              
+    /zero                /one                 /two                 /three              
+    /four                /five                /six                 /seven              
+    /eight               /nine                /colon               /semicolon          
+    /less                /equal               /greater             /question           
+    /at                  /A                   /B                   /C                  
+    /D                   /E                   /F                   /G                  
+    /H                   /I                   /J                   /K                  
+    /L                   /M                   /N                   /O                  
+    /P                   /Q                   /R                   /S                  
+    /T                   /U                   /V                   /W                  
+    /X                   /Y                   /Z                   /bracketleft        
+    /backslash           /bracketright        /asciicircum         /underscore         
+    /quoteleft           /a                   /b                   /c                  
+    /d                   /e                   /f                   /g                  
+    /h                   /i                   /j                   /k                  
+    /l                   /m                   /n                   /o                  
+    /p                   /q                   /r                   /s                  
+    /t                   /u                   /v                   /w                  
+    /x                   /y                   /z                   /braceleft          
+    /bar                 /braceright          /asciitilde          /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /.notdef            
+    /.notdef             /.notdef             /.notdef             /emdash           
+    /dotlessi            /grave               /acute               /circumflex         
+    /tilde               /macron              /breve               /dotaccent          
+    /dieresis            /.notdef             /ring                /cedilla            
+    /.notdef             /hungarumlaut        /ogonek              /caron              
+    /space               /exclamdown          /cent                /sterling           
+    /currency            /yen                 /brokenbar           /section            
+    /dieresis            /copyright           /ordfeminine         /guillemotleft      
+    /logicalnot          /hyphen              /registered          /macron             
+    /degree              /plusminus           /twosuperior         /threesuperior      
+    /acute               /mu                  /paragraph           /periodcentered     
+    /cedilla             /onesuperior         /ordmasculine        /guillemotright     
+    /onequarter          /onehalf             /threequarters       /questiondown       
+    /Agrave              /Aacute              /Acircumflex         /Atilde             
+    /Adieresis           /Aring               /AE                  /Ccedilla           
+    /Egrave              /Eacute              /Ecircumflex         /Edieresis          
+    /Igrave              /Iacute              /Icircumflex         /Idieresis          
+    /Eth                 /Ntilde              /Ograve              /Oacute             
+    /Ocircumflex         /Otilde              /Odieresis           /multiply           
+    /Oslash              /Ugrave              /Uacute              /Ucircumflex        
+    /Udieresis           /Yacute              /Thorn               /germandbls         
+    /agrave              /aacute              /acircumflex         /atilde             
+    /adieresis           /aring               /ae                  /ccedilla           
+    /egrave              /eacute              /ecircumflex         /edieresis          
+    /igrave              /iacute              /icircumflex         /idieresis          
+    /eth                 /ntilde              /ograve              /oacute             
+    /ocircumflex         /otilde              /odieresis           /divide             
+    /oslash              /ugrave              /uacute              /ucircumflex        
+    /udieresis           /yacute              /thorn               /ydieresis          
+    ]def     
+
+/str 30 string def
+/reEncode {
+    /newFont exch def
+    /oldFont exch def
+    oldFont findfont 
+    dup length dict /newDict exch def
+        {1 index /FID ne
+            {newDict 3 1 roll put}
+            {pop pop}
+        ifelse 
+    } forall
+    newDict /Encoding ISOL put
+    newDict /FontName newFont put
+    newFont newDict definefont pop
+}def
+
+/Times-Roman /Times-Roman-New reEncode
+/Times-Bold /Times-Bold-New reEncode
+/Times-Italic /Times-Italic-New reEncode
+/Times-BoldItalic /Times-BoldItalic-New reEncode
+/Helvetica /Helvetica-New reEncode
+/Helvetica-Bold /Helvetica-Bold-New reEncode
+/Helvetica-Oblique /Helvetica-Oblique-New reEncode
+/Helvetica-BoldOblique /Helvetica-BoldOblique-New reEncode
+/Courier /Courier-New reEncode
+/Courier-Bold /Courier-Bold-New reEncode
+/Courier-Oblique /Courier-Oblique-New reEncode
+/Courier-BoldOblique /Courier-BoldOblique-New reEncode
+
+/11F {/FS exch def /Courier-Bold-New findfont FS scalefont setfont } bdef
+/13F {/FS exch def /Courier-BoldOblique-New findfont FS scalefont setfont } bdef
+/10F {/FS exch def /Courier-New findfont FS scalefont setfont } bdef
+/12F {/FS exch def /Courier-Oblique-New findfont FS scalefont setfont } bdef
+/21F {/FS exch def /Helvetica-Bold-New findfont FS scalefont setfont } bdef
+/23F {/FS exch def /Helvetica-BoldOblique-New findfont FS scalefont setfont } bdef
+/20F {/FS exch def /Helvetica-New findfont FS scalefont setfont } bdef
+/22F {/FS exch def /Helvetica-Oblique-New findfont FS scalefont setfont } bdef
+/01F {/FS exch def /Times-Bold-New findfont FS scalefont setfont } bdef
+/03F {/FS exch def /Times-BoldItalic-New findfont FS scalefont setfont } bdef
+/02F {/FS exch def /Times-Italic-New findfont FS scalefont setfont } bdef
+/00F {/FS exch def /Times-Roman-New findfont FS scalefont setfont } bdef
+
+systemdict /pdfmark known not
+{userdict /pdfmark systemdict /cleartomark get put } if
+%%EndProlog
+
+%%BeginSetup
+systemdict /setpagedevice known {
+2 dict dup /PageSize [612 792] put dup /Policies 1 dict dup /PageSize 4 put put setpagedevice} if
+%%EndSetup
+
+[ /PageMode /UseOutlines /DOCVIEW pdfmark
+
+% CATALOG INFO
+[ /Title (GUSI ][ Reference Manual)
+/CreationDate (D:19990317145351-0800)
+/Creator (pod2ps v1.0.1 D:19960807104830-07'00')
+/Author (Matthias Neeracher)
+/DOCINFO
+pdfmark
+
+10 00F
+
+% COVER PAGE
+
+gsave 2 setlinewidth
+72 554.4 M 540 554.4 lineto stroke
+26 21F
+306 559.4 (GUSI ][ Reference Manual) tC
+14 21F
+306 529.2 (Version 2.0b1) tC
+306 512.4 (17-Mar-1999) tC
+72 237.6 M 540 237.6 lineto stroke
+12 02F
+72 223.2 M 0 ("There's more than one way to do it.") tL
+12 03F
+540 208.8 (-- Larry Wall, Author of the Perl Programming Language) tR
+14 21F
+306 141.6 (Author: Matthias Neeracher) tC
+grestore showpage
+
+% Blank Page
+gsave
+10 00F
+306 396 (blank) tC
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI /Page 3 /View [ /Fit ] /DEST pdfmark
+
+ctext
+%%Page: 003
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (GUSI) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (GUSI) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI.Introduction /Page 3 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (Introduction ) tL
+10 00F
+102.0 699.6 M
+10 10F
+1.0565 (GUSI) tL
+10 00F
+1.0565 ( is a POSIX library for MacOS. Its name, which is an acronym for ) tL
+10 02F
+1.0565 (Grand Unified Socket Interface) tL
+10 00F
+1.0565 (,) tL
+102.0 687.6 M
+1.9950 (hints at its original objective to  provide access to all the various communications facilities in MacOS) tL
+102.0 675.6 M
+0.0000 (through a common, file descriptor based, interface. ) tL
+10 00F
+102.0 657.6 M
+0.3082 (The current incarnation, ) tL
+10 10F
+0.3082 (GUSI) tL
+10 00F
+0.3082 ( 2 \(also known as ) tL
+10 10F
+0.3082 (GUSI) tL
+10 00F
+0.3082 ( ) tL
+10 10F
+0.3082 (][) tL
+10 00F
+0.3082 (\) represents a  much-needed rewrite of GUSI and) tL
+102.0 645.6 M
+0.0000 (introduces support for POSIX threads. ) tL
+10 00F
+102.0 627.6 M
+0 (The most recent version of ) tL
+10 10F
+0 (GUSI) tL
+10 00F
+0 ( may be obtained by anonymous ftp from) tL
+102.0 615.6 M
+10 10F
+0.0000 (sunsite.cnlab-switch.ch) tL
+10 00F
+0.0000 ( in the directory ) tL
+10 10F
+0.0000 (software/platforms/macos/src/mw_c) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+102.0 597.6 M
+0.9365 (There is also a mailing list devoted to discussions about ) tL
+10 10F
+0.9365 (GUSI) tL
+10 00F
+0.9365 (. You can join the list by sending a mail to) tL
+102.0 585.6 M
+0.0000 (<) tL
+10 03F
+0.0000 (gusi-request@iis.ee.ethz.ch) tL
+10 00F
+10 00F
+0.0000 ( whose body consists of  the word ) tL
+10 10F
+0.0000 (subscribe) tL
+10 00F
+0.0000 (. ) tL
+10 21F
+72.0 567.6 M
+0.0000 (User`s Manual ) tL
+10 00F
+102.0 553.2 M
+0.0000 (For ease of access, the manual has been split up into a number of sections: ) tL
+10 10F
+102.0 535.2 M
+0.0000 (   GUSI_Install   Installing and using the GUSI headers and libraries ) tL
+102.0 523.2 M
+0.0000 (   GUSI_Common    Routines common to all file descriptors. ) tL
+102.0 511.2 M
+0.0000 (   GUSI_Files     Routines specific to disk based file descriptors. ) tL
+102.0 499.2 M
+0.0000 (   GUSI_Sockets   Routines specific to network descriptors. ) tL
+102.0 487.2 M
+0.0000 (   GUSI_Threads   Routines to manage multiple threads of execution in a program. ) tL
+102.0 475.2 M
+0.0000 (   GUSI_Misc      Miscellaneous routines ) tL
+10 21F
+72.0 457.2 M
+0.0000 (Copying ) tL
+10 00F
+102.0 442.8 M
+0.0000 (Copyright \(C\) 1992-1999 Matthias Neeracher ) tL
+10 00F
+102.0 424.8 M
+2.0747 (Permission is granted to anyone to use this software for any purpose on any computer system, and to) tL
+102.0 412.8 M
+0.0000 (redistribute it freely, subject to the following restrictions: ) tL
+10 20F
+102.0 394.8 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 394.8 M
+0.4853 (The author is not responsible for the consequences of use of this software, no matter how awful, even) tL
+126.0 382.8 M
+0.0000 (if they arise from defects in it. ) tL
+10 20F
+102.0 364.8 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 364.8 M
+0.0000 (The origin of this software must not be misrepresented, either by explicit claim or by omission. ) tL
+10 20F
+102.0 346.8 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 346.8 M
+0.2706 (Altered versions must be plainly marked as such, and must not be misrepresented as being the original) tL
+126.0 334.8 M
+0.0000 (software. ) tL
+10 21F
+72.0 316.8 M
+0.0000 (Design Objectives ) tL
+10 00F
+102.0 302.4 M
+0.0086 (The primary objective of ) tL
+10 10F
+0.0086 (GUSI) tL
+10 00F
+0.0086 ( is to emulate as much as practical of the  UNIX 98 API for the use in MacOS) tL
+102.0 290.4 M
+0.0000 (programs. This is in marked contrast to other approaches which at first glance might seem similar: ) tL
+10 20F
+102.0 272.4 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 272.4 M
+10 10F
+0.4177 (GUSI) tL
+10 00F
+0.4177 ( is ) tL
+10 02F
+0.4177 (not) tL
+10 00F
+0.4177 ( designed for optimal performance of network communication \(although ) tL
+10 10F
+0.4177 (GUSI) tL
+10 00F
+0.4177 ( ) tL
+10 10F
+0.4177 (][) tL
+10 00F
+0.4177 ( should) tL
+126.0 260.4 M
+1.2316 (be faster than ) tL
+10 10F
+1.2316 (GUSI) tL
+10 00F
+1.2316 ( 1 for many purposes\). The design goal is to make the code as fast as possible) tL
+126.0 248.4 M
+0.0000 (without changing the POSIX API \(e.g., by exposing interrupt level code to the library user\). ) tL
+10 20F
+102.0 230.4 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 230.4 M
+10 10F
+0.7865 (GUSI) tL
+10 00F
+0.7865 ( is ) tL
+10 02F
+0.7865 (not) tL
+10 00F
+0.7865 ( designed for maximal compliance with the POSIX API either. The goal is to provide as) tL
+126.0 218.4 M
+2.7892 (much functionality and as faithful implementation as possible while maintaining a strict library) tL
+126.0 206.4 M
+0.0000 (approach without writing a separate operating system.  ) tL
+10 00F
+102.0 188.4 M
+0.7900 (While the original GUSI design had to appeal to nebulous "standards" eclectically drawn from POSIX and) tL
+102.0 176.4 M
+0.6658 (BSD APIs, the underlying APIs have now evolved into real  standards, so ) tL
+10 10F
+0.6658 (GUSI) tL
+10 00F
+0.6658 ( 2 now tries to conform to) tL
+102.0 164.4 M
+0.0000 (the ) tL
+10 02F
+0.0000 (X/Open Single Unix Specification, Version 2) tL
+10 00F
+0.0000 ( \(also known as ) tL
+10 10F
+0.0000 (UNIX) tL
+10 00F
+0.0000 ( 98\) as much as possible. ) tL
+10 21F
+72.0 146.4 M
+0.0000 (Incompatibilities between ) tL
+10 11F
+0.0000 (GUSI) tL
+10 21F
+0.0000 ( 1 and ) tL
+10 11F
+0.0000 (GUSI) tL
+10 21F
+0.0000 ( ) tL
+10 11F
+0.0000 (][) tL
+10 21F
+0.0000 ( ) tL
+10 00F
+102.0 132.0 M
+0.0000 (I`m sure there must be more incompatibilities. If you find any, let me know. ) tL
+10 20F
+102.0 114.0 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 114.0 M
+0.6633 (The ) tL
+10 10F
+10 10F
+0.6633 (choose\(\)) tL
+10 10F
+10 00F
+0.6633 ( function has been dropped. I don`t think it every provided a benefit that outweighed) tL
+126.0 102.0 M
+0.0000 (the namespace intrusion. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (3) tR
+grestore showpage
+
+%%Page: 004
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (GUSI) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (GUSI) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+102.0 714.0 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 714.0 M
+10 10F
+10 10F
+3.8583 (inet_addr\(\)) tL
+10 10F
+10 00F
+3.8583 ( now returns a scalar instead of a ) tL
+10 10F
+3.8583 (string in_addr) tL
+10 00F
+3.8583 (, correcting a bizzare) tL
+126.0 702.0 M
+0.0000 (misinterpetation of the documentation on my part. ) tL
+10 20F
+102.0 684.0 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 684.0 M
+0.0000 (The BSD only ) tL
+10 10F
+10 10F
+0.0000 (scandir\(\)) tL
+10 10F
+10 00F
+0.0000 ( function has been dropped. ) tL
+10 20F
+102.0 666.0 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 666.0 M
+0.0000 (Many adjustments were made for UNIX 98 compatibility: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI.select_is_now_in_systime.h. /Page 4 /View [ /FitBH 666 ] /DEST pdfmark
+
+126.0 648.0 M
+0.0000 ([[select]] is now in ) tL
+10 23F
+0.0000 (sys/time.h) tL
+10 20F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI.Socket_length_arguments_are_now_of_type_socklen_t. /Page 4 /View [ /FitBH 660 ] /DEST pdfmark
+
+126.0 636.0 M
+0.0000 (Socket length arguments are now of type [[socklen_t]]. ) tL
+10 21F
+72.0 618.0 M
+0.0000 (Literature ) tL
+10 00F
+102.0 603.6 M
+0.4989 (This manual is by no means a complete reference, let alone a suitable tutorial for the APIs covered. I found) tL
+102.0 591.6 M
+0.0000 (the following books the best texts in their fields: ) tL
+10 20F
+102.0 573.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 573.6 M
+0.0000 (For POSIX programming in general: ) tL
+10 10F
+174.0 555.6 M
+0.0000 (Advanced Programming in the UNIX Environment ) tL
+174.0 543.6 M
+0.0000 (W. Richard Stevens, Addison-Wesley ) tL
+10 20F
+102.0 525.6 M
+BUL
+0.0000 (  ) tL
+10 00F
+126.0 525.6 M
+0.0000 (For socket programming: ) tL
+10 10F
+174.0 507.6 M
+0.0000 (UNIX Network Programming, 2nd ed. ) tL
+174.0 495.6 M
+0.0000 (W. Richard Stevens, Prentice Hall ) tL
+10 20F
+102.0 477.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 477.6 M
+0.0000 (For threads programming: ) tL
+10 10F
+174.0 459.6 M
+0.0000 (Programming with POSIX Threads ) tL
+174.0 447.6 M
+0.0000 (David R. Butenhof, Addison-Wesley ) tL
+10 20F
+102.0 429.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 429.6 M
+0.0000 (As a comprehensive UNIX 98 reference: ) tL
+10 10F
+174.0 411.6 M
+0.0000 (CAE Specification: System Interfaces and Headers Issue 5 ) tL
+174.0 399.6 M
+0.0000 (The Open Group ) tL
+10 00F
+126.0 381.6 M
+0.7907 (A free online version of this document, as well as ordering information for the \(expensive\) hardcopy) tL
+126.0 369.6 M
+0.0000 (edition, is available at ) tL
+10 10F
+174.0 351.6 M
+0.0000 (http://www.opengroup.org/pubs/catalog/t912.htm ) tL
+10 21F
+72.0 333.6 M
+0.0000 (Acknowledgements ) tL
+10 00F
+102.0 319.2 M
+10 10F
+0.7264 (GUSI) tL
+10 00F
+0.7264 ( has over its existence profited from numerous suggestions and code contributions. Where possible, I) tL
+102.0 307.2 M
+0.0000 (have tried to give credit to contributors in the README file. ) tL
+10 00F
+102.0 289.2 M
+1.5750 (Although probably no trace of it remains in today`s code, GUSI grew from a  socket library written by) tL
+102.0 277.2 M
+0.0000 (Charlie Reiman. ) tL
+10 00F
+102.0 259.2 M
+1.9231 (Many of the header files in the ) tL
+10 03F
+1.9231 (:include:) tL
+10 00F
+1.9231 ( subdirectory are adapted from BSD  4.4-lite, therefore: This) tL
+102.0 247.2 M
+0.0000 (product includes software developed by the University of  California, Berkeley and its contributors. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (4) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI_Install /Page 5 /View [ /Fit ] /DEST pdfmark
+
+%%Page: 005
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Installing and Configuring GUSI) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Installing and Configuring GUSI) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI_Install.Installing_and_using_GUSI /Page 5 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (Installing and using GUSI ) tL
+10 00F
+102.0 699.6 M
+0.4567 (This section discusses how you can install ) tL
+10 10F
+0.4567 (GUSI) tL
+10 00F
+0.4567 ( on your disk and use it for your programs. Experience has) tL
+102.0 687.6 M
+0.4581 (shown that ) tL
+10 01F
+0.4581 (understanding these instructions) tL
+10 00F
+0.4581 ( is an absolutely ) tL
+10 01F
+0.4581 (critical step) tL
+10 00F
+0.4581 ( in using ) tL
+10 10F
+0.4581 (GUSI) tL
+10 00F
+0.4581 ( and that most of) tL
+102.0 675.6 M
+0.3800 (the problems in using it \(apart from those due to inadequacies of ) tL
+10 10F
+0.3800 (GUSI) tL
+10 00F
+0.3800 ( itself\) are caused by installation and) tL
+102.0 663.6 M
+0.0000 (configuration problems. ) tL
+10 21F
+72.0 645.6 M
+0.0000 (Installing GUSI ) tL
+10 00F
+102.0 631.2 M
+0.0000 (To install ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 (, simply unpack the distribution archive and put the ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 (  folder somewhere on your disk.  ) tL
+10 00F
+102.0 613.2 M
+0.0000 (To use ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 ( in a ) tL
+10 01F
+0.0000 (Metrowerks CodeWarrior Project) tL
+10 00F
+0.0000 ( ) tL
+10 20F
+102.0 595.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 595.2 M
+0.0000 (Open your project in the ) tL
+10 10F
+0.0000 (CodeWarrior) tL
+10 00F
+0.0000 ( IDE. ) tL
+10 20F
+102.0 577.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 577.2 M
+0.0000 (Open the ) tL
+10 10F
+0.0000 (XXX Settings...) tL
+10 00F
+0.0000 ( dialog in the ) tL
+10 10F
+0.0000 (Edit) tL
+10 00F
+0.0000 ( menu and select the  ) tL
+10 10F
+0.0000 (Access Paths) tL
+10 00F
+0.0000 ( panel. ) tL
+10 20F
+102.0 559.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 559.2 M
+1.1016 (Add the ) tL
+10 03F
+1.1016 (include) tL
+10 00F
+1.1016 ( folder in the ) tL
+10 03F
+1.1016 (GUSI) tL
+10 00F
+1.1016 ( folder at the ) tL
+10 01F
+1.1016 (top) tL
+10 00F
+1.1016 ( of the  ) tL
+10 10F
+1.1016 (System Paths) tL
+10 00F
+1.1016 ( section of the panel) tL
+126.0 547.2 M
+0.3075 (\(Click in ) tL
+10 10F
+0.3075 (System Paths) tL
+10 00F
+0.3075 ( and click the ) tL
+10 10F
+0.3075 (Add...) tL
+10 00F
+0.3075 ( button\). It is very important that this folder appears) tL
+126.0 535.2 M
+10 01F
+0.0000 (above) tL
+10 00F
+0.0000 ( the ) tL
+10 10F
+0.0000 (Metrowerks Standard Library) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+102.0 517.2 M
+BUL
+0.0000 (  ) tL
+10 00F
+126.0 517.2 M
+0.0090 (Turn off recursive searching in this folder by clicking on the column to the left of the name to make the) tL
+126.0 505.2 M
+0.0000 (folders icon disappear. ) tL
+10 01F
+0.0000 (This step is crucial) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+102.0 487.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 487.2 M
+0.0000 (Turn on the ) tL
+10 10F
+0.0000 (Interpret DOS and UNIX Paths) tL
+10 00F
+0.0000 ( checkbox in the top right of the panel. ) tL
+10 20F
+102.0 469.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 469.2 M
+0.0000 (Add appropriate ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 ( libraries to your project, paying careful attention to the ) tL
+10 01F
+0.0000 (link order) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+102.0 451.2 M
+0.0000 (To use ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 ( with the Metrowerks compilers for ) tL
+10 01F
+0.0000 (MPW) tL
+10 00F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.Add_the_include_folder_to_the_commandline_with /Page 5 /View [ /FitBH 451.2 ] /DEST pdfmark
+
+102.0 433.2 M
+0.0000 (Add the ) tL
+10 23F
+0.0000 (include) tL
+10 20F
+0.0000 ( folder to the commandline with  ) tL
+10 10F
+174.0 418.8 M
+0.0000 (MWCxxx ... -i- -i Xxx:Yyy:GUSI:include: ) tL
+10 00F
+126.0 400.8 M
+0.4233 (The ) tL
+10 10F
+0.4233 (-i-) tL
+10 00F
+0.4233 ( option should occur ) tL
+10 01F
+0.4233 (after) tL
+10 00F
+0.4233 ( other includes but ) tL
+10 01F
+0.4233 (before) tL
+10 00F
+0.4233 ( other  standard include directories listed) tL
+126.0 388.8 M
+0.0000 (on the command line. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.Add_the_appropriate_GUSI_libraries_to_the_link. /Page 5 /View [ /FitBH 388.8 ] /DEST pdfmark
+
+102.0 370.8 M
+0.0000 (Add the appropriate ) tL
+10 10F
+0.0000 (GUSI) tL
+10 20F
+0.0000 ( libraries to the link. ) tL
+10 21F
+72.0 352.8 M
+0.0000 (GUSI Header Files ) tL
+10 00F
+102.0 338.4 M
+0.0000 (To use ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 (, include one or more of the following header files in your program: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.arpainet.h /Page 5 /View [ /FitBH 338.4 ] /DEST pdfmark
+
+102.0 320.4 M
+10 23F
+0.0000 (arpa/inet.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 306.0 M
+0.0000 (Converting between internet addresses and their numeric string representations. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.dirent.h /Page 5 /View [ /FitBH 306 ] /DEST pdfmark
+
+102.0 288.0 M
+10 23F
+0.0000 (dirent.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 273.6 M
+0.0000 (Routines to access all entries in a directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.errno.h /Page 5 /View [ /FitBH 273.6 ] /DEST pdfmark
+
+102.0 255.6 M
+10 23F
+0.0000 (errno.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 241.2 M
+0.0000 (The error codes returned by GUSI routines. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.fcntl.h /Page 5 /View [ /FitBH 241.2 ] /DEST pdfmark
+
+102.0 223.2 M
+10 23F
+0.0000 (fcntl.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 208.8 M
+0.0000 (Operations on files and flag constants for them. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.inttypes.h /Page 5 /View [ /FitBH 208.8 ] /DEST pdfmark
+
+102.0 190.8 M
+10 23F
+0.0000 (inttypes.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 176.4 M
+0.0000 (Integer types with guaranteed sizes. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.netdb.h /Page 5 /View [ /FitBH 176.4 ] /DEST pdfmark
+
+102.0 158.4 M
+10 23F
+0.0000 (netdb.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 144.0 M
+0.0000 (Looking up TCP/IP host names. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.netinetin.h /Page 5 /View [ /FitBH 144 ] /DEST pdfmark
+
+102.0 126.0 M
+10 23F
+0.0000 (netinet/in.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 111.6 M
+0.0000 (The address format for TCP/IP sockets. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (5) tR
+grestore showpage
+
+%%Page: 006
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Installing and Configuring GUSI) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Installing and Configuring GUSI) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Install.pthread.h /Page 6 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 23F
+0.0000 (pthread.h) tL
+10 21F
+0.0000 ( ) tL
+10 00F
+126.0 699.6 M
+0.0000 (Operations on threads. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.sched.h /Page 6 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+102.0 681.6 M
+10 23F
+0.0000 (sched.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 667.2 M
+0.0000 (Scheduling operations. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.sysioctl.h /Page 6 /View [ /FitBH 667.2 ] /DEST pdfmark
+
+102.0 649.2 M
+10 23F
+0.0000 (sys/ioctl.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 634.8 M
+0.0000 (Codes to pass to ) tL
+10 10F
+10 10F
+0.0000 (ioctl\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.syssocket.h /Page 6 /View [ /FitBH 634.8 ] /DEST pdfmark
+
+102.0 616.8 M
+10 23F
+0.0000 (sys/socket.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 602.4 M
+0.0000 (Data types for socket calls. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.sysstat.h /Page 6 /View [ /FitBH 602.4 ] /DEST pdfmark
+
+102.0 584.4 M
+10 23F
+0.0000 (sys/stat.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 570.0 M
+0.0000 (Getting information about files. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.systime.h /Page 6 /View [ /FitBH 570 ] /DEST pdfmark
+
+102.0 552.0 M
+10 23F
+0.0000 (sys/time.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 537.6 M
+0.0000 (Operations with time and timers. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.systypes.h /Page 6 /View [ /FitBH 537.6 ] /DEST pdfmark
+
+102.0 519.6 M
+10 23F
+0.0000 (sys/types.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 505.2 M
+0.0000 (More data types. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.sysuio.h /Page 6 /View [ /FitBH 505.2 ] /DEST pdfmark
+
+102.0 487.2 M
+10 23F
+0.0000 (sys/uio.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 472.8 M
+0.0000 (Data types for scatter/gather calls. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.sysun.h /Page 6 /View [ /FitBH 472.8 ] /DEST pdfmark
+
+102.0 454.8 M
+10 23F
+0.0000 (sys/un.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 440.4 M
+0.0000 (The address format for Unix domain sockets. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.unistd.h /Page 6 /View [ /FitBH 440.4 ] /DEST pdfmark
+
+102.0 422.4 M
+10 23F
+0.0000 (unistd.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 408.0 M
+0.0000 (Prototypes for most routines defined in GUSI. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.utime.h /Page 6 /View [ /FitBH 408 ] /DEST pdfmark
+
+102.0 390.0 M
+10 23F
+0.0000 (utime.h) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 375.6 M
+0.0000 (Getting the modification time of a file. ) tL
+10 21F
+72.0 357.6 M
+0.0000 (GUSI Libraries ) tL
+10 00F
+102.0 343.2 M
+0.5916 (At link time, you will have to link with the appropriate ) tL
+10 10F
+0.5916 (GUSI) tL
+10 00F
+0.5916 ( libraries.  Typically, you should link to three) tL
+102.0 331.2 M
+0.0000 (different libraries, in this order: ) tL
+10 20F
+102.0 313.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 313.2 M
+0.0000 (A library specifying the output console, such as: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSIMPW.68K /Page 6 /View [ /FitBH 313.2 ] /DEST pdfmark
+
+126.0 295.2 M
+10 23F
+0.0000 (GUSIMPW.68K) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSIMPW.PPC /Page 6 /View [ /FitBH 307.2 ] /DEST pdfmark
+
+126.0 283.2 M
+10 23F
+0.0000 (GUSIMPW.PPC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 268.8 M
+0.0000 (For MPW tools. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSISIOUX.68K /Page 6 /View [ /FitBH 268.8 ] /DEST pdfmark
+
+126.0 250.8 M
+10 23F
+0.0000 (GUSISIOUX.68K) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSISIOUX.PPC /Page 6 /View [ /FitBH 262.8 ] /DEST pdfmark
+
+126.0 238.8 M
+10 23F
+0.0000 (GUSISIOUX.PPC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 224.4 M
+0.0000 (For programs writing to the SIOUX console. ) tL
+10 20F
+102.0 206.4 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 206.4 M
+0.0000 (A library specifying the high level stdio library, such as: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSI_MSL.68K /Page 6 /View [ /FitBH 206.4 ] /DEST pdfmark
+
+126.0 188.4 M
+10 23F
+0.0000 (GUSI_MSL.68K) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSI_MSL.PPC /Page 6 /View [ /FitBH 200.4 ] /DEST pdfmark
+
+126.0 176.4 M
+10 23F
+0.0000 (GUSI_MSL.PPC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 162.0 M
+0.0000 (For programs using the Metrowerks Standard Library stdio. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSI_Sfio.68K /Page 6 /View [ /FitBH 162 ] /DEST pdfmark
+
+126.0 144.0 M
+10 23F
+0.0000 (GUSI_Sfio.68K) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.GUSI_Sfio.PPC /Page 6 /View [ /FitBH 156 ] /DEST pdfmark
+
+126.0 132.0 M
+10 23F
+0.0000 (GUSI_Sfio.PPC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 117.6 M
+1.0812 (For programs using the ) tL
+10 10F
+1.0812 (sfio) tL
+10 00F
+1.0812 ( library. ) tL
+10 10F
+1.0812 (sfio) tL
+10 00F
+1.0812 ( is a new I/O library developed by  AT) tL
+10 10F
+1.0812 (&T) tL
+10 00F
+1.0812 ( with a) tL
+150.0 105.6 M
+0.2100 (source compatibility option with ) tL
+10 10F
+0.2100 (stdio) tL
+10 00F
+0.2100 (. As it covers only the  ) tL
+10 10F
+0.2100 (stdio) tL
+10 00F
+0.2100 ( part of the ANSI library,) tL
+150.0 93.6 M
+0.0000 (you will also have to link with the Metrowerks Standard Library. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (6) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 007
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Installing and Configuring GUSI) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Installing and Configuring GUSI) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+102.0 714.0 M
+BUL
+0.0000 (  ) tL
+10 00F
+126.0 714.0 M
+0.0000 (The ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 ( library itself, i.e. ) tL
+10 03F
+0.0000 (GUSI_Core.68K) tL
+10 00F
+0.0000 (, ) tL
+10 03F
+0.0000 (GUSI_Core.PPC) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+102.0 696.0 M
+2.4067 (These libraries should appear ) tL
+10 01F
+2.4067 (in this order, before any other libraries) tL
+10 00F
+2.4067 (. This may sometimes not be) tL
+102.0 684.0 M
+0.5520 (practicable, especially for 68K MPW tools. For this case, it is possible to substitute ) tL
+10 03F
+0.5520 (GUSI_Forward.68K) tL
+10 00F
+0.5520 ( in) tL
+102.0 672.0 M
+0.0000 (the place of ) tL
+10 03F
+0.0000 (GUSI_Core.68K) tL
+10 00F
+0.0000 ( and use ) tL
+10 03F
+0.0000 (GUSI_Core.68K) tL
+10 00F
+0.0000 ( later in the link order \(usually in the last place\). ) tL
+10 21F
+72.0 654.0 M
+0.0000 (Configuration ) tL
+10 00F
+102.0 639.6 M
+0.0338 (You will need to specify what facilities of ) tL
+10 10F
+0.0338 (GUSI) tL
+10 00F
+0.0338 ( you want to use in your  application. This is done with three) tL
+102.0 627.6 M
+0.0000 (functions calling configuration hooks. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.void_GUSISetupFactories /Page 7 /View [ /FitBH 627.6 ] /DEST pdfmark
+
+102.0 609.6 M
+10 10F
+0.0000 (void ) tL
+10 10F
+0.0000 (GUSISetupFactories\(\)) tL
+10 10F
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 595.2 M
+0.0000 (Sets up communications facilities accessible via sockets. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.void_GUSISetupDevices /Page 7 /View [ /FitBH 595.2 ] /DEST pdfmark
+
+102.0 577.2 M
+10 10F
+0.0000 (void ) tL
+10 10F
+0.0000 (GUSISetupDevices\(\)) tL
+10 10F
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 562.8 M
+0.0000 (Sets up facilities accessible via special file names. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Install.void_GUSISetupConfig /Page 7 /View [ /FitBH 562.8 ] /DEST pdfmark
+
+102.0 544.8 M
+10 10F
+0.0000 (void ) tL
+10 10F
+0.0000 (GUSISetupConfig\(\)) tL
+10 10F
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 530.4 M
+1.2088 (Sets up various configuration flags. Use this if you don`t want to use a configuration resource \(See) tL
+126.0 518.4 M
+10 02F
+clink
+0.0000 (Resources) tL
+10 00F
+ctext
+0.0000 (\). ) tL
+10 21F
+72.0 500.4 M
+0.0000 (Initializing the Macintosh Toolbox ) tL
+10 00F
+102.0 486.0 M
+1.0160 (GUSI expects the Macintosh Toolbox to be initialized. You should initialize the Toolbox in the following) tL
+102.0 474.0 M
+0.0000 (way: ) tL
+10 10F
+102.0 456.0 M
+0.0000 (      InitGraf\(\(Ptr\) &qd.thePort\); ) tL
+102.0 444.0 M
+0.0000 (      InitFonts\(\); ) tL
+102.0 432.0 M
+0.0000 (      InitWindows\(\); ) tL
+102.0 420.0 M
+0.0000 (      InitMenus\(\); ) tL
+102.0 408.0 M
+0.0000 (      TEInit\(\); ) tL
+102.0 396.0 M
+0.0000 (      InitDialogs\(nil\); ) tL
+102.0 384.0 M
+0.0000 (      InitCursor\(\); ) tL
+10 00F
+102.0 366.0 M
+0.1307 (However, ) tL
+10 10F
+0.1307 (GUSI) tL
+10 00F
+0.1307 ( will initialize QuickDraw automatically, which obviates the need to initialize the Toolbox if) tL
+102.0 354.0 M
+0.0000 (all you want to do is a basic MPW tool. ) tL
+10 21F
+72.0 336.0 M
+0.0000 (Resources ) tL
+10 00F
+102.0 321.6 M
+1.2225 (You should also rez your program with ) tL
+10 10F
+1.2225 (GUSI.r) tL
+10 00F
+1.2225 (. The section ) tL
+10 02F
+clink
+1.2225 (Resources) tL
+10 00F
+ctext
+1.2225 ( discusses when and how to add) tL
+102.0 309.6 M
+1.1846 (your own configuration resource to customize ) tL
+10 10F
+1.1846 (GUSI) tL
+10 00F
+1.1846 ( defaults. Don`t forget that your ) tL
+10 10F
+1.1846 (PowerPC) tL
+10 00F
+1.1846 ( programs) tL
+102.0 297.6 M
+0.0000 (also need a ) tL
+10 10F
+0.0000 (cfrg) tL
+10 00F
+0.0000 ( resource. ) tL
+10 21F
+72.0 279.6 M
+0.0000 (Warning messages ) tL
+10 00F
+102.0 265.2 M
+0.9256 (You will get lots of warning messages about duplicate definitions, but that`s ok  \(Which means I can`t do) tL
+102.0 253.2 M
+0.0000 (anything about it\). ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (7) tR
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI_Common /Page 8 /View [ /Fit ] /DEST pdfmark
+
+%%Page: 008
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI_Common.Overview /Page 8 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (Overview ) tL
+10 00F
+102.0 699.6 M
+1.4457 (This section discusses the routines common to all, or almost all communication domains. These routines) tL
+102.0 687.6 M
+0.1310 (return ) tL
+10 10F
+0.1310 (-1) tL
+10 00F
+0.1310 ( if an error occurred, and set the variable ) tL
+10 10F
+0.1310 (errno) tL
+10 00F
+0.1310 ( to an error code. On success, the routines return ) tL
+10 10F
+10 00F
+102.0 675.6 M
+0.0000 (or some positive value. ) tL
+10 00F
+102.0 657.6 M
+0.0753 (Here`s a list of all error codes and their typical explanations. The most important of them are repeated for the) tL
+102.0 645.6 M
+0.0000 (individual calls. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EACCES /Page 8 /View [ /FitBH 645.6 ] /DEST pdfmark
+
+102.0 627.6 M
+10 10F
+0.0000 (EACCES) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 613.2 M
+2.4124 (Permission denied: An attempt was made to access a file in a way forbidden by its file access) tL
+126.0 601.2 M
+0.0000 (permissions, e.g., to ) tL
+10 10F
+10 10F
+0.0000 (open\(\)) tL
+10 10F
+10 00F
+0.0000 ( a locked file for writing. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EADDRINUSE /Page 8 /View [ /FitBH 601.2 ] /DEST pdfmark
+
+102.0 583.2 M
+10 10F
+0.0000 (EADDRINUSE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 568.8 M
+0.0000 (Address already in use: ) tL
+10 10F
+10 10F
+0.0000 (bind\(\)) tL
+10 10F
+10 00F
+0.0000 ( was called with an address already in use  by another socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EADDRNOTAVAIL /Page 8 /View [ /FitBH 568.8 ] /DEST pdfmark
+
+102.0 550.8 M
+10 10F
+0.0000 (EADDRNOTAVAIL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 536.4 M
+0.6120 (Can`t assign requested address: ) tL
+10 10F
+10 10F
+0.6120 (bind\(\)) tL
+10 10F
+10 00F
+0.6120 ( was called with an address which this  socket can`t assume,) tL
+126.0 524.4 M
+0.0000 (e.g., a TCP/IP address whose ) tL
+10 10F
+0.0000 (in_addr) tL
+10 00F
+0.0000 ( specifies a different  host. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EAFNOSUPPORT /Page 8 /View [ /FitBH 524.4 ] /DEST pdfmark
+
+102.0 506.4 M
+10 10F
+0.0000 (EAFNOSUPPORT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 492.0 M
+2.9479 (Address family not supported: You haven`t linked with this socket family or have specified a) tL
+126.0 480.0 M
+0.0000 (nonexisting family, e.g., AF_CHAOS. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EALREADY /Page 8 /View [ /FitBH 480 ] /DEST pdfmark
+
+102.0 462.0 M
+10 10F
+0.0000 (EALREADY) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 447.6 M
+0.0000 (Operation already in progress, e.g., ) tL
+10 10F
+10 10F
+0.0000 (connect\(\)) tL
+10 10F
+10 00F
+0.0000 ( was called twice in a row for a  nonblocking socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EBADF /Page 8 /View [ /FitBH 447.6 ] /DEST pdfmark
+
+102.0 429.6 M
+10 10F
+0.0000 (EBADF) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 415.2 M
+0.0000 (Bad file descriptor: The file descriptor you specified is not open. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EBUSY /Page 8 /View [ /FitBH 415.2 ] /DEST pdfmark
+
+102.0 397.2 M
+10 10F
+0.0000 (EBUSY) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 382.8 M
+0.0000 (Request for a system resource already in incompatible use, e.g., attempt to delete an open file. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ECONNREFUSED /Page 8 /View [ /FitBH 382.8 ] /DEST pdfmark
+
+102.0 364.8 M
+10 10F
+0.0000 (ECONNREFUSED) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 350.4 M
+0.0000 (Connection refused, e.g. you specified an unused port for a ) tL
+10 10F
+10 10F
+0.0000 (connect\(\)) tL
+10 10F
+10 00F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EEXIST /Page 8 /View [ /FitBH 350.4 ] /DEST pdfmark
+
+102.0 332.4 M
+10 10F
+0.0000 (EEXIST) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 318.0 M
+0.0000 (File exists, and you tried to open it with ) tL
+10 10F
+0.0000 (O_EXCL) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EHOSTDOWN /Page 8 /View [ /FitBH 318 ] /DEST pdfmark
+
+102.0 300.0 M
+10 10F
+0.0000 (EHOSTDOWN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 285.6 M
+0.0000 (Remote host is down. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EHOSTUNREACH /Page 8 /View [ /FitBH 285.6 ] /DEST pdfmark
+
+102.0 267.6 M
+10 10F
+0.0000 (EHOSTUNREACH) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 253.2 M
+0.0000 (No route to host. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EINPROGRESS /Page 8 /View [ /FitBH 253.2 ] /DEST pdfmark
+
+102.0 235.2 M
+10 10F
+0.0000 (EINPROGRESS) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 220.8 M
+1.3260 (Operation now in progress. This is *not* an error, but returned from nonblocking  operations, e.g.,) tL
+126.0 208.8 M
+0.0000 (nonblocking ) tL
+10 10F
+10 10F
+0.0000 (connect\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EINTR /Page 8 /View [ /FitBH 208.8 ] /DEST pdfmark
+
+102.0 190.8 M
+10 10F
+0.0000 (EINTR) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 176.4 M
+0.0000 (Interrupted system call: The user pressed Command-. or ) tL
+10 10F
+10 10F
+0.0000 (alarm\(\)) tL
+10 10F
+10 00F
+0.0000 ( timed out. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EINVAL /Page 8 /View [ /FitBH 176.4 ] /DEST pdfmark
+
+102.0 158.4 M
+10 10F
+0.0000 (EINVAL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 144.0 M
+0.0000 (Invalid argument or various other error conditions. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EIO /Page 8 /View [ /FitBH 144 ] /DEST pdfmark
+
+102.0 126.0 M
+10 10F
+0.0000 (EIO) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 126.0 M
+0.0000 (Input/output error. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EISCONN /Page 8 /View [ /FitBH 126 ] /DEST pdfmark
+
+102.0 108.0 M
+10 10F
+0.0000 (EISCONN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 93.6 M
+0.0000 (Socket is already connected. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (8) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 009
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Common.EISDIR /Page 9 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (EISDIR) tL
+10 21F
+0.0000 ( ) tL
+10 00F
+126.0 699.6 M
+0.0000 (Is a directory, e.g. you tried to ) tL
+10 10F
+10 10F
+0.0000 (open\(\)) tL
+10 10F
+10 00F
+0.0000 ( a directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EMFILE /Page 9 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+102.0 681.6 M
+10 10F
+0.0000 (EMFILE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 667.2 M
+0.0000 (Too many open files. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EMSGSIZE /Page 9 /View [ /FitBH 667.2 ] /DEST pdfmark
+
+102.0 649.2 M
+10 10F
+0.0000 (EMSGSIZE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 634.8 M
+0.0000 (Message too long, e.g. for an UDP ) tL
+10 10F
+10 10F
+0.0000 (send\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENAMETOOLONG /Page 9 /View [ /FitBH 634.8 ] /DEST pdfmark
+
+102.0 616.8 M
+10 10F
+0.0000 (ENAMETOOLONG) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 602.4 M
+0.0000 (File name too long. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENETDOWN /Page 9 /View [ /FitBH 602.4 ] /DEST pdfmark
+
+102.0 584.4 M
+10 10F
+0.0000 (ENETDOWN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 570.0 M
+0.0000 (Network is down, e.g., Appletalk is turned off in the chooser. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENFILE /Page 9 /View [ /FitBH 570 ] /DEST pdfmark
+
+102.0 552.0 M
+10 10F
+0.0000 (ENFILE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 537.6 M
+0.0000 (Too many open files in system. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOBUFS /Page 9 /View [ /FitBH 537.6 ] /DEST pdfmark
+
+102.0 519.6 M
+10 10F
+0.0000 (ENOBUFS) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 505.2 M
+0.0000 (No buffer space available. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOENT /Page 9 /View [ /FitBH 505.2 ] /DEST pdfmark
+
+102.0 487.2 M
+10 10F
+0.0000 (ENOENT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 472.8 M
+0.0000 (No such file or directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOEXEC /Page 9 /View [ /FitBH 472.8 ] /DEST pdfmark
+
+102.0 454.8 M
+10 10F
+0.0000 (ENOEXEC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 440.4 M
+0.0000 (Severe error with the PowerPC standard library. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOMEM /Page 9 /View [ /FitBH 440.4 ] /DEST pdfmark
+
+102.0 422.4 M
+10 10F
+0.0000 (ENOMEM) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 408.0 M
+0.0000 (Cannot allocate memory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOSPC /Page 9 /View [ /FitBH 408 ] /DEST pdfmark
+
+102.0 390.0 M
+10 10F
+0.0000 (ENOSPC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 375.6 M
+0.0000 (No space left on device. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOTCONN /Page 9 /View [ /FitBH 375.6 ] /DEST pdfmark
+
+102.0 357.6 M
+10 10F
+0.0000 (ENOTCONN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 343.2 M
+0.1373 (Socket is not connected, e.g., neither ) tL
+10 10F
+10 10F
+0.1373 (connect\(\)) tL
+10 10F
+10 00F
+0.1373 ( nor ) tL
+10 10F
+10 10F
+0.1373 (accept\(\)) tL
+10 10F
+10 00F
+0.1373 ( has been called  successfully for it.) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOTDIR /Page 9 /View [ /FitBH 331.2 ] /DEST pdfmark
+
+102.0 313.2 M
+10 10F
+0.0000 (ENOTDIR) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 298.8 M
+0.0000 (Not a directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOTEMPTY /Page 9 /View [ /FitBH 298.8 ] /DEST pdfmark
+
+102.0 280.8 M
+10 10F
+0.0000 (ENOTEMPTY) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 266.4 M
+0.0000 (Directory not empty, e.g., attempt to delete nonempty directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENXIO /Page 9 /View [ /FitBH 266.4 ] /DEST pdfmark
+
+102.0 248.4 M
+10 10F
+0.0000 (ENXIO) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 234.0 M
+0.0000 (Device not configured, e.g., MacTCP control panel misconfigured. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EOPNOTSUPP /Page 9 /View [ /FitBH 234 ] /DEST pdfmark
+
+102.0 216.0 M
+10 10F
+0.0000 (EOPNOTSUPP) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 201.6 M
+0.0000 (Operation not supported on socket, e.g., ) tL
+10 10F
+10 10F
+0.0000 (sendto\(\)) tL
+10 10F
+10 00F
+0.0000 ( on a stream socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EPFNOSUPPORT /Page 9 /View [ /FitBH 201.6 ] /DEST pdfmark
+
+102.0 183.6 M
+10 10F
+0.0000 (EPFNOSUPPORT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 169.2 M
+0.6129 (Protocol family not supported, i.e., attempted use of ADSP on a machine that has  AppleTalk but not) tL
+126.0 157.2 M
+0.0000 (ADSP. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EPROTONOSUPPORT /Page 9 /View [ /FitBH 157.2 ] /DEST pdfmark
+
+102.0 139.2 M
+10 10F
+0.0000 (EPROTONOSUPPORT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 124.8 M
+0.0000 (Protocol not supported, e.g., you called ) tL
+10 10F
+10 10F
+0.0000 (getprotobyname\(\)) tL
+10 10F
+10 00F
+0.0000 ( with neither "tcp" nor "udp" specified. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ERANGE /Page 9 /View [ /FitBH 124.8 ] /DEST pdfmark
+
+102.0 106.8 M
+10 10F
+0.0000 (ERANGE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 92.4 M
+0.0000 (Result too large, e.g., ) tL
+10 10F
+10 10F
+0.0000 (getcwd\(\)) tL
+10 10F
+10 00F
+0.0000 ( called with insufficient buffer. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (9) tR
+grestore showpage
+
+%%Page: 010
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Common.EROFS /Page 10 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (EROFS) tL
+10 21F
+0.0000 ( ) tL
+10 00F
+126.0 699.6 M
+0.0000 (Read-only file system. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ESHUTDOWN /Page 10 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+102.0 681.6 M
+10 10F
+0.0000 (ESHUTDOWN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 667.2 M
+0.0000 (Can`t send after socket shutdown. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ESOCKTNOSUPPORT /Page 10 /View [ /FitBH 667.2 ] /DEST pdfmark
+
+102.0 649.2 M
+10 10F
+0.0000 (ESOCKTNOSUPPORT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 634.8 M
+0.0000 (Socket type not supported, e.g., datagram PPC toolbox sockets. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ESPIPE /Page 10 /View [ /FitBH 634.8 ] /DEST pdfmark
+
+102.0 616.8 M
+10 10F
+0.0000 (ESPIPE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 602.4 M
+0.0000 (Illegal seek, e.g., ) tL
+10 10F
+10 10F
+0.0000 (lseek\(\)) tL
+10 10F
+10 00F
+0.0000 ( called for a TCP socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EWOULDBLOCK /Page 10 /View [ /FitBH 602.4 ] /DEST pdfmark
+
+102.0 584.4 M
+10 10F
+0.0000 (EWOULDBLOCK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 570.0 M
+0.0000 (Nonblocking operation would block. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EXDEV /Page 10 /View [ /FitBH 570 ] /DEST pdfmark
+
+102.0 552.0 M
+10 10F
+0.0000 (EXDEV) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 537.6 M
+0.0000 (Cross-device link, e.g. ) tL
+10 10F
+10 10F
+0.0000 (FSpSmartMove\(\)) tL
+10 10F
+10 00F
+0.0000 ( attempted to move file to a different  volume. ) tL
+10 21F
+72.0 519.6 M
+0.0000 (Creating and destroying sockets ) tL
+10 00F
+102.0 505.2 M
+0.1306 (A socket is created with ) tL
+10 10F
+10 10F
+0.1306 (socket\(\)) tL
+10 10F
+10 00F
+0.1306 ( and destroyed with ) tL
+10 10F
+10 10F
+0.1306 (close\(\)) tL
+10 10F
+10 00F
+0.1306 (. In some situations, it`s useful to create a) tL
+102.0 493.2 M
+0.0000 (pair of connected sockets with ) tL
+10 10F
+10 10F
+0.0000 (socketpair\(\)) tL
+10 10F
+10 00F
+0.0000 ( or ) tL
+10 10F
+10 10F
+0.0000 (pipe\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_socketint_af_int_type_int_protocol /Page 10 /View [ /FitBH 493.2 ] /DEST pdfmark
+
+102.0 475.2 M
+10 10F
+0.0000 (int socket\(int af, int type, int protocol\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 460.8 M
+2.2792 (creates an endpoint for communication and returns a descriptor. ) tL
+10 10F
+2.2792 (af) tL
+10 00F
+2.2792 ( specifies the communication) tL
+126.0 448.8 M
+0.0000 (domain to be used. Valid values are: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.AF_UNIX /Page 10 /View [ /FitBH 448.8 ] /DEST pdfmark
+
+126.0 430.8 M
+10 10F
+0.0000 (AF_UNIX) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.AF_LOCAL /Page 10 /View [ /FitBH 442.8 ] /DEST pdfmark
+
+126.0 418.8 M
+10 10F
+0.0000 (AF_LOCAL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 404.4 M
+0.0000 (Communication internal to a single Mac. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.AF_INET /Page 10 /View [ /FitBH 404.4 ] /DEST pdfmark
+
+126.0 386.4 M
+10 10F
+0.0000 (AF_INET) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 372.0 M
+0.0000 (TCP/IP, using ) tL
+10 10F
+0.0000 (MacTCP) tL
+10 00F
+0.0000 ( or ) tL
+10 10F
+0.0000 (Open Transport) tL
+10 00F
+0.0000 ( depending on your configuration. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.AF_APPLETALK /Page 10 /View [ /FitBH 372 ] /DEST pdfmark
+
+126.0 354.0 M
+10 10F
+0.0000 (AF_APPLETALK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 339.6 M
+0.0000 (Appletalk, using the ADSP and DDP protocols \(not implemented yet in GUSI 2\). ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.AF_PPC /Page 10 /View [ /FitBH 339.6 ] /DEST pdfmark
+
+126.0 321.6 M
+10 10F
+0.0000 (AF_PPC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 307.2 M
+0.0000 (The Program-to-Program Communication Toolbox. ) tL
+10 00F
+126.0 289.2 M
+10 10F
+0.0000 (type) tL
+10 00F
+0.0000 ( specifies the semantics of the communication. The following two types are available: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.SOCK_STREAM /Page 10 /View [ /FitBH 289.2 ] /DEST pdfmark
+
+126.0 271.2 M
+10 10F
+0.0000 (SOCK_STREAM) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 256.8 M
+0.0000 (A two way, reliable, connection based byte stream. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.SOCK_DGRAM /Page 10 /View [ /FitBH 256.8 ] /DEST pdfmark
+
+126.0 238.8 M
+10 10F
+0.0000 (SOCK_DGRAM) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 224.4 M
+0.0000 (Connectionless, unreliable messages of a fixed maximum length. ) tL
+10 00F
+126.0 206.4 M
+10 10F
+2.4200 (protocol) tL
+10 00F
+2.4200 ( would be used to specify an alternate protocol to be used with a socket. In ) tL
+10 10F
+2.4200 (GUSI) tL
+10 00F
+2.4200 (,) tL
+126.0 194.4 M
+0.0000 (however, this parameter is always ignored. ) tL
+10 00F
+126.0 176.4 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EINVAL /Page 10 /View [ /FitBH 176.4 ] /DEST pdfmark
+
+126.0 158.4 M
+10 10F
+0.0000 (EINVAL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 144.0 M
+0.0000 (The ) tL
+10 10F
+0.0000 (af) tL
+10 00F
+0.0000 ( you specified doesn`t exist. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EMFILE /Page 10 /View [ /FitBH 144 ] /DEST pdfmark
+
+126.0 126.0 M
+10 10F
+0.0000 (EMFILE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 111.6 M
+0.0000 (The descriptor table is full. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (10) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 011
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Common.void_closeint_fd /Page 11 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (void close\(int fd\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+126.0 699.6 M
+0.7635 (removes the access path associated with the descriptor, and closes the file or socket if the last access) tL
+126.0 687.6 M
+0.0000 (path referring to it was removed. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_socketpairint_domain_int_type_int_protocol_int_fds2 /Page 11 /View [ /FitBH 687.6 ] /DEST pdfmark
+
+102.0 669.6 M
+10 10F
+0.0000 (int socketpair\(int domain, int type, int protocol, int fds[2]\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 655.2 M
+2.4862 (creates, in ) tL
+10 10F
+2.4862 (fds[0]) tL
+10 00F
+2.4862 ( and ) tL
+10 10F
+2.4862 (fds[1]) tL
+10 00F
+2.4862 (, an unnamed pair if indistinguishable sockets in the indicated) tL
+126.0 643.2 M
+0.0000 (domain \(currently only ) tL
+10 10F
+0.0000 (AF_LOCAL) tL
+10 00F
+0.0000 ( is accepted\). ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_pipeint_fds2 /Page 11 /View [ /FitBH 643.2 ] /DEST pdfmark
+
+102.0 625.2 M
+10 10F
+0.0000 (int pipe\(int fds[2]\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 610.8 M
+0.0000 (is a shorthand notion for  ) tL
+10 10F
+126.0 592.8 M
+0.0000 (    socketpair\(AF_LOCAL, SOCK_STREAM, 0, fds\) ) tL
+10 00F
+126.0 574.8 M
+0.0000 (but fds[0] will be read-only and fds[1] will be write only. ) tL
+10 21F
+72.0 556.8 M
+0.0000 (Establishing connections between sockets ) tL
+10 00F
+102.0 542.4 M
+2.2078 (Before you can transmit data on a stream socket, it must be connected to a peer  socket. Connection) tL
+102.0 530.4 M
+1.1021 (establishment is asymmetrical: The server socket registers  its address with ) tL
+10 10F
+10 10F
+1.1021 (bind\(\)) tL
+10 10F
+10 00F
+1.1021 (, calls ) tL
+10 10F
+10 10F
+1.1021 (listen\(\)) tL
+10 10F
+10 00F
+1.1021 ( to) tL
+102.0 518.4 M
+1.0220 (indicate its willingness to  accept connections and accepts them by calling ) tL
+10 10F
+10 10F
+1.0220 (accept\(\)) tL
+10 10F
+10 00F
+1.0220 (. The client socket,) tL
+102.0 506.4 M
+0.9871 (after possibly having registered its address with ) tL
+10 10F
+10 10F
+0.9871 (bind\(\)) tL
+10 10F
+10 00F
+0.9871 ( \(This is not necessary  for all socket families as) tL
+102.0 494.4 M
+0.0000 (some will automatically assign an address\) calls ) tL
+10 10F
+10 10F
+0.0000 (connect\(\)) tL
+10 10F
+10 00F
+0.0000 ( to establish a connection with a server. ) tL
+10 00F
+102.0 476.4 M
+0.0000 (It is possible, but not required, to call ) tL
+10 10F
+10 10F
+0.0000 (connect\(\)) tL
+10 10F
+10 00F
+0.0000 ( for datagram sockets. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_bindint_s_const_struct_sockaddr_name_socklen_t_namelen /Page 11 /View [ /FitBH 476.4 ] /DEST pdfmark
+
+102.0 458.4 M
+10 10F
+0.0000 (int bind\(int s, const struct sockaddr *name, socklen_t namelen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 444.0 M
+0.0000 (binds a socket to its address. The format of the address is different for every  socket family.  ) tL
+10 00F
+126.0 426.0 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EAFNOSUPPORT /Page 11 /View [ /FitBH 426 ] /DEST pdfmark
+
+126.0 408.0 M
+10 10F
+0.0000 (EAFNOSUPPORT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 393.6 M
+10 10F
+0.0000 (name) tL
+10 00F
+0.0000 ( specifies an illegal address family for this socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EADDRINUSE /Page 11 /View [ /FitBH 393.6 ] /DEST pdfmark
+
+126.0 375.6 M
+10 10F
+0.0000 (EADDRINUSE) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 361.2 M
+0.0000 (There is already another socket with this address. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_listenint_s_int_qlen /Page 11 /View [ /FitBH 361.2 ] /DEST pdfmark
+
+102.0 343.2 M
+10 10F
+0.0000 (int listen\(int s, int qlen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 328.8 M
+2.5562 (turns a socket into a listener. ) tL
+10 10F
+2.5562 (qlen) tL
+10 00F
+2.5562 ( determines how many clients can  concurrently wait for a) tL
+126.0 316.8 M
+0.0000 (connection. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_acceptint_s_struct_sockaddr_addr_socklen_t_addrlen /Page 11 /View [ /FitBH 316.8 ] /DEST pdfmark
+
+102.0 298.8 M
+10 10F
+0.0000 (int accept\(int s, struct sockaddr *addr, socklen_t *addrlen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 284.4 M
+1.2979 (accepts a connection for a socket ) tL
+10 02F
+1.2979 (on a new socket) tL
+10 00F
+1.2979 ( and returns the descriptor  of the new socket. If) tL
+126.0 272.4 M
+10 10F
+0.0000 (addr) tL
+10 00F
+0.0000 ( is not ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 (, the address of the connecting socket will be assigned to it. ) tL
+10 00F
+126.0 254.4 M
+0.2190 (You can find out if a connection is pending by calling ) tL
+10 10F
+10 10F
+0.2190 (select\(\)) tL
+10 10F
+10 00F
+0.2190 ( to find out if the socket is ready for) tL
+126.0 242.4 M
+10 02F
+0.0000 (reading) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+126.0 224.4 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ENOTCONN /Page 11 /View [ /FitBH 224.4 ] /DEST pdfmark
+
+126.0 206.4 M
+10 10F
+0.0000 (ENOTCONN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 192.0 M
+0.0000 (You did not call ) tL
+10 10F
+10 10F
+0.0000 (listen\(\)) tL
+10 10F
+10 00F
+0.0000 ( for this socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EWOULDBLOCK /Page 11 /View [ /FitBH 192 ] /DEST pdfmark
+
+126.0 174.0 M
+10 10F
+0.0000 (EWOULDBLOCK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 159.6 M
+0.0000 (The socket is nonblocking and no socket is trying to connect. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_connectint_s_const_struct_sockaddr_addr_socklen_t_addrlen /Page 11 /View [ /FitBH 159.6 ] /DEST pdfmark
+
+102.0 141.6 M
+10 10F
+0.0000 (int connect\(int s, const struct sockaddr *addr, socklen_t addrlen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 127.2 M
+2.3944 (tries to connect to the socket whose address is in ) tL
+10 10F
+2.3944 (addr) tL
+10 00F
+2.3944 (. If the socket is  nonblocking and the) tL
+126.0 115.2 M
+0.8454 (connection cannot be made immediately, ) tL
+10 10F
+10 10F
+0.8454 (connect\(\)) tL
+10 10F
+10 00F
+0.8454 ( returns  ) tL
+10 10F
+0.8454 (EINPROGRESS) tL
+10 00F
+0.8454 (. You can find out if) tL
+126.0 103.2 M
+1.9082 (the connection has been established by calling  ) tL
+10 10F
+10 10F
+1.9082 (select\(\)) tL
+10 10F
+10 00F
+1.9082 ( to find out if the socket is ready for) tL
+126.0 91.2 M
+10 02F
+0.0000 (writing) tL
+10 00F
+0.0000 (. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (11) tR
+grestore showpage
+
+%%Page: 012
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 00F
+126.0 720.0 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EAFNOSUPPORT /Page 12 /View [ /FitBH 720 ] /DEST pdfmark
+
+126.0 702.0 M
+10 10F
+0.0000 (EAFNOSUPPORT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 687.6 M
+10 10F
+0.0000 (name) tL
+10 00F
+0.0000 ( specifies an illegal address family for this socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EISCONN /Page 12 /View [ /FitBH 687.6 ] /DEST pdfmark
+
+126.0 669.6 M
+10 10F
+0.0000 (EISCONN) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 655.2 M
+0.0000 (The socket is already connected. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EADDRNOAVAIL /Page 12 /View [ /FitBH 655.2 ] /DEST pdfmark
+
+126.0 637.2 M
+10 10F
+0.0000 (EADDRNOAVAIL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 622.8 M
+0.0000 (There is no socket with the given address. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ECONNREFUSED /Page 12 /View [ /FitBH 622.8 ] /DEST pdfmark
+
+126.0 604.8 M
+10 10F
+0.0000 (ECONNREFUSED) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 590.4 M
+0.0000 (The socket refused the connection. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EINPROGRESS /Page 12 /View [ /FitBH 590.4 ] /DEST pdfmark
+
+126.0 572.4 M
+10 10F
+0.0000 (EINPROGRESS) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 558.0 M
+0.0000 (The socket is nonblocking and the connection is being established. ) tL
+10 21F
+72.0 540.0 M
+0.0000 (Transmitting data between sockets ) tL
+10 00F
+102.0 525.6 M
+0.4467 (You can write data to a socket using ) tL
+10 10F
+10 10F
+0.4467 (write\(\)) tL
+10 10F
+10 00F
+0.4467 (, ) tL
+10 10F
+10 10F
+0.4467 (writev\(\)) tL
+10 10F
+10 00F
+0.4467 (, ) tL
+10 10F
+10 10F
+0.4467 (send\(\)) tL
+10 10F
+10 00F
+0.4467 (,  ) tL
+10 10F
+10 10F
+0.4467 (sendto\(\)) tL
+10 10F
+10 00F
+0.4467 (, or ) tL
+10 10F
+10 10F
+0.4467 (sendmsg\(\)) tL
+10 10F
+10 00F
+0.4467 (. You) tL
+102.0 513.6 M
+0.0000 (can read data from a socket using ) tL
+10 10F
+10 10F
+0.0000 (read\(\)) tL
+10 10F
+10 00F
+0.0000 (,  ) tL
+10 10F
+10 10F
+0.0000 (readv\(\)) tL
+10 10F
+10 00F
+0.0000 (, ) tL
+10 10F
+10 10F
+0.0000 (recv\(\)) tL
+10 10F
+10 00F
+0.0000 (, ) tL
+10 10F
+10 10F
+0.0000 (recvfrom\(\)) tL
+10 10F
+10 00F
+0.0000 (, or ) tL
+10 10F
+10 10F
+0.0000 (recvmsg\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_readint_s_void_buffer_size_t_buflen /Page 12 /View [ /FitBH 513.6 ] /DEST pdfmark
+
+102.0 495.6 M
+10 10F
+0.0000 (int read\(int s, void *buffer, size_t buflen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 481.2 M
+0.0294 (reads up to ) tL
+10 10F
+0.0294 (buflen) tL
+10 00F
+0.0294 ( bytes from the socket. ) tL
+10 10F
+10 10F
+0.0294 (read\(\)) tL
+10 10F
+10 00F
+0.0294 ( for sockets differs from  ) tL
+10 10F
+10 10F
+0.0294 (read\(\)) tL
+10 10F
+10 00F
+0.0294 ( for files mainly) tL
+126.0 469.2 M
+0.0000 (in that it may read fewer than the requested number  of bytes without waiting for the rest to arrive. ) tL
+10 00F
+126.0 451.2 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EWOULDBLOCK /Page 12 /View [ /FitBH 451.2 ] /DEST pdfmark
+
+126.0 433.2 M
+10 10F
+0.0000 (EWOULDBLOCK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 418.8 M
+0.0000 (The socket is nonblocking and there is no data immediately available. ) tL
+10 00F
+126.0 400.8 M
+0.0000 (=ittem ) tL
+10 10F
+0.0000 (int readv\(int s, const struct iovec *iov, int count\)) tL
+10 00F
+0.0000 (  ) tL
+10 00F
+126.0 382.8 M
+0.1124 (performs the same action, but scatters the input data into the ) tL
+10 10F
+0.1124 (count) tL
+10 00F
+0.1124 ( buffers of  the ) tL
+10 10F
+0.1124 (iov) tL
+10 00F
+0.1124 (\312array, always) tL
+126.0 370.8 M
+0.0000 (filling one buffer completely before proceeding to the  next. ) tL
+10 10F
+0.0000 (iovec) tL
+10 00F
+0.0000 ( is defined as follows: ) tL
+10 10F
+126.0 352.8 M
+0.0000 (    struct iovec \{ ) tL
+126.0 340.8 M
+0.0000 (      void *  iov_base;  /* Address of this buffer */ ) tL
+126.0 328.8 M
+0.0000 (      size_t  iov_len;   /* Length of the buffer */ ) tL
+126.0 316.8 M
+0.0000 (    \}; ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_recvint_s_void_buffer_size_t_buflen_int_flags /Page 12 /View [ /FitBH 316.8 ] /DEST pdfmark
+
+102.0 298.8 M
+10 10F
+0.0000 (int recv\(int s, void *buffer, size_t buflen, int flags\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 284.4 M
+1.2322 (is identical to ) tL
+10 10F
+10 10F
+1.2322 (read\(\)) tL
+10 10F
+10 00F
+1.2322 (, except for the ) tL
+10 10F
+1.2322 (flags) tL
+10 00F
+1.2322 ( parameter. If the ) tL
+10 10F
+1.2322 (MSG_OOB) tL
+10 00F
+1.2322 (  flag is set for a stream) tL
+126.0 272.4 M
+0.0000 (socket that supports out-of-band data, ) tL
+10 10F
+10 10F
+0.0000 (recv\(\)) tL
+10 10F
+10 00F
+0.0000 ( reads  out-of-band data. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_recvfromint_s_void_buffer_size_t_buflen_int_flags_struct_sockaddr_from_socklen_t_fromlen /Page 12 /View [ /FitBH 272.4 ] /DEST pdfmark
+
+102.0 254.4 M
+10 10F
+4.2778 (int recvfrom\(int s, void *buffer, size_t buflen, int flags, struct) tL
+126.0 242.4 M
+0.0000 (sockaddr *from, socklen_t *fromlen\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 228.0 M
+0.3728 (is the equivalent of ) tL
+10 10F
+10 10F
+0.3728 (recv\(\)) tL
+10 10F
+10 00F
+0.3728 ( for unconnected datagram sockets. If ) tL
+10 10F
+0.3728 (from) tL
+10 00F
+0.3728 ( is not ) tL
+10 10F
+0.3728 (NULL) tL
+10 00F
+0.3728 (, it will be set to) tL
+126.0 216.0 M
+0.0000 (the address of the sender of the message. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_recvmsgint_s_struct_msghdr_msg_int_flags /Page 12 /View [ /FitBH 216 ] /DEST pdfmark
+
+102.0 198.0 M
+10 10F
+0.0000 (int recvmsg\(int s, struct msghdr *msg, int flags\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 183.6 M
+0.5479 (is the most general routine, combining the possibilities of ) tL
+10 10F
+10 10F
+0.5479 (readv\(\)) tL
+10 10F
+10 00F
+0.5479 ( and  ) tL
+10 10F
+10 10F
+0.5479 (recvfrom\(\)) tL
+10 10F
+10 00F
+0.5479 (. ) tL
+10 10F
+0.5479 (msghdr) tL
+10 00F
+0.5479 ( is) tL
+126.0 171.6 M
+0.0000 (defined as follows: ) tL
+10 10F
+126.0 153.6 M
+0.0000 (    struct msghdr \{ ) tL
+126.0 141.6 M
+0.0000 (      caddr_t  msg_name;            /* Like from in recvfrom\(\) */ ) tL
+126.0 129.6 M
+0.0000 (      int      msg_namelen;         /* Like fromlen in recvfrom\(\) */ ) tL
+126.0 117.6 M
+0.0000 (      struct   iovec *msg_iov;      /* Scatter/gather array */ ) tL
+126.0 105.6 M
+0.0000 (      int      msg_iovlen;          /* Number of elements in msg_iov */ ) tL
+126.0 93.6 M
+0.0000 (      caddr_t  msg_accrights;       /* Access rights sent/received. Not used in GUSI */ ) tL
+126.0 81.6 M
+0.0000 (      int      msg_accrightslen; ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (12) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 013
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+126.0 720.0 M
+0.0000 (    \}; ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_writeint_s_void_buffer_size_t_buflen /Page 13 /View [ /FitBH 720 ] /DEST pdfmark
+
+102.0 702.0 M
+10 10F
+0.0000 (int write\(int s, void *buffer, size_t buflen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 687.6 M
+0.1750 (writes up to ) tL
+10 10F
+0.1750 (buflen) tL
+10 00F
+0.1750 ( bytes to the socket. As opposed to ) tL
+10 10F
+10 10F
+0.1750 (read\(\)) tL
+10 10F
+10 00F
+0.1750 (, ) tL
+10 10F
+10 10F
+0.1750 (write\(\)) tL
+10 10F
+10 00F
+0.1750 (  for nonblocking sockets) tL
+126.0 675.6 M
+0.0000 (always blocks until all bytes are written or an error  occurs. ) tL
+10 00F
+126.0 657.6 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EWOULDBLOCK /Page 13 /View [ /FitBH 657.6 ] /DEST pdfmark
+
+126.0 639.6 M
+10 10F
+0.0000 (EWOULDBLOCK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 625.2 M
+0.0000 (The socket is nonblocking and data can`t be immediately written. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_writevint_s_const_struct_iovec_iov_int_count /Page 13 /View [ /FitBH 625.2 ] /DEST pdfmark
+
+102.0 607.2 M
+10 10F
+0.0000 (int writev\(int s, const struct iovec *iov, int count\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 592.8 M
+1.7940 (performs the same action, but gathers the output data from the ) tL
+10 10F
+1.7940 (count) tL
+10 00F
+1.7940 ( buffers of the ) tL
+10 10F
+1.7940 (iov) tL
+10 00F
+1.7940 (\312array,) tL
+126.0 580.8 M
+0.0000 (always sending one buffer completely before proceeding to the next. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_sendint_s_void_buffer_size_t_buflen_int_flags /Page 13 /View [ /FitBH 580.8 ] /DEST pdfmark
+
+102.0 562.8 M
+10 10F
+0.0000 (int send\(int s, void *buffer, size_t buflen, int flags\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 548.4 M
+0.8989 (is identical to ) tL
+10 10F
+10 10F
+0.8989 (write\(\)) tL
+10 10F
+10 00F
+0.8989 (, except for the ) tL
+10 10F
+0.8989 (flags) tL
+10 00F
+0.8989 ( parameter. If the ) tL
+10 10F
+0.8989 (MSG_OOB) tL
+10 00F
+0.8989 (  flag is set for a stream) tL
+126.0 536.4 M
+0.0000 (socket that supports out-of-band data, ) tL
+10 10F
+10 10F
+0.0000 (send\(\)) tL
+10 10F
+10 00F
+0.0000 ( sends  an out-of-band message. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_sendtoint_s_void_buffer_size_t_buflen_int_flags_struct_sockaddr_to_socklen_t_tolen /Page 13 /View [ /FitBH 536.4 ] /DEST pdfmark
+
+102.0 518.4 M
+10 10F
+0.0000 (int sendto\(int s, void *buffer, size_t buflen, int flags, struct sockaddr) tL
+126.0 506.4 M
+0.0000 (*to, socklen_t tolen\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 492.0 M
+0.1050 (is the equivalent of ) tL
+10 10F
+10 10F
+0.1050 (send\(\)) tL
+10 10F
+10 00F
+0.1050 ( for unconnected datagram sockets. The message will be sent to the socket) tL
+126.0 480.0 M
+0.0000 (whose address is given in ) tL
+10 10F
+0.0000 (to) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_sendmsgint_s_const_struct_msghdr_msg_int_flags /Page 13 /View [ /FitBH 480 ] /DEST pdfmark
+
+102.0 462.0 M
+10 10F
+0.0000 (int sendmsg\(int s, const struct msghdr *msg, int flags\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 447.6 M
+0.0000 (combines the possibilities of ) tL
+10 10F
+10 10F
+0.0000 (writev\(\)) tL
+10 10F
+10 00F
+0.0000 ( and ) tL
+10 10F
+10 10F
+0.0000 (sendto\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 21F
+72.0 429.6 M
+0.0000 (I/O multiplexing ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_selectint_width_fd_set_readfds_fd_set_writefds_fd_set_exceptfds /Page 13 /View [ /FitBH 441.6 ] /DEST pdfmark
+
+102.0 411.6 M
+0.0000 (int select\(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,  ) tL
+10 00F
+126.0 397.2 M
+0.0000 (struct timeval *timeout\)  ) tL
+10 00F
+126.0 379.2 M
+0.0512 (examines the I/O descriptors specified by the bit masks ) tL
+10 10F
+0.0512 (readfs) tL
+10 00F
+0.0512 (, ) tL
+10 10F
+0.0512 (writefs) tL
+10 00F
+0.0512 (, and  ) tL
+10 10F
+0.0512 (exceptfs) tL
+10 00F
+0.0512 ( to see if) tL
+126.0 367.2 M
+0.2400 (they are ready for reading, writing, or have an exception  pending. ) tL
+10 10F
+0.2400 (width) tL
+10 00F
+0.2400 ( is the number of significant) tL
+126.0 355.2 M
+1.2700 (bits in the bit mask. ) tL
+10 10F
+10 10F
+1.2700 (select\(\)) tL
+10 10F
+10 00F
+1.2700 (  replaces the bit masks with masks of those descriptors which are) tL
+126.0 343.2 M
+2.5007 (ready and returns  the total number of ready descriptors. ) tL
+10 10F
+2.5007 (timeout) tL
+10 00F
+2.5007 (, if not ) tL
+10 10F
+2.5007 (NULL) tL
+10 00F
+2.5007 (, specifies the) tL
+126.0 331.2 M
+1.2525 (maximum time to wait for a descriptor to become ready. If ) tL
+10 10F
+1.2525 (timeout) tL
+10 00F
+1.2525 ( is ) tL
+10 10F
+1.2525 (NULL) tL
+10 00F
+1.2525 (,  ) tL
+10 10F
+10 10F
+1.2525 (select\(\)) tL
+10 10F
+10 00F
+1.2525 ( waits) tL
+126.0 319.2 M
+0.6317 (indefinitely. To do a poll, pass a pointer to a zero ) tL
+10 10F
+0.6317 (timeval) tL
+10 00F
+0.6317 (  value in ) tL
+10 10F
+0.6317 (timeout) tL
+10 00F
+0.6317 (. Any of ) tL
+10 10F
+0.6317 (readfds) tL
+10 00F
+0.6317 (,) tL
+126.0 307.2 M
+10 10F
+0.0000 (writefds) tL
+10 00F
+0.0000 (, or ) tL
+10 10F
+0.0000 (exceptfds) tL
+10 00F
+0.0000 ( may be given  as ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 ( if no descriptors are of interest. ) tL
+10 00F
+126.0 289.2 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EBADF /Page 13 /View [ /FitBH 289.2 ] /DEST pdfmark
+
+126.0 271.2 M
+10 10F
+0.0000 (EBADF) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 256.8 M
+0.0000 (One of the bit masks specified an invalid descriptor. ) tL
+10 00F
+126.0 238.8 M
+0.0000 (The descriptor bit masks can be manipulated with the following macros: ) tL
+10 10F
+126.0 220.8 M
+0.0000 (    FD_ZERO\(fds\);    /* Clear all bits in *fds */ ) tL
+126.0 208.8 M
+0.0000 (    FD_SET\(n, fds\);  /* Set bit n in *fds */ ) tL
+126.0 196.8 M
+0.0000 (    FD_CLR\(n, fds\);  /* Clear bit n in *fds */ ) tL
+126.0 184.8 M
+0.0000 (    FD_ISSET\(n, fds\);   /* Return 1 if bit n in *fds is set, else 0 */ ) tL
+10 21F
+72.0 166.8 M
+0.0000 (Getting and changing properties of sockets ) tL
+10 00F
+102.0 152.4 M
+0.7750 (You can obtain the address of a socket and the socket it is connected to by calling ) tL
+10 10F
+10 10F
+0.7750 (getsockname\(\)) tL
+10 10F
+10 00F
+0.7750 ( and) tL
+102.0 140.4 M
+10 10F
+10 10F
+1.8107 (getpeername\(\)) tL
+10 10F
+10 00F
+1.8107 ( respectively. You can query and manipulate  other properties of a socket by calling) tL
+102.0 128.4 M
+10 10F
+10 10F
+0.0508 (ioctl\(\)) tL
+10 10F
+10 00F
+0.0508 (, ) tL
+10 10F
+10 10F
+0.0508 (fcntl\(\)) tL
+10 10F
+10 00F
+0.0508 (, ) tL
+10 10F
+10 10F
+0.0508 (getsockopt\(\)) tL
+10 10F
+10 00F
+0.0508 (,  and ) tL
+10 10F
+10 10F
+0.0508 (setsockopt\(\)) tL
+10 10F
+10 00F
+0.0508 (. You can create additional descriptors for a) tL
+102.0 116.4 M
+0.0000 (socket by calling  ) tL
+10 10F
+10 10F
+0.0000 (dup\(\)) tL
+10 10F
+10 00F
+0.0000 ( or ) tL
+10 10F
+10 10F
+0.0000 (dup2\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_getsocknameint_s_struct_sockaddr_name_socklen_t_namelen /Page 13 /View [ /FitBH 116.4 ] /DEST pdfmark
+
+102.0 98.4 M
+10 10F
+0.0000 (int getsockname\(int s, struct sockaddr *name, socklen_t *namelen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 84.0 M
+0.0411 (returns in ) tL
+10 10F
+0.0411 (*name) tL
+10 00F
+0.0411 ( the address the socket is bound to. ) tL
+10 10F
+0.0411 (*namelen) tL
+10 00F
+0.0411 ( should be set  to the maximum length) tL
+126.0 72.0 M
+0.0000 (of ) tL
+10 10F
+0.0000 (name) tL
+10 00F
+0.0000 ( and will be set by ) tL
+10 10F
+10 10F
+0.0000 (getsockname\(\)) tL
+10 10F
+10 00F
+0.0000 ( to the actual  length of the name. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (13) tR
+grestore showpage
+
+%%Page: 014
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_getpeernameint_s_struct_sockaddr_name_socklen_t_namelen /Page 14 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (int getpeername\(int s, struct sockaddr *name, socklen_t *namelen\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+126.0 699.6 M
+0.4128 (returns in ) tL
+10 10F
+0.4128 (*name) tL
+10 00F
+0.4128 ( the address of the socket that this socket is connected to.  ) tL
+10 10F
+0.4128 (*namelen) tL
+10 00F
+0.4128 ( should be set) tL
+126.0 687.6 M
+1.2850 (to the maximum length of ) tL
+10 10F
+1.2850 (name) tL
+10 00F
+1.2850 ( and will be set by  ) tL
+10 10F
+10 10F
+1.2850 (getpeername\(\)) tL
+10 10F
+10 00F
+1.2850 ( to the actual length of the) tL
+126.0 675.6 M
+0.0000 (name. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_ioctlint_d_unsigned_int_request_... /Page 14 /View [ /FitBH 675.6 ] /DEST pdfmark
+
+102.0 657.6 M
+10 10F
+0.0000 (int ioctl\(int d, unsigned int request, ...\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 643.2 M
+0.0820 (performs various operations on the socket, depending on the ) tL
+10 10F
+0.0820 (request) tL
+10 00F
+0.0820 (. The  following codes are valid) tL
+126.0 631.2 M
+0.0000 (for all socket families: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ioctld_FIONBIO_int__argp /Page 14 /View [ /FitBH 631.2 ] /DEST pdfmark
+
+126.0 613.2 M
+10 10F
+0.0000 (ioctl\(d, FIONBIO, int * argp\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 598.8 M
+0.0000 (Make the socket blocking if the ) tL
+10 10F
+0.0000 (int) tL
+10 00F
+0.0000 ( pointed to by argp is ) tL
+10 10F
+10 00F
+0.0000 (, else make it nonblocking. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.ioctld_FIONREAD_int__argp /Page 14 /View [ /FitBH 598.8 ] /DEST pdfmark
+
+126.0 580.8 M
+10 10F
+0.0000 (ioctl\(d, FIONREAD, int * argp\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 566.4 M
+0.0000 (Set ) tL
+10 10F
+0.0000 (*argp) tL
+10 00F
+0.0000 ( to the number of bytes waiting to be read. ) tL
+10 00F
+126.0 548.4 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EOPNOTSUPP /Page 14 /View [ /FitBH 548.4 ] /DEST pdfmark
+
+126.0 530.4 M
+10 10F
+0.0000 (EOPNOTSUPP) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 516.0 M
+0.0000 (The operation you requested with ) tL
+10 10F
+0.0000 (request) tL
+10 00F
+0.0000 ( is not supported by this socket family. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_fcntlint_s_unsigned_int_cmd_int_arg /Page 14 /View [ /FitBH 516 ] /DEST pdfmark
+
+102.0 498.0 M
+10 10F
+0.0000 (int fcntl\(int s, unsigned int cmd, int arg\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 483.6 M
+1.5775 (provides additional control over a socket. The following values of ) tL
+10 10F
+1.5775 (cmd) tL
+10 00F
+1.5775 ( are  defined for all socket) tL
+126.0 471.6 M
+0.0000 (families: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.F_DUPFD /Page 14 /View [ /FitBH 471.6 ] /DEST pdfmark
+
+126.0 453.6 M
+10 10F
+0.0000 (F_DUPFD) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 439.2 M
+0.0000 (Return a new descriptor greater than or equal to ) tL
+10 10F
+0.0000 (arg) tL
+10 00F
+0.0000 ( which refers to the same  socket. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.F_GETFL /Page 14 /View [ /FitBH 439.2 ] /DEST pdfmark
+
+126.0 421.2 M
+10 10F
+0.0000 (F_GETFL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 406.8 M
+0.0000 (Return descriptor status flags. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.F_SETFL /Page 14 /View [ /FitBH 406.8 ] /DEST pdfmark
+
+126.0 388.8 M
+10 10F
+0.0000 (F_SETFL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 374.4 M
+0.0000 (Set descriptor status flags to ) tL
+10 10F
+0.0000 (arg) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+126.0 356.4 M
+0.0000 (The only status flag implemented is ) tL
+10 10F
+0.0000 (FNDELAY) tL
+10 00F
+0.0000 ( which is true if the socket is nonblocking. ) tL
+10 00F
+126.0 338.4 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.EOPNOTSUPP /Page 14 /View [ /FitBH 338.4 ] /DEST pdfmark
+
+126.0 320.4 M
+10 10F
+0.0000 (EOPNOTSUPP) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 306.0 M
+0.0000 (The operation you requested with ) tL
+10 10F
+0.0000 (cmd) tL
+10 00F
+0.0000 ( is not supported by this socket family. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_getsockoptint_s_int_level_int_optname_void_optval_int__optlen /Page 14 /View [ /FitBH 306 ] /DEST pdfmark
+
+102.0 288.0 M
+10 10F
+0.0000 (int getsockopt\(int s, int level, int optname, void *optval, int * optlen\)) tL
+10 20F
+126.0 276.0 M
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_setsockoptint_s_int_level_int_optname_void_optval_int_optlen /Page 14 /View [ /FitBH 288 ] /DEST pdfmark
+
+102.0 258.0 M
+10 10F
+0.0000 (int setsockopt\(int s, int level, int optname, void *optval, int optlen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 243.6 M
+0.6629 (are used to get and set options associated with a socket. The only options  implemented across pretty) tL
+126.0 231.6 M
+0.0000 (much all sockets are for level ) tL
+10 10F
+0.0000 (SOL_SOCKET) tL
+10 00F
+0.0000 (: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.SO_RCVBUF /Page 14 /View [ /FitBH 231.6 ] /DEST pdfmark
+
+126.0 213.6 M
+10 10F
+0.0000 (SO_RCVBUF) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 199.2 M
+0.0000 (manipulates the size of the buffer used for reading data. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.SO_SNDBUF /Page 14 /View [ /FitBH 199.2 ] /DEST pdfmark
+
+126.0 181.2 M
+10 10F
+0.0000 (SO_SNDBUF) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 166.8 M
+0.0000 (manipulates the size of the buffer used for writing data. ) tL
+10 00F
+126.0 148.8 M
+10 10F
+0.0000 (optval) tL
+10 00F
+0.0000 ( is a pointer to an unsigned integer in both cases. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_dupint_fd /Page 14 /View [ /FitBH 148.8 ] /DEST pdfmark
+
+102.0 130.8 M
+10 10F
+0.0000 (int dup\(int fd\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 116.4 M
+2.8569 (returns a new descriptor referring to the same socket as ) tL
+10 10F
+2.8569 (fd) tL
+10 00F
+2.8569 (. The old and new descriptors are) tL
+126.0 104.4 M
+0.0000 (indistinguishible. The new descriptor will always be the smallest free descriptor. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (14) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 015
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Common Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Common Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Common.int_dup2int_oldfd_int_newfd /Page 15 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (int dup2\(int oldfd, int newfd\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+126.0 699.6 M
+1.1789 (closes ) tL
+10 10F
+1.1789 (newfd) tL
+10 00F
+1.1789 ( if it was open and makes it a duplicate of ) tL
+10 10F
+1.1789 (oldfd) tL
+10 00F
+1.1789 (. The old and  new descriptors are) tL
+126.0 687.6 M
+0.0000 (indistinguishible. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (15) tR
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI_Sockets /Page 16 /View [ /Fit ] /DEST pdfmark
+
+%%Page: 016
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Socket Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Socket Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI_Sockets.Socket_Family_Specific_Interfaces /Page 16 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (Socket Family Specific Interfaces ) tL
+10 21F
+72.0 696.0 M
+0.0000 (Internet sockets ) tL
+10 00F
+102.0 681.6 M
+1.7100 (These are the real thing for real programmers. Out-of-band data only works for  sending. Both stream) tL
+102.0 669.6 M
+2.4169 (\(TCP\) and datagram \(UDP\) sockets are supported. Internet sockets are also suited for interapplication) tL
+102.0 657.6 M
+0.0000 (communication on a single machine,  provided it runs MacTCP or Open Transport. ) tL
+10 00F
+102.0 639.6 M
+0.0000 (Internet socket addresses have the following format: ) tL
+10 10F
+102.0 621.6 M
+0.0000 (    struct in_addr \{ ) tL
+102.0 609.6 M
+0.0000 (      u_long s_addr; ) tL
+102.0 597.6 M
+0.0000 (    \}; ) tL
+10 10F
+102.0 579.6 M
+0.0000 (    struct sockaddr_in \{ ) tL
+102.0 567.6 M
+0.0000 (       u_short  sin_family;       /* Always C<AF_INET> */ ) tL
+102.0 555.6 M
+0.0000 (       u_short  sin_port;         /* Port number */ ) tL
+102.0 543.6 M
+0.0000 (       struct   in_addr sin_addr; /* Host ID */ ) tL
+102.0 531.6 M
+0.0000 (       char     sin_zero[8]; ) tL
+102.0 519.6 M
+0.0000 (    \}; ) tL
+10 00F
+102.0 501.6 M
+0.0000 (There are several routines to convert between numeric and symbolic addresses. ) tL
+10 20F
+102.0 483.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 483.6 M
+0.0000 (Hosts are represented by the following structure: ) tL
+10 10F
+126.0 465.6 M
+0.0000 (    struct hostent \{ ) tL
+126.0 453.6 M
+0.0000 (      char *h_name;        /* Official name of the host              */ ) tL
+126.0 441.6 M
+0.0000 (      char **h_aliases;    /* A zero terminated array of alternate names for the host     */ ) tL
+126.0 429.6 M
+0.0000 (      int  h_addrtype;     /* Always AF_INET                       */ ) tL
+126.0 417.6 M
+0.0000 (      int  h_length;       /* The length, in bytes, of the address   */ ) tL
+126.0 405.6 M
+0.0000 (      char **h_addr_list;  /* A zero terminated array of network addresses for the host   */ ) tL
+126.0 393.6 M
+0.0000 (    \}; ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_hostent__gethostbynamechar_name /Page 16 /View [ /FitBH 393.6 ] /DEST pdfmark
+
+126.0 375.6 M
+10 10F
+0.0000 (struct hostent * gethostbyname\(char *name\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 361.2 M
+1.1300 (returns an entry for the host with the given ) tL
+10 10F
+1.1300 (name) tL
+10 00F
+1.1300 ( or ) tL
+10 10F
+1.1300 (NULL) tL
+10 00F
+1.1300 ( if a host with  this name can`t be) tL
+150.0 349.2 M
+0.0000 (found. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_hostent__gethostbyaddrconst_char_addrP_int_int /Page 16 /View [ /FitBH 349.2 ] /DEST pdfmark
+
+126.0 331.2 M
+10 10F
+0.0000 (struct hostent * gethostbyaddr\(const char *addrP, int, int\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 316.8 M
+0.8305 (returns an entry for the host with the given address or ) tL
+10 10F
+0.8305 (NULL) tL
+10 00F
+0.8305 ( if a host with  this name can`t be) tL
+150.0 304.8 M
+0.0000 (found. ) tL
+10 10F
+0.0000 (addrP) tL
+10 00F
+0.0000 ( in fact has to be a ) tL
+10 10F
+0.0000 (struct in_addr *) tL
+10 00F
+0.0000 (. The  last two parameters are ignored. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.char__inet_ntoastruct_in_addr_inaddr /Page 16 /View [ /FitBH 304.8 ] /DEST pdfmark
+
+126.0 286.8 M
+10 10F
+0.0000 (char * inet_ntoa\(struct in_addr inaddr\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 272.4 M
+0.4315 (converts an internet address into the usual numeric string representation \(e.g.,  ) tL
+10 10F
+0.4315 (0x8184023C) tL
+10 00F
+0.4315 ( is) tL
+150.0 260.4 M
+0.0000 (converted to ) tL
+10 10F
+0.0000 ("129.132.2.60") tL
+10 00F
+0.0000 (\) ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.in_addr_t_inet_addrchar_address /Page 16 /View [ /FitBH 260.4 ] /DEST pdfmark
+
+126.0 242.4 M
+10 10F
+0.0000 (in_addr_t inet_addr\(char *address\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 228.0 M
+0 (converts a numeric string into an internet address \(If ) tL
+10 10F
+0 (x) tL
+10 00F
+0 ( is a valid address,) tL
+150.0 216.0 M
+10 10F
+0.0000 (inet_addr\(inet_ntoa\(x\)\) == x) tL
+10 00F
+0.0000 (\). ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.int_gethostnamechar_machname_long_buflen /Page 16 /View [ /FitBH 216 ] /DEST pdfmark
+
+126.0 198.0 M
+10 10F
+0.0000 (int gethostname\(char *machname, long buflen\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 183.6 M
+0.0000 (gets our name into ) tL
+10 10F
+0.0000 (buffer) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+102.0 165.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 165.6 M
+0.0000 (Services are represented by the following data structure: ) tL
+10 10F
+126.0 147.6 M
+0.0000 (    struct  servent \{ ) tL
+126.0 135.6 M
+0.0000 (      char  *s_name;       /* official service name */ ) tL
+126.0 123.6 M
+0.0000 (      char  **s_aliases;   /* alias list  */ ) tL
+126.0 111.6 M
+0.0000 (      int   s_port;        /* port number */ ) tL
+126.0 99.6 M
+0.0000 (      char  *s_proto;      /* protocol to use \("tcp" or "udp"\) */ ) tL
+126.0 87.6 M
+0.0000 (    \}; ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (16) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 017
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Socket Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Socket Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.void_setserventint_stayopen /Page 17 /View [ /FitBH 744 ] /DEST pdfmark
+
+126.0 714.0 M
+10 11F
+0.0000 (void setservent\(int stayopen\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+150.0 699.6 M
+4.7100 (rewinds the file of services. If ) tL
+10 10F
+4.7100 (stayopen) tL
+10 00F
+4.7100 ( is set, the file will remain open  until) tL
+150.0 687.6 M
+10 10F
+10 10F
+0.7129 (endservent\(\)) tL
+10 10F
+10 00F
+0.7129 ( is called, else it will be closed after the next call to ) tL
+10 10F
+10 10F
+0.7129 (getservbyname\(\)) tL
+10 10F
+10 00F
+0.7129 ( or) tL
+150.0 675.6 M
+10 10F
+10 10F
+0.0000 (getservbyport\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.void_endservent /Page 17 /View [ /FitBH 675.6 ] /DEST pdfmark
+
+126.0 657.6 M
+10 10F
+0.0000 (void ) tL
+10 10F
+0.0000 (endservent\(\)) tL
+10 10F
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 643.2 M
+0.0000 (closes the file of services. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_servent__getservent /Page 17 /View [ /FitBH 643.2 ] /DEST pdfmark
+
+126.0 625.2 M
+10 10F
+0.0000 (struct servent * ) tL
+10 10F
+0.0000 (getservent\(\)) tL
+10 10F
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 610.8 M
+0.6222 (returns the next service from the file of services, opening the file first if necessary. If the file is) tL
+150.0 598.8 M
+1.2507 (not found \() tL
+10 10F
+1.2507 (/etc/services) tL
+10 00F
+1.2507 ( in the preferences folder\),  a small built-in list is consulted. If) tL
+150.0 586.8 M
+0.0000 (there are no more services, ) tL
+10 10F
+10 10F
+0.0000 (getservent\(\)) tL
+10 10F
+10 00F
+0.0000 (  returns ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_servent__getservbynameconst_char__name_const_char__proto /Page 17 /View [ /FitBH 586.8 ] /DEST pdfmark
+
+126.0 568.8 M
+10 10F
+0.0000 (struct servent * getservbyname\(const char * name, const char * proto\)) tL
+10 20F
+150.0 556.8 M
+0.0000 ( ) tL
+10 00F
+150.0 556.8 M
+0.3838 (finds a named service by calling ) tL
+10 10F
+10 10F
+0.3838 (getservent\(\)) tL
+10 10F
+10 00F
+0.3838 ( until the protocol matches ) tL
+10 10F
+0.3838 (proto) tL
+10 00F
+0.3838 ( and either) tL
+150.0 544.8 M
+0.0000 (the name or one of the aliases matches ) tL
+10 10F
+0.0000 (name) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_servent__getservbyportint_port_const_char__proto /Page 17 /View [ /FitBH 544.8 ] /DEST pdfmark
+
+126.0 526.8 M
+10 10F
+0.0000 (struct servent * getservbyport\(int port, const char * proto\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 512.4 M
+2.0069 (finds a service by calling ) tL
+10 10F
+10 10F
+2.0069 (getservent\(\)) tL
+10 10F
+10 00F
+2.0069 ( until the protocol matches ) tL
+10 10F
+2.0069 (proto) tL
+10 00F
+2.0069 ( and the port) tL
+150.0 500.4 M
+0.0000 (matches ) tL
+10 10F
+0.0000 (port) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+102.0 482.4 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 482.4 M
+0.0000 (Protocols are represented by the following data structure: ) tL
+10 10F
+126.0 464.4 M
+0.0000 (    struct  protoent \{ ) tL
+126.0 452.4 M
+0.0000 (      char  *p_name;       /* official protocol name */ ) tL
+126.0 440.4 M
+0.0000 (      char  **p_aliases;   /* alias list \(always NULL for GUSI\)*/ ) tL
+126.0 428.4 M
+0.0000 (      int   p_proto;       /* protocol number */ ) tL
+126.0 416.4 M
+0.0000 (    \}; ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_protoent__getprotobynamechar__name /Page 17 /View [ /FitBH 416.4 ] /DEST pdfmark
+
+126.0 398.4 M
+10 10F
+0.0000 (struct protoent * getprotobyname\(char * name\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 384.0 M
+0.0000 (finds a named protocol. This call is rather unexciting. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Sockets.struct_protoent__getprotobynumberint_number /Page 17 /View [ /FitBH 384 ] /DEST pdfmark
+
+126.0 366.0 M
+10 10F
+0.0000 (struct protoent * getprotobynumber\(int number\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+150.0 351.6 M
+0.0000 (does the reverse lookup. This call is even less exciting. ) tL
+10 21F
+72.0 333.6 M
+0.0000 (PPC sockets ) tL
+10 00F
+102.0 319.2 M
+0.1792 (These provide authenticated stream sockets without out-of-band data. PPC sockets should work between all) tL
+102.0 307.2 M
+0.5950 (networked Macintoshes running System 7 or later, and between applications on a single Macintosh running) tL
+102.0 295.2 M
+0.0000 (System 7 or later. ) tL
+10 00F
+102.0 277.2 M
+0.0000 (PPC socket addresses have the following format: ) tL
+10 10F
+102.0 259.2 M
+0.0000 (    struct sockaddr_ppc \{ ) tL
+102.0 247.2 M
+0.0000 (      short             family;     /* Always AF_PPC                     */ ) tL
+102.0 235.2 M
+0.0000 (      LocationNameRec   location;   /* Check your trusty Inside Macintosh  */ ) tL
+102.0 223.2 M
+0.0000 (      PPCPortRec        port; ) tL
+102.0 211.2 M
+0.0000 (    \}; ) tL
+10 00F
+102.0 193.2 M
+0.0000 (In addition, the following behavior in PPC sockets differs from the standard: ) tL
+10 20F
+102.0 175.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 175.2 M
+10 10F
+10 10F
+0.1950 (connect\(\)) tL
+10 10F
+10 00F
+0.1950 ( will block even if the socket is nonblocking. In practice, however, delays are likely to be) tL
+126.0 163.2 M
+0.2389 (quite short, as it never has to block on a higher level protocol and the PPC ToolBox will automatically) tL
+126.0 151.2 M
+0.0000 (establish the connection. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (17) tR
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI_Files /Page 18 /View [ /Fit ] /DEST pdfmark
+
+%%Page: 018
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (File Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (File Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI_Files.File_system_calls /Page 18 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (File system calls ) tL
+10 00F
+102.0 699.6 M
+0.6356 (Files are unlike sockets in many respects: They can be rewound and re-read several times. ) tL
+10 10F
+10 10F
+0.6356 (write\(\)) tL
+10 10F
+10 00F
+0.6356 ( calls) tL
+102.0 687.6 M
+0.5306 (can directly influence the results of subsequent ) tL
+10 10F
+10 10F
+0.5306 (read\(\)) tL
+10 10F
+10 00F
+0.5306 ( calls. There are also many calls which are specific) tL
+102.0 675.6 M
+0.0000 (to files. ) tL
+10 21F
+72.0 657.6 M
+0.0000 (Differences to generic behavior ) tL
+10 20F
+102.0 639.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 639.6 M
+0.0000 (The following calls make no sense for files and return an error of ) tL
+10 10F
+0.0000 (EOPNOTSUPP) tL
+10 00F
+0.0000 (: ) tL
+10 10F
+126.0 621.6 M
+0.0000 (    socket\(\) ) tL
+126.0 609.6 M
+0.0000 (    bind\(\) ) tL
+126.0 597.6 M
+0.0000 (    listen\(\) ) tL
+126.0 585.6 M
+0.0000 (    accept\(\) ) tL
+126.0 573.6 M
+0.0000 (    connect\(\) ) tL
+126.0 561.6 M
+0.0000 (    getsockname\(\) ) tL
+126.0 549.6 M
+0.0000 (    getpeername\(\) ) tL
+10 20F
+102.0 531.6 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 531.6 M
+1.2507 (The following calls ) tL
+10 02F
+1.2507 (will) tL
+10 00F
+1.2507 ( work, but might be frowned upon by your friends \(besides, UNIX systems) tL
+126.0 519.6 M
+0.0000 (generally wouldn`t like them\): ) tL
+10 10F
+126.0 501.6 M
+0.0000 (    recv\(\) ) tL
+126.0 489.6 M
+0.0000 (    recvfrom\(\) ) tL
+126.0 477.6 M
+0.0000 (    recvmsg\(\) ) tL
+126.0 465.6 M
+0.0000 (    send\(\) ) tL
+126.0 453.6 M
+0.0000 (    sendto\(\) ) tL
+126.0 441.6 M
+0.0000 (    sendmsg\(\) ) tL
+10 21F
+72.0 423.6 M
+0.0000 (Routines specific to the file system ) tL
+10 00F
+102.0 409.2 M
+2.0817 (In this section, you`ll meet lots of good old friends. Some of these routines also exist in the standard) tL
+102.0 397.2 M
+0.0000 (compiler libraries, but the ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 ( versions have a few  differences: ) tL
+10 20F
+102.0 379.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 379.2 M
+0.0000 (File names are relative to the directory specified by ) tL
+10 10F
+0.0000 (chdir\(\)) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+102.0 361.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 361.2 M
+2.0488 (You can define special treatment for some file names \(See below under  "Adding your own file) tL
+126.0 349.2 M
+0.0000 (families"\). ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_statconst_char__path_struct_stat__buf /Page 18 /View [ /FitBH 349.2 ] /DEST pdfmark
+
+102.0 331.2 M
+10 10F
+0.0000 (int stat\(const char * path, struct stat * buf\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 316.8 M
+0.0000 (returns information about a file. ) tL
+10 10F
+0.0000 (struct stat) tL
+10 00F
+0.0000 ( is defined as follows: ) tL
+10 10F
+126.0 298.8 M
+0.0000 (    struct stat   \{ ) tL
+126.0 286.8 M
+0.0000 (      dev_t    st_dev;     /* Volume reference number of file  */ ) tL
+126.0 274.8 M
+0.0000 (      ino_t    st_ino;     /* File or directory ID             */ ) tL
+126.0 262.8 M
+0.0000 (      u_short  st_mode;    /* Type and permission of file      */ ) tL
+126.0 250.8 M
+0.0000 (      short    st_nlink;   /* Always 1             */ ) tL
+126.0 238.8 M
+0.0000 (      short    st_uid;     /* Set to 0             */ ) tL
+126.0 226.8 M
+0.0000 (      short    st_gid;     /* Set to 0             */ ) tL
+126.0 214.8 M
+0.0000 (      dev_t    st_rdev;    /* Set to 0             */ ) tL
+126.0 202.8 M
+0.0000 (      off_t    st_size; ) tL
+126.0 190.8 M
+0.0000 (      time_t   st_atime;   /* Set to st_mtime    */ ) tL
+126.0 178.8 M
+0.0000 (      time_t   st_mtime; ) tL
+126.0 166.8 M
+0.0000 (      time_t   st_ctime; ) tL
+126.0 154.8 M
+0.0000 (      long     st_blksize; ) tL
+126.0 142.8 M
+0.0000 (      long     st_blocks; ) tL
+126.0 130.8 M
+0.0000 (    \}; ) tL
+10 00F
+126.0 112.8 M
+10 10F
+2.3517 (st_mode) tL
+10 00F
+2.3517 ( is composed of a file type and of file permissions. The file type may be one of the) tL
+126.0 100.8 M
+0.0000 (following: ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (18) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 019
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (File Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (File Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Files.S_IFREG /Page 19 /View [ /FitBH 744 ] /DEST pdfmark
+
+126.0 714.0 M
+10 11F
+0.0000 (S_IFREG) tL
+10 21F
+0.0000 ( ) tL
+10 00F
+150.0 699.6 M
+0.0000 (A regular file. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.S_IFDIR /Page 19 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+126.0 681.6 M
+10 10F
+0.0000 (S_IFDIR) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 667.2 M
+0.0000 (A directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.S_IFLNK /Page 19 /View [ /FitBH 667.2 ] /DEST pdfmark
+
+126.0 649.2 M
+10 10F
+0.0000 (S_IFLNK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 634.8 M
+0.0000 (A finder alias file. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.S_IFCHR /Page 19 /View [ /FitBH 634.8 ] /DEST pdfmark
+
+126.0 616.8 M
+10 10F
+0.0000 (S_IFCHR) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 602.4 M
+0.0000 (A console file. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.S_IFSOCK /Page 19 /View [ /FitBH 602.4 ] /DEST pdfmark
+
+126.0 584.4 M
+10 10F
+0.0000 (S_IFSOCK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 570.0 M
+0.0000 (A file representing a UNIX domain socket. ) tL
+10 00F
+126.0 552.0 M
+0.2047 (Permissions consist of an octal digit repeated three times. The three bits in the digit have the following) tL
+126.0 540.0 M
+0.0000 (meaning: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.4 /Page 19 /View [ /FitBH 540 ] /DEST pdfmark
+
+126.0 522.0 M
+10 10F
+0.0000 (4) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 522.0 M
+0.0000 (File can be read. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.2 /Page 19 /View [ /FitBH 522 ] /DEST pdfmark
+
+126.0 504.0 M
+10 10F
+0.0000 (2) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 504.0 M
+0.0000 (File can be written. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.1 /Page 19 /View [ /FitBH 504 ] /DEST pdfmark
+
+126.0 486.0 M
+10 10F
+0.0000 (1) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 486.0 M
+1.2369 (File can be executed, i.e., its type is `APPL' or `appe'. The definition of executability can be) tL
+150.0 474.0 M
+0.0000 (customized with the ) tL
+10 10F
+0.0000 (GUSI_ExecHook) tL
+10 00F
+0.0000 ( discussed in the advanced section. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_lstatconst_char__path_struct_stat__buf /Page 19 /View [ /FitBH 474 ] /DEST pdfmark
+
+102.0 456.0 M
+10 10F
+0.0000 (int lstat\(const char * path, struct stat * buf\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 441.6 M
+0.6112 (works just like ) tL
+10 10F
+10 10F
+0.6112 (stat\(\)) tL
+10 10F
+10 00F
+0.6112 (, but if ) tL
+10 10F
+0.6112 (path) tL
+10 00F
+0.6112 ( is a symbolic link, ) tL
+10 10F
+10 10F
+0.6112 (lstat\(\)) tL
+10 10F
+10 00F
+0.6112 ( will return information about the) tL
+126.0 429.6 M
+0.0000 (link and not about the file it points to. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_fstatint_fd_struct_stat__buf /Page 19 /View [ /FitBH 429.6 ] /DEST pdfmark
+
+102.0 411.6 M
+10 10F
+0.0000 (int fstat\(int fd, struct stat * buf\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 397.2 M
+0.2912 (is the equivalent of ) tL
+10 10F
+10 10F
+0.2912 (stat\(\)) tL
+10 10F
+10 00F
+0.2912 ( for descriptors representing open files. While it is legal to call ) tL
+10 10F
+10 10F
+0.2912 (fstat\(\)) tL
+10 10F
+10 00F
+126.0 385.2 M
+2.1547 (for sockets, the information returned is not really interesting. The file type in ) tL
+10 10F
+2.1547 (st_mode) tL
+10 00F
+2.1547 ( will be) tL
+126.0 373.2 M
+10 10F
+0.0000 (S_IFSOCK) tL
+10 00F
+0.0000 ( for sockets. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_chmodconst_char__filename_mode_t_mode /Page 19 /View [ /FitBH 373.2 ] /DEST pdfmark
+
+102.0 355.2 M
+10 10F
+0.0000 (int chmod\(const char * filename, mode_t mode\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 340.8 M
+0.1424 (changes the mode returned by ) tL
+10 10F
+10 10F
+0.1424 (stat\(\)) tL
+10 10F
+10 00F
+0.1424 (. Currently, the only thing you can do with ) tL
+10 10F
+10 10F
+0.1424 (chmod\(\)) tL
+10 10F
+10 00F
+0.1424 ( is to turn) tL
+126.0 328.8 M
+0.0000 (the write permission off an on. This is translated to setting and clearing the file lock bit. ) tL
+10 00F
+126.0 310.8 M
+0.0000 (=ittem ) tL
+10 10F
+0.0000 (int utime\(const char * file, const struct utimbuf * tim\)) tL
+10 00F
+0.0000 (  ) tL
+10 00F
+126.0 292.8 M
+0.0000 (changes the modification time of a file. ) tL
+10 10F
+0.0000 (struct utimbuf) tL
+10 00F
+0.0000 ( is defined as: ) tL
+10 10F
+126.0 274.8 M
+0.0000 (    struct utimbuf \{ ) tL
+126.0 262.8 M
+0.0000 (      time_t actime;       /* Access time */ ) tL
+126.0 250.8 M
+0.0000 (      time_t modtime;      /* Modification time */ ) tL
+126.0 238.8 M
+0.0000 (    \}; ) tL
+10 00F
+126.0 220.8 M
+10 10F
+0.7731 (actime) tL
+10 00F
+0.7731 ( is ignored, as the Macintosh doesn`t store access times. The modification of ) tL
+10 10F
+0.7731 (file) tL
+10 00F
+0.7731 ( is set to) tL
+126.0 208.8 M
+10 10F
+0.0000 (modtime) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_isattyint_fd /Page 19 /View [ /FitBH 208.8 ] /DEST pdfmark
+
+102.0 190.8 M
+10 10F
+0.0000 (int isatty\(int fd\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 176.4 M
+0.0000 (returns ) tL
+10 10F
+0.0000 (1) tL
+10 00F
+0.0000 ( if ) tL
+10 10F
+0.0000 (fd) tL
+10 00F
+0.0000 ( represents a terminal \(i.e. is connected to ) tL
+10 10F
+0.0000 ("Dev:Stdin") tL
+10 00F
+0.0000 ( and the like\), ) tL
+10 10F
+10 00F
+0.0000 ( otherwise. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.long_lseekint_long_int /Page 19 /View [ /FitBH 176.4 ] /DEST pdfmark
+
+102.0 158.4 M
+10 10F
+0.0000 (long lseek\(int, long, int\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 144.0 M
+1.5906 (changes the read/write position in an open file, and will return ) tL
+10 10F
+1.5906 (ESPIPE) tL
+10 00F
+1.5906 ( if  called for a socket. If) tL
+126.0 132.0 M
+10 10F
+10 10F
+2.5494 (lseek\(\)) tL
+10 10F
+10 00F
+2.5494 ( sets the position beyond EOF, the gap will be filled with 0 bytes if a ) tL
+10 10F
+10 10F
+2.5494 (write\(\)) tL
+10 10F
+10 00F
+2.5494 ( is) tL
+126.0 120.0 M
+0.0000 (subsequently called at the position. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_removeconst_char_filename /Page 19 /View [ /FitBH 120 ] /DEST pdfmark
+
+102.0 102.0 M
+10 10F
+0.0000 (int remove\(const char *filename\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 87.6 M
+0.0000 (removes the named file. If ) tL
+10 10F
+0.0000 (filename) tL
+10 00F
+0.0000 ( is a symbolic link, the link will be  removed and not the file. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (19) tR
+grestore showpage
+
+%%Page: 020
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (File Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (File Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_unlinkconst_char_filename /Page 20 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (int unlink\(const char *filename\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+126.0 699.6 M
+0.0000 (is identical to ) tL
+10 10F
+10 10F
+0.0000 (remove\(\)) tL
+10 10F
+10 00F
+0.0000 (.  ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_renameconst_char_oldname_const_char_newname /Page 20 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+102.0 681.6 M
+10 10F
+0.0000 (int rename\(const char *oldname, const char *newname\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 667.2 M
+0.5931 (renames and/or moves a file. ) tL
+10 10F
+0.5931 (oldname) tL
+10 00F
+0.5931 ( and ) tL
+10 10F
+0.5931 (newname) tL
+10 00F
+0.5931 ( must specify the same  volume, but they may) tL
+126.0 655.2 M
+0.0000 (specify different folders. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_openconst_char_int_flags_... /Page 20 /View [ /FitBH 655.2 ] /DEST pdfmark
+
+102.0 637.2 M
+10 10F
+0.0000 (int open\(const char*, int flags, ...\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 622.8 M
+0.0000 (opens a named file. The ) tL
+10 10F
+0.0000 (flags) tL
+10 00F
+0.0000 ( consist of one of the following modes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_RDONLY /Page 20 /View [ /FitBH 622.8 ] /DEST pdfmark
+
+126.0 604.8 M
+10 10F
+0.0000 (O_RDONLY) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 590.4 M
+0.0000 (Open for reading only. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_WRONLY /Page 20 /View [ /FitBH 590.4 ] /DEST pdfmark
+
+126.0 572.4 M
+10 10F
+0.0000 (O_WRONLY) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 558.0 M
+0.0000 (Open for writing only. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_RDWR /Page 20 /View [ /FitBH 558 ] /DEST pdfmark
+
+126.0 540.0 M
+10 10F
+0.0000 (O_RDWR) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 525.6 M
+0.0000 (Open for reading and writing. ) tL
+10 00F
+126.0 507.6 M
+0.0000 (Optionally combined with one or more of: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_APPEND /Page 20 /View [ /FitBH 507.6 ] /DEST pdfmark
+
+126.0 489.6 M
+10 10F
+0.0000 (O_APPEND) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 475.2 M
+0.0000 (The file pointer is set to the end of the file before each write. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_RSRC /Page 20 /View [ /FitBH 475.2 ] /DEST pdfmark
+
+126.0 457.2 M
+10 10F
+0.0000 (O_RSRC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 442.8 M
+0.0000 (Open resource fork. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_CREAT /Page 20 /View [ /FitBH 442.8 ] /DEST pdfmark
+
+126.0 424.8 M
+10 10F
+0.0000 (O_CREAT) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 410.4 M
+0.0000 (If the file does not exist, it is created. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_EXCL /Page 20 /View [ /FitBH 410.4 ] /DEST pdfmark
+
+126.0 392.4 M
+10 10F
+0.0000 (O_EXCL) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 378.0 M
+0.0000 (In combination with ) tL
+10 10F
+0.0000 (O_CREAT) tL
+10 00F
+0.0000 (, return an error if file already exists. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_TRUNC /Page 20 /View [ /FitBH 378 ] /DEST pdfmark
+
+126.0 360.0 M
+10 10F
+0.0000 (O_TRUNC) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 345.6 M
+0.0000 (If the file exists, its length is truncated to 0; the mode is unchanged. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.O_ALIAS /Page 20 /View [ /FitBH 345.6 ] /DEST pdfmark
+
+126.0 327.6 M
+10 10F
+0.0000 (O_ALIAS) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 313.2 M
+0.3571 (If the named file is a symbolic link, open the link, not the file it points to \(This is most likely an) tL
+150.0 301.2 M
+0.0000 (incredibly bad idea\). ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_creatconst_char__name /Page 20 /View [ /FitBH 301.2 ] /DEST pdfmark
+
+102.0 283.2 M
+10 10F
+0.0000 (int creat\(const char * name\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 268.8 M
+2.1080 (is identical to ) tL
+10 10F
+2.1080 (open\(name, O_WRONLY+O_TRUNC+O_CREAT\)) tL
+10 00F
+2.1080 (. If the file didn`t exist before,) tL
+126.0 256.8 M
+10 10F
+0.3969 (GUSI) tL
+10 00F
+0.3969 ( determines its file type and creator of the according to rules outlined in the section "Resources") tL
+126.0 244.8 M
+0.0000 (below. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_faccessconst_char_filename_unsigned_int_cmd_long_arg /Page 20 /View [ /FitBH 244.8 ] /DEST pdfmark
+
+102.0 226.8 M
+10 10F
+0.0000 (int faccess\(const char *filename, unsigned int cmd, long *arg\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 212.4 M
+0.0673 (works the same as the corresponding ) tL
+10 10F
+0.0673 (MPW) tL
+10 00F
+0.0673 ( routine, but respects calls to ) tL
+10 10F
+10 10F
+0.0673 (chdir\(\)) tL
+10 10F
+10 00F
+0.0673 ( for partial filenames.) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.void_fgetfileinfochar_filename_unsigned_long_newcreator_unsigned_long_newtype /Page 20 /View [ /FitBH 200.4 ] /DEST pdfmark
+
+102.0 182.4 M
+10 10F
+3.4167 (void fgetfileinfo\(char *filename, unsigned long *newcreator, unsigned) tL
+126.0 170.4 M
+0.0000 (long *newtype\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 156.0 M
+0.0000 (returns the file type and creator of a file. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.void_fsetfileinfochar_filename_unsigned_long_newcreator_unsigned_long_newtype /Page 20 /View [ /FitBH 156 ] /DEST pdfmark
+
+102.0 138.0 M
+10 10F
+0.0000 (void fsetfileinfo\(char *filename, unsigned long newcreator, unsigned long) tL
+126.0 126.0 M
+0.0000 (newtype\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 111.6 M
+0.0000 (sets the file type and creator of a file to the given values. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (20) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 021
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (File Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (File Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_symlinkconst_char_linkto_const_char_linkname /Page 21 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (int symlink\(const char* linkto, const char* linkname\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+126.0 699.6 M
+0.4044 (creates a file named ) tL
+10 10F
+0.4044 (linkname) tL
+10 00F
+0.4044 ( that contains an alias resource pointing to  ) tL
+10 10F
+0.4044 (linkto) tL
+10 00F
+0.4044 (. The created file) tL
+126.0 687.6 M
+1.1381 (should be indistinguishible from an alias file created by the System 7 Finder. Note that aliases bear) tL
+126.0 675.6 M
+0.0000 (only superficial resemblances to ) tL
+10 10F
+0.0000 (UNIX) tL
+10 00F
+0.0000 ( symbolic links, especially once you start renaming files. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_readlinkconst_char_path_char_buf_int_bufsiz /Page 21 /View [ /FitBH 675.6 ] /DEST pdfmark
+
+102.0 657.6 M
+10 10F
+0.0000 (int readlink\(const char* path, char* buf, int bufsiz\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 643.2 M
+0.0000 (returns in ) tL
+10 10F
+0.0000 (buf) tL
+10 00F
+0.0000 ( the name of the file that ) tL
+10 10F
+0.0000 (path) tL
+10 00F
+0.0000 ( points to. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_truncateconst_char__path_off_t_length /Page 21 /View [ /FitBH 643.2 ] /DEST pdfmark
+
+102.0 625.2 M
+10 10F
+0.0000 (int truncate\(const char * path, off_t length\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 610.8 M
+1.1258 (causes a file to have a size equal to ) tL
+10 10F
+1.1258 (length) tL
+10 00F
+1.1258 ( bytes, shortening it or extending it with zero bytes as) tL
+126.0 598.8 M
+0.0000 (necessary. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_ftruncateint_fd_off_t_length /Page 21 /View [ /FitBH 598.8 ] /DEST pdfmark
+
+102.0 580.8 M
+10 10F
+0.0000 (int ftruncate\(int fd, off_t length\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 566.4 M
+0.0000 (does the same thing with an open file. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_accessconst_char__path_int_mode /Page 21 /View [ /FitBH 566.4 ] /DEST pdfmark
+
+102.0 548.4 M
+10 10F
+0.0000 (int access\(const char * path, int mode\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 534.0 M
+0.1967 (tests if you have the specified access  rights to a file. ) tL
+10 10F
+0.1967 (mode) tL
+10 00F
+0.1967 ( may be either ) tL
+10 10F
+0.1967 (F_OK) tL
+10 00F
+0.1967 (, in which case the file) tL
+126.0 522.0 M
+0.0000 (is tested for existence, or a combination of the following: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.R_OK /Page 21 /View [ /FitBH 522 ] /DEST pdfmark
+
+126.0 504.0 M
+10 10F
+0.0000 (R_OK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 489.6 M
+0.0000 (Tests if file is readable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.W_OK /Page 21 /View [ /FitBH 489.6 ] /DEST pdfmark
+
+126.0 471.6 M
+10 10F
+0.0000 (W_OK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 457.2 M
+0.0000 (Tests if file is writeable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.X_OK /Page 21 /View [ /FitBH 457.2 ] /DEST pdfmark
+
+126.0 439.2 M
+10 10F
+0.0000 (X_OK) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 424.8 M
+0.0000 (Tests if file is executable. As with ) tL
+10 10F
+10 10F
+0.0000 (stat\(\)) tL
+10 10F
+10 00F
+0.0000 (, the definition of executability may be customized. ) tL
+10 00F
+126.0 406.8 M
+10 10F
+10 10F
+0.0000 (access\(\)) tL
+10 10F
+10 00F
+0.0000 ( returns 0 if the specified access rights exist, otherwise it sets  ) tL
+10 10F
+0.0000 (errno) tL
+10 00F
+0.0000 ( and returns -1. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_mkdirconst_char__path_... /Page 21 /View [ /FitBH 406.8 ] /DEST pdfmark
+
+102.0 388.8 M
+10 10F
+0.0000 (int mkdir\(const char * path, ...\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 374.4 M
+0.0000 (creates a new directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_rmdirconst_char__path /Page 21 /View [ /FitBH 374.4 ] /DEST pdfmark
+
+102.0 356.4 M
+10 10F
+0.0000 (int rmdir\(const char * path\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 342.0 M
+0.0000 (deletes an empty directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_chdirconst_char__path /Page 21 /View [ /FitBH 342 ] /DEST pdfmark
+
+102.0 324.0 M
+10 10F
+0.0000 (int chdir\(const char * path\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 309.6 M
+0.0000 (makes all future partial pathnames relative to this directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.char__getcwdconst_char__buf_int_size /Page 21 /View [ /FitBH 309.6 ] /DEST pdfmark
+
+102.0 291.6 M
+10 10F
+0.0000 (char * getcwd\(const char * buf, int size\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 277.2 M
+1.2424 (returns a pointer to the current directory pathname. If ) tL
+10 10F
+1.2424 (buf) tL
+10 00F
+1.2424 ( is ) tL
+10 10F
+1.2424 (NULL) tL
+10 00F
+1.2424 (,  ) tL
+10 10F
+1.2424 (size) tL
+10 00F
+1.2424 ( bytes will be allocated) tL
+126.0 265.2 M
+0.0000 (using ) tL
+10 10F
+10 10F
+0.0000 (malloc\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 00F
+126.0 247.2 M
+0.0000 (Error codes: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.ENAMETOOLONG /Page 21 /View [ /FitBH 247.2 ] /DEST pdfmark
+
+126.0 229.2 M
+10 10F
+0.0000 (ENAMETOOLONG) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 214.8 M
+0.0000 (The pathname of the current directory is greater than ) tL
+10 10F
+0.0000 (size) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.ENOMEM /Page 21 /View [ /FitBH 214.8 ] /DEST pdfmark
+
+126.0 196.8 M
+10 10F
+0.0000 (ENOMEM) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+150.0 182.4 M
+10 10F
+0.0000 (buf) tL
+10 00F
+0.0000 ( was ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 ( and ) tL
+10 10F
+10 10F
+0.0000 (malloc\(\)) tL
+10 10F
+10 00F
+0.0000 ( failed. ) tL
+10 00F
+102.0 164.4 M
+0.0000 (A number of calls facilitate scanning directories. Directory entries are represented by  following structure: ) tL
+10 10F
+102.0 146.4 M
+0.0000 (    struct dirent \{ ) tL
+102.0 134.4 M
+0.0000 (      u_long   d_fileno;      /* file number of entry */ ) tL
+102.0 122.4 M
+0.0000 (      u_short  d_reclen;      /* length of this record */ ) tL
+102.0 110.4 M
+0.0000 (      u_short  d_namlen;      /* length of string in d_name */ ) tL
+102.0 98.4 M
+0.0000 (    #define MAXNAMLEN   255 ) tL
+102.0 86.4 M
+0.0000 (      char  d_name[MAXNAMLEN + 1];  /* name must be no longer than this */ ) tL
+102.0 74.4 M
+0.0000 (    \}; ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (21) tR
+grestore showpage
+
+%%Page: 022
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (File Specific Routines) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (File Specific Routines) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Files.DIR__opendirconst_char__dirname /Page 22 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (DIR * opendir\(const char * dirname\)) tL
+10 21F
+0.0000 (  ) tL
+10 00F
+126.0 699.6 M
+0.0000 (opens a directory stream and returns a pointer or ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 ( if the call failed. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.struct_dirent__readdirDIR__dirp /Page 22 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+102.0 681.6 M
+10 10F
+0.0000 (struct dirent * readdir\(DIR * dirp\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 667.2 M
+0.0000 (returns the next entry from the directory or ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 ( if all entries have been  processed. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.long_telldirconst_DIR__dirp /Page 22 /View [ /FitBH 667.2 ] /DEST pdfmark
+
+102.0 649.2 M
+10 10F
+0.0000 (long telldir\(const DIR * dirp\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 634.8 M
+0.0000 (returns the position in the directory. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.void_seekdirDIR__dirp_long_loc /Page 22 /View [ /FitBH 634.8 ] /DEST pdfmark
+
+102.0 616.8 M
+10 10F
+0.0000 (void seekdir\(DIR * dirp, long loc\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 602.4 M
+0.0000 (changes the position. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.void_rewinddirDIR__dirp /Page 22 /View [ /FitBH 602.4 ] /DEST pdfmark
+
+102.0 584.4 M
+10 10F
+0.0000 (void rewinddir\(DIR * dirp\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 570.0 M
+0.0000 (restarts a scan at the beginning. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Files.int_closedirDIR__dirp /Page 22 /View [ /FitBH 570 ] /DEST pdfmark
+
+102.0 552.0 M
+10 10F
+0.0000 (int closedir\(DIR * dirp\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 537.6 M
+0.0000 (closes the directory stream. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (22) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI_Threads /Page 23 /View [ /Fit ] /DEST pdfmark
+
+%%Page: 023
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Threading) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Threading) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI_Threads.Threading_support /Page 23 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (Threading support ) tL
+10 00F
+102.0 699.6 M
+0.4332 (One of the major features new to ) tL
+10 10F
+0.4332 (GUSI) tL
+10 00F
+0.4332 ( 2 is a fairly complete implementation of the POSIX threads API on) tL
+102.0 687.6 M
+2.2067 (top of the MacOS thread manager. This section discusses the thread API, but is not intended to be a) tL
+102.0 675.6 M
+0.0000 (comprehensive reference on POSIX threads in general. Refer to the literature list for good books. ) tL
+10 21F
+72.0 657.6 M
+0.0000 (Principles of thread support ) tL
+10 00F
+102.0 643.2 M
+10 10F
+0.9767 (GUSI) tL
+10 00F
+0.9767 ( threads are based on cooperative MacOS threads. This means that threads will never get preempted) tL
+102.0 631.2 M
+0.0000 (executing a compute-bound loop. The only conditions under which they get preempted are ) tL
+10 20F
+102.0 613.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 613.2 M
+0.0000 (When they explicitly request a thread switch by calling ) tL
+10 10F
+10 10F
+0.0000 (sched_yield\(\)) tL
+10 10F
+10 00F
+0.0000 (. ) tL
+10 20F
+102.0 595.2 M
+BUL
+0.0000 ( ) tL
+10 00F
+126.0 595.2 M
+0.0000 (When they call any ) tL
+10 10F
+0.0000 (GUSI) tL
+10 00F
+0.0000 ( library routine that does not complete immediately. ) tL
+10 00F
+102.0 577.2 M
+0.9467 (In practice, the second condition makes GUSI threading appear quite natural, such that, especially in code) tL
+102.0 565.2 M
+0.0000 (like network servers, explicit yields are rarely necessary. ) tL
+10 00F
+102.0 547.2 M
+0.7406 (Each thread gets some independent context, including its own stack and its own  copies of the ) tL
+10 10F
+0.7406 (errno) tL
+10 00F
+0.7406 ( and) tL
+102.0 535.2 M
+10 10F
+3.2036 (h_errno) tL
+10 00F
+3.2036 ( variables. However, all threads share other resources, including memory, MacOS toolbox) tL
+102.0 523.2 M
+0.0000 (elements, and file descriptors. ) tL
+10 21F
+72.0 505.2 M
+0.0000 (Thread Data Types ) tL
+10 00F
+102.0 490.8 M
+2.8288 (All thread related data types are opaque. They have no structure known to the public and are only) tL
+102.0 478.8 M
+0.0000 (manipulated through procedure calls. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_t /Page 23 /View [ /FitBH 478.8 ] /DEST pdfmark
+
+102.0 460.8 M
+10 10F
+0.0000 (pthread_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 446.4 M
+0.0000 (A thread identifier. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_attr_t /Page 23 /View [ /FitBH 446.4 ] /DEST pdfmark
+
+102.0 428.4 M
+10 10F
+0.0000 (pthread_attr_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 414.0 M
+0.0000 (An object collecting attributes specified at the creation of a thread. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_key_t /Page 23 /View [ /FitBH 414 ] /DEST pdfmark
+
+102.0 396.0 M
+10 10F
+0.0000 (pthread_key_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 381.6 M
+0.0000 (An identifier for a piece of thread specific data. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_once_t /Page 23 /View [ /FitBH 381.6 ] /DEST pdfmark
+
+102.0 363.6 M
+10 10F
+0.0000 (pthread_once_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 349.2 M
+0.0000 (A flag registering whether a ) tL
+10 02F
+0.0000 (once routine) tL
+10 00F
+0.0000 ( has already executed or not. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_mutex_t /Page 23 /View [ /FitBH 349.2 ] /DEST pdfmark
+
+102.0 331.2 M
+10 10F
+0.0000 (pthread_mutex_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 316.8 M
+0.0000 (A mutual exclusion variable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_mutexattr_t /Page 23 /View [ /FitBH 316.8 ] /DEST pdfmark
+
+102.0 298.8 M
+10 10F
+0.0000 (pthread_mutexattr_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 284.4 M
+0.0000 (Creation attributes for a ) tL
+10 10F
+0.0000 (pthread_mutex_t) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_cond_t /Page 23 /View [ /FitBH 284.4 ] /DEST pdfmark
+
+102.0 266.4 M
+10 10F
+0.0000 (pthread_cond_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 252.0 M
+0.0000 (A condition variable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_condattr_t /Page 23 /View [ /FitBH 252 ] /DEST pdfmark
+
+102.0 234.0 M
+10 10F
+0.0000 (pthread_condattr_t) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 219.6 M
+0.0000 (Creation attributes for a ) tL
+10 10F
+0.0000 (pthread_cond_t) tL
+10 00F
+0.0000 (. ) tL
+10 21F
+72.0 201.6 M
+0.0000 (Manipulating Threads ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_createpthread_t_th_const_pthread_attr_t_attr_void_procvoid__void_arg /Page 23 /View [ /FitBH 213.6 ] /DEST pdfmark
+
+102.0 183.6 M
+10 10F
+0 (int pthread_create\(pthread_t *th, const pthread_attr_t *attr, void) tL
+126.0 171.6 M
+0.0000 (*\(*proc\)\(void *\), void *arg\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 157.2 M
+1.2011 (Create a new thread and make ) tL
+10 10F
+1.2011 (th) tL
+10 00F
+1.2011 ( a reference to it. ) tL
+10 10F
+1.2011 (attr) tL
+10 00F
+1.2011 ( \(which can be ) tL
+10 10F
+1.2011 (NULL) tL
+10 00F
+1.2011 (\)  specifies creation) tL
+126.0 145.2 M
+1.7059 (attributes, ) tL
+10 10F
+1.7059 (proc) tL
+10 00F
+1.7059 ( specifies the code to execute in the thread, and ) tL
+10 10F
+1.7059 (arg) tL
+10 00F
+1.7059 ( is an initial argument to be) tL
+126.0 133.2 M
+0.0000 (passed to the code. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.pthread_t_pthread_self /Page 23 /View [ /FitBH 133.2 ] /DEST pdfmark
+
+102.0 115.2 M
+10 10F
+0.0000 (pthread_t ) tL
+10 10F
+0.0000 (pthread_self\(\)) tL
+10 10F
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 100.8 M
+0.0000 (Returns the currently executing thread. ) tL
+10 20F
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (23) tR
+grestore showpage
+
+%%Page: 024
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Threading) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Threading) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_equalpthread_t_t1_pthread_t_t2 /Page 24 /View [ /FitBH 744 ] /DEST pdfmark
+
+102.0 714.0 M
+10 11F
+0.0000 (int pthread_equal\(pthread_t t1, pthread_t t2\)) tL
+10 21F
+0.0000 ( ) tL
+10 00F
+126.0 699.6 M
+0.0000 (Compares two threads for identity. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_sched_yield /Page 24 /View [ /FitBH 699.6 ] /DEST pdfmark
+
+102.0 681.6 M
+10 10F
+0.0000 (int ) tL
+10 10F
+0.0000 (sched_yield\(\)) tL
+10 10F
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 667.2 M
+0.0000 (Yields the CPU to the next eligible thread. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_joinpthread_t_th_void_value /Page 24 /View [ /FitBH 667.2 ] /DEST pdfmark
+
+102.0 649.2 M
+10 10F
+0.0000 (int pthread_join\(pthread_t th, void **value\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 634.8 M
+0.0000 (Wait for the thread to die and return its result if ) tL
+10 10F
+0.0000 (value) tL
+10 00F
+0.0000 ( is not ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_detachpthread_t_th /Page 24 /View [ /FitBH 634.8 ] /DEST pdfmark
+
+102.0 616.8 M
+10 10F
+0.0000 (int pthread_detach\(pthread_t th\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 602.4 M
+0.5587 (Declare that we will never call ) tL
+10 10F
+10 10F
+0.5587 (pthread_join\(\)) tL
+10 10F
+10 00F
+0.5587 ( for this thread and that it simply should go away) tL
+126.0 590.4 M
+0.0000 (when done. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_exitvoid_value /Page 24 /View [ /FitBH 590.4 ] /DEST pdfmark
+
+102.0 572.4 M
+10 10F
+0.0000 (int pthread_exit\(void *value\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 558.0 M
+0.0000 (Terminate the current thread, giving the specified return value. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_attr_initpthread_attr_t__attr /Page 24 /View [ /FitBH 558 ] /DEST pdfmark
+
+102.0 540.0 M
+10 10F
+0.0000 (int pthread_attr_init\(pthread_attr_t * attr\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 525.6 M
+0.0000 (Initialize a thread attribute object with the default settings.  ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_attr_destroypthread_attr_t__attr /Page 24 /View [ /FitBH 525.6 ] /DEST pdfmark
+
+102.0 507.6 M
+10 10F
+0.0000 (int pthread_attr_destroy\(pthread_attr_t * attr\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 493.2 M
+0.0000 (Delete a thread attribute object. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_attr_setdetachstatepthread_attr_t__attr_int_state /Page 24 /View [ /FitBH 493.2 ] /DEST pdfmark
+
+102.0 475.2 M
+10 10F
+0.0000 (int pthread_attr_setdetachstate\(pthread_attr_t * attr, int state\)) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_attr_getdetachstatepthread_attr_t__attr_int__state /Page 24 /View [ /FitBH 487.2 ] /DEST pdfmark
+
+102.0 463.2 M
+10 10F
+0.0000 (int pthread_attr_getdetachstate\(pthread_attr_t * attr, int * state\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 448.8 M
+0.2989 (If ) tL
+10 10F
+0.2989 (state) tL
+10 00F
+0.2989 ( is ) tL
+10 10F
+0.2989 (PTHREADS_CREATE_JOINABLE) tL
+10 00F
+0.2989 ( \(the default\), ) tL
+10 10F
+10 10F
+0.2989 (pthread_join\(\)) tL
+10 10F
+10 00F
+0.2989 ( should  eventually) tL
+126.0 436.8 M
+0.0000 (called on the thread. If ) tL
+10 10F
+0.0000 (state) tL
+10 00F
+0.0000 ( is ) tL
+10 10F
+0.0000 (PTHREADS_CREATE_DETACHED) tL
+10 00F
+0.0000 (, the thread is created detached. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_attr_setstacksizepthread_attr_t__attr_size_t_size /Page 24 /View [ /FitBH 436.8 ] /DEST pdfmark
+
+102.0 418.8 M
+10 10F
+0.0000 (int pthread_attr_setstacksize\(pthread_attr_t * attr, size_t size\)) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_attr_getstacksizepthread_attr_t__attr_size_t__size /Page 24 /View [ /FitBH 430.8 ] /DEST pdfmark
+
+102.0 406.8 M
+10 10F
+0.0000 (int pthread_attr_getstacksize\(pthread_attr_t * attr, size_t * size\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 392.4 M
+1.2206 (Manipulates the size of the stack allocated for the thread \(20K default\). Be sure to choose this size) tL
+126.0 380.4 M
+0.0000 (carefully and generously, as stack overflows will lead to nasty crashes. ) tL
+10 21F
+72.0 362.4 M
+0.0000 (Manipulating Thread Specific Data ) tL
+10 00F
+102.0 348.0 M
+1.3919 (Thread specific data makes it possible to have variables whose value differs from thread to thread. Each) tL
+102.0 336.0 M
+0.9276 (piece of thread specific data is identified by a key which has to be  allocated once at the beginning of the) tL
+102.0 324.0 M
+0.0000 (program. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_key_createpthread_key_t__key_void_destructorvoid_ /Page 24 /View [ /FitBH 324 ] /DEST pdfmark
+
+102.0 306.0 M
+10 10F
+0.0000 (int pthread_key_create\(pthread_key_t * key, void \(*destructor\)\(void *\)\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 291.6 M
+0.0206 (Creates a new key for thread specific data. All existing and new threads initially have a ) tL
+10 10F
+0.0206 (NULL) tL
+10 00F
+0.0206 ( value for) tL
+126.0 279.6 M
+0.5007 (this key until ) tL
+10 10F
+10 10F
+0.5007 (pthread_setspecific\(\)) tL
+10 10F
+10 00F
+0.5007 ( is called. When a thread with a non-) tL
+10 10F
+0.5007 (NULL) tL
+10 00F
+0.5007 ( value for the) tL
+126.0 267.6 M
+0.0000 (key ends, ) tL
+10 10F
+0.0000 (destructor) tL
+10 00F
+0.0000 ( is called with that value as its argument. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_key_deletepthread_key_t_key /Page 24 /View [ /FitBH 267.6 ] /DEST pdfmark
+
+102.0 249.6 M
+10 10F
+0.0000 (int pthread_key_delete\(pthread_key_t key\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 235.2 M
+0.0000 (Deletes a key, but does ) tL
+10 02F
+0.0000 (not) tL
+10 00F
+0.0000 ( call any destructors for it. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_setspecificpthread_key_t_key_void__value /Page 24 /View [ /FitBH 235.2 ] /DEST pdfmark
+
+102.0 217.2 M
+10 10F
+0.0000 (int pthread_setspecific\(pthread_key_t key, void * value\)) tL
+10 20F
+0.0000 ( ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.void__pthread_getspecificpthread_key_t_key /Page 24 /View [ /FitBH 229.2 ] /DEST pdfmark
+
+102.0 205.2 M
+10 10F
+0.0000 (void * pthread_getspecific\(pthread_key_t key\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 190.8 M
+0.0000 (Manipulates the value associated for ) tL
+10 10F
+0.0000 (key) tL
+10 00F
+0.0000 ( in the current thread. ) tL
+10 21F
+72.0 172.8 M
+0.0000 (Synchronizing Threads ) tL
+10 00F
+102.0 158.4 M
+1.3300 (Two mechanisms are available to coordinate threads: Mutual exclusion and the more complex  condition) tL
+102.0 146.4 M
+0.0000 (variables. Furthermore, the ) tL
+10 02F
+0.0000 (once) tL
+10 00F
+0.0000 ( mechanism is available for initialization. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_mutex_initpthread_mutex_t__mutex_const_pthread_mutexattr_t_ /Page 24 /View [ /FitBH 146.4 ] /DEST pdfmark
+
+102.0 128.4 M
+10 10F
+0.0000 (int pthread_mutex_init\(pthread_mutex_t * mutex, const pthread_mutexattr_t) tL
+126.0 116.4 M
+0.0000 (*\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 116.4 M
+3.6700 (Initialize a mutex variable dynamically. Alternatively, you can initialize it statically with the) tL
+126.0 104.4 M
+0.0000 (declaration: ) tL
+10 10F
+174.0 86.4 M
+0.0000 (pthread_mutex_t) tL
+270.0 86.4 M
+0.0000 (mut = PTHREAD_MUTEX_INITIALIZER; ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (24) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 025
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Threading) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Threading) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 00F
+126.0 720.0 M
+0.0000 (No non-default mutex attribute objects are implemented at the moment. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_mutex_destroypthread_mutex_t__mutex /Page 25 /View [ /FitBH 720 ] /DEST pdfmark
+
+102.0 702.0 M
+10 10F
+0.0000 (int pthread_mutex_destroy\(pthread_mutex_t * mutex\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 687.6 M
+0.0000 (Destroy a mutex. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_mutex_lockpthread_mutex_t__mutex /Page 25 /View [ /FitBH 687.6 ] /DEST pdfmark
+
+102.0 669.6 M
+10 10F
+0.0000 (int pthread_mutex_lock\(pthread_mutex_t * mutex\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 655.2 M
+0.6947 (Lock the mutex. Until this thread calls ) tL
+10 10F
+0.6947 (pthread_mutex_unlock) tL
+10 00F
+0.6947 (, no other thread will be  able to) tL
+126.0 643.2 M
+0.0000 (lock this mutex. If the mutex was already locked, block until it becomes available. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_mutex_trylockpthread_mutex_t__mutex /Page 25 /View [ /FitBH 643.2 ] /DEST pdfmark
+
+102.0 625.2 M
+10 10F
+0.0000 (int pthread_mutex_trylock\(pthread_mutex_t * mutex\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 610.8 M
+0.0000 (If the mutex is unlocked, lock it. If it is locked, return ) tL
+10 10F
+0.0000 (EBUSY) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_mutex_unlockpthread_mutex_t__mutex /Page 25 /View [ /FitBH 610.8 ] /DEST pdfmark
+
+102.0 592.8 M
+10 10F
+0.0000 (int pthread_mutex_unlock\(pthread_mutex_t * mutex\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 578.4 M
+0.0000 (Unlock the mutex and if any other threads were blocking for it, lock it for the first of  them. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_cond_initpthread_cond_t__cond_const_pthread_condattr_t_ /Page 25 /View [ /FitBH 578.4 ] /DEST pdfmark
+
+102.0 560.4 M
+10 10F
+0.0000 (int pthread_cond_init\(pthread_cond_t * cond, const pthread_condattr_t *\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 546.0 M
+0.0000 (Initialize a condition variable. Static initialization is available as ) tL
+10 10F
+174.0 528.0 M
+0.0000 (pthread_cond_t cond = PTHREAD_COND_INITIALIZER; ) tL
+10 00F
+126.0 510.0 M
+0.0000 (No non-default condition variable attribute objects are implemented at the moment. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_cond_destroypthread_cond_t__cond /Page 25 /View [ /FitBH 510 ] /DEST pdfmark
+
+102.0 492.0 M
+10 10F
+0.0000 (int pthread_cond_destroy\(pthread_cond_t * cond\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 477.6 M
+0.0000 (Destroy a condition variable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_cond_waitpthread_cond_t__cond_pthread_mutex_t__mutex /Page 25 /View [ /FitBH 477.6 ] /DEST pdfmark
+
+102.0 459.6 M
+10 10F
+0.0000 (int pthread_cond_wait\(pthread_cond_t * cond, pthread_mutex_t * mutex\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 445.2 M
+2.1750 (Temporarily unlocks ) tL
+10 10F
+2.1750 (mutex) tL
+10 00F
+2.1750 ( \(which must have been locked\), wait for an event on the condition) tL
+126.0 433.2 M
+0.0000 (variable, and lock ) tL
+10 10F
+0.0000 (mutex) tL
+10 00F
+0.0000 ( again. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_cond_timedwaitpthread_cond_t__cond_pthread_mutex_t__mutex_const_struct_timespec__abstime /Page 25 /View [ /FitBH 433.2 ] /DEST pdfmark
+
+102.0 415.2 M
+10 10F
+0 (int pthread_cond_timedwait\(pthread_cond_t * cond, pthread_mutex_t *) tL
+126.0 403.2 M
+0.0000 (mutex, const struct timespec * abstime\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 388.8 M
+0.7750 (Like ) tL
+10 10F
+10 10F
+0.7750 (pthread_cond_wait\(\)) tL
+10 10F
+10 00F
+0.7750 (, but only waits for a condition until the absolute time  specified by) tL
+126.0 376.8 M
+10 10F
+0.0000 (abstime) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_cond_signalpthread_cond_t__cond /Page 25 /View [ /FitBH 376.8 ] /DEST pdfmark
+
+102.0 358.8 M
+10 10F
+0.0000 (int pthread_cond_signal\(pthread_cond_t * cond\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 344.4 M
+0.0000 (Sends an event to the first thread waiting on the condition variable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_cond_broadcastpthread_cond_t__cond /Page 25 /View [ /FitBH 344.4 ] /DEST pdfmark
+
+102.0 326.4 M
+10 10F
+0.0000 (int pthread_cond_broadcast\(pthread_cond_t * cond\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 312.0 M
+0.0000 (Sends an event to all threads waiting on the condition variable. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Threads.int_pthread_oncepthread_once_t__once_block_void_procvoid /Page 25 /View [ /FitBH 312 ] /DEST pdfmark
+
+102.0 294.0 M
+10 10F
+0.0000 (int pthread_once\(pthread_once_t * once_block, void \(*proc\)\(void\)\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 279.6 M
+0.3338 (If the specified ) tL
+10 10F
+0.3338 (once_block) tL
+10 00F
+0.3338 ( hasn`t executed yet, execute it. ) tL
+10 10F
+0.3338 (once_block) tL
+10 00F
+0.3338 ( must have been statially) tL
+126.0 267.6 M
+0.0000 (initialized as ) tL
+10 10F
+174.0 249.6 M
+0.0000 (pthread_once_t once = PTHREAD_ONCE_INIT; ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (25) tR
+grestore showpage
+
+
+% Named destination
+[ /Dest /F.GUSI_Misc /Page 26 /View [ /Fit ] /DEST pdfmark
+
+%%Page: 026
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Miscellanea) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Miscellanea) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 21F
+
+% Named destination
+[ /Dest /S.GUSI_Misc.Miscellaneous_APIs /Page 26 /View [ /FitBH 744 ] /DEST pdfmark
+
+72.0 714.0 M
+0.0000 (Miscellaneous APIs ) tL
+10 21F
+72.0 696.0 M
+0.0000 (Timing routines ) tL
+10 00F
+102.0 681.6 M
+1.6757 (Since the Metrowerks Standard Library defines ) tL
+10 10F
+1.6757 (time_t) tL
+10 00F
+1.6757 ( from an epoch of 1970, GUSI 2 reimplements) tL
+102.0 669.6 M
+10 10F
+10 10F
+0.0000 (time\(\)) tL
+10 10F
+10 00F
+0.0000 (, ) tL
+10 10F
+10 10F
+0.0000 (mktime\(\)) tL
+10 10F
+10 00F
+0.0000 (, ) tL
+10 10F
+10 10F
+0.0000 (gmtime\(\)) tL
+10 10F
+10 00F
+0.0000 (, and ) tL
+10 10F
+10 10F
+0.0000 (localtime\(\)) tL
+10 10F
+10 00F
+0.0000 ( to ensure the traditional MacOS behavior. ) tL
+10 00F
+102.0 651.6 M
+0.0000 (GUSI also implements the following timing-related UNIX 98 APIs: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.u_int_sleepu_int_seconds /Page 26 /View [ /FitBH 651.6 ] /DEST pdfmark
+
+102.0 633.6 M
+10 10F
+0.0000 (u_int sleep\(u_int seconds\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 619.2 M
+1.4356 (Tries to sleep for the specified number of seconds and returns the remaining number of seconds if) tL
+126.0 607.2 M
+0.0000 (interrupted for any reason. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.void_usleepu_int_usecs /Page 26 /View [ /FitBH 607.2 ] /DEST pdfmark
+
+102.0 589.2 M
+10 10F
+0.0000 (void usleep\(u_int usecs\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 574.8 M
+0.0000 (Tries to sleep for the specified number of microseconds. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.gettimeofdaystruct_timeval__tv_struct_timezone__tz /Page 26 /View [ /FitBH 574.8 ] /DEST pdfmark
+
+102.0 556.8 M
+10 10F
+0.0000 (gettimeofday\(struct timeval * tv, struct timezone * tz\)) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 542.4 M
+0.0740 (Returns time in the same base as ) tL
+10 10F
+10 10F
+0.0740 (time\(\)) tL
+10 10F
+10 00F
+0.0740 (, but with a higher resolution \(theoretically microseconds\). If) tL
+126.0 530.4 M
+10 10F
+0.0000 (tz) tL
+10 00F
+0.0000 ( is  not ) tL
+10 10F
+0.0000 (NULL) tL
+10 00F
+0.0000 (, also returns the current time zone and DST flag. ) tL
+10 21F
+72.0 512.4 M
+0.0000 (BSD memory routines ) tL
+10 00F
+102.0 498.0 M
+0.0000 (These are implemented as macros if you  ) tL
+10 10F
+102.0 480.0 M
+0.0000 (   #include <compat.h> ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.void_bzerovoid__from_int_len /Page 26 /View [ /FitBH 480 ] /DEST pdfmark
+
+102.0 462.0 M
+10 10F
+0.0000 (void bzero\(void * from, int len\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 447.6 M
+0.0000 (zeroes ) tL
+10 10F
+0.0000 (len) tL
+10 00F
+0.0000 ( bytes, starting at ) tL
+10 10F
+0.0000 (from) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.void_bfillvoid__from_int_len_int_x /Page 26 /View [ /FitBH 447.6 ] /DEST pdfmark
+
+102.0 429.6 M
+10 10F
+0.0000 (void bfill\(void * from, int len, int x\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 415.2 M
+0.0000 (fills ) tL
+10 10F
+0.0000 (len) tL
+10 00F
+0.0000 ( bytes, starting at ) tL
+10 10F
+0.0000 (from) tL
+10 00F
+0.0000 (, with ) tL
+10 10F
+0.0000 (x) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.void_bcopyvoid__from_void__to_int_len /Page 26 /View [ /FitBH 415.2 ] /DEST pdfmark
+
+102.0 397.2 M
+10 10F
+0.0000 (void bcopy\(void * from, void * to, int len\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 382.8 M
+0.0000 (copies ) tL
+10 10F
+0.0000 (len) tL
+10 00F
+0.0000 ( bytes from ) tL
+10 10F
+0.0000 (from) tL
+10 00F
+0.0000 ( to ) tL
+10 10F
+0.0000 (to) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.int_bcmpvoid__s1_void__s2_int_len /Page 26 /View [ /FitBH 382.8 ] /DEST pdfmark
+
+102.0 364.8 M
+10 10F
+0.0000 (int bcmp\(void * s1, void * s2, int len\)) tL
+10 20F
+0.0000 (  ) tL
+10 00F
+126.0 350.4 M
+0.2300 (compares ) tL
+10 10F
+0.2300 (len) tL
+10 00F
+0.2300 ( bytes at ) tL
+10 10F
+0.2300 (s1) tL
+10 00F
+0.2300 ( against ) tL
+10 10F
+0.2300 (len) tL
+10 00F
+0.2300 ( bytes at ) tL
+10 10F
+0.2300 (s2) tL
+10 00F
+0.2300 (, returning zero if  the two areas are equal, nonzero) tL
+126.0 338.4 M
+0.0000 (otherwise. ) tL
+10 21F
+72.0 320.4 M
+0.0000 (Hooks ) tL
+10 00F
+102.0 306.0 M
+0.7688 (You can override some of GUSI`s behaviour by providing hooks to GUSI. Note that these often get called) tL
+102.0 294.0 M
+0.0000 (from deep within GUSI, so be sure you understand what is required of a hook before overriding it. ) tL
+10 00F
+102.0 276.0 M
+0.0000 (GUSI hooks can be accessed with the following routines: ) tL
+10 10F
+102.0 258.0 M
+0.0000 (    typedef void \(*GUSIHook\)\(void\); ) tL
+102.0 246.0 M
+0.0000 (    void GUSISetHook\(GUSIHookCode code, GUSIHook hook\); ) tL
+102.0 234.0 M
+0.0000 (    GUSIHook GUSIGetHook\(GUSIHookCode code\); ) tL
+10 00F
+102.0 216.0 M
+0.0000 (Currently, three types of hooks are defined.  ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.GUSI_SpinHook /Page 26 /View [ /FitBH 216 ] /DEST pdfmark
+
+102.0 198.0 M
+10 10F
+0.0000 (GUSI_SpinHook) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 183.6 M
+0.5794 (This hook is called when the main thread in the GUSI application wants to  yield control. To provide) tL
+126.0 171.6 M
+0.0000 (your own hook, call ) tL
+10 10F
+174.0 153.6 M
+0.0000 (GUSISetHook\(GUSI_SpinHook, \(GUSIHook\) my_spin_hook\); ) tL
+10 00F
+126.0 135.6 M
+0.0000 (where ) tL
+10 10F
+0.0000 (my_spin_hook) tL
+10 00F
+0.0000 ( is defined as ) tL
+10 10F
+174.0 117.6 M
+0.0000 (void my_spin_hook\(bool wait\) ) tL
+10 00F
+126.0 99.6 M
+0.3968 (where ) tL
+10 10F
+0.3968 (wait) tL
+10 00F
+0.3968 ( is ) tL
+10 10F
+0.3968 (false) tL
+10 00F
+0.3968 ( if the thread has more work to do immediately and just  wants to yield control) tL
+126.0 87.6 M
+0 (as a courtesy, and ) tL
+10 10F
+0 (true) tL
+10 00F
+0 ( if the thread is blocked for an indefinite time. Specifying a) tL
+126.0 75.6 M
+10 10F
+3.6511 (GUSI_SpinHook) tL
+10 00F
+3.6511 ( disables the ) tL
+10 10F
+3.6511 (GUSI_EventHook) tL
+10 00F
+3.6511 ( handling described below unless you call) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (26) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 027
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Miscellanea) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Miscellanea) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+126.0 720.0 M
+10 10F
+0.0000 (GUSIHandleNextEvent\(bool wait\)) tL
+10 00F
+0.0000 (. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.GUSI_EventHook /Page 27 /View [ /FitBH 720 ] /DEST pdfmark
+
+102.0 702.0 M
+10 10F
+0.0000 (GUSI_EventHook) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 687.6 M
+0.2864 (If no ) tL
+10 10F
+0.2864 (GUSI_SpinHook) tL
+10 00F
+0.2864 ( is specified, ) tL
+10 10F
+0.2864 (GUSI) tL
+10 00F
+0.2864 ( calls ) tL
+10 10F
+10 10F
+0.2864 (WaitNextEvent\(\)) tL
+10 10F
+10 00F
+0.2864 ( according to rules established) tL
+126.0 675.6 M
+0.0000 (by calling ) tL
+10 10F
+0.0000 (GUSIEventHook+eventCode) tL
+10 00F
+0.0000 ( as follows: ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.AppleEvents_are_always_enabled_and_processed_unless_you_call /Page 27 /View [ /FitBH 675.6 ] /DEST pdfmark
+
+126.0 657.6 M
+0.0000 (AppleEvents are always enabled and processed, unless you call ) tL
+10 10F
+198.0 643.2 M
+0.0000 (GUSISetHook\(GUSI_EventHook+kHighLevelEvent, \(GUSIHook\) -1\); ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.Mouse_down_events_are_enabled_unless_you_call /Page 27 /View [ /FitBH 643.2 ] /DEST pdfmark
+
+126.0 625.2 M
+0.0000 (Mouse down events are enabled unless you call ) tL
+10 10F
+198.0 610.8 M
+0.0000 (GUSISetHook\(GUSI_EventHook+mouseDown, \(GUSIHook\) -1\); ) tL
+10 00F
+150.0 592.8 M
+0.0000 (only system clicks are processed unless you call ) tL
+10 10F
+198.0 574.8 M
+0.0000 (GUSISetHook\(GUSI_EventHook+mouseDown, \(GUSIHook\) my_mousedown_handler\); ) tL
+10 00F
+150.0 556.8 M
+0.0000 (where ) tL
+10 10F
+0.0000 (my_mousedown_handler) tL
+10 00F
+0.0000 ( is declared as ) tL
+10 10F
+198.0 538.8 M
+0.0000 (void my_mousedown_handler\(EventRecord * ev\) ) tL
+10 00F
+150.0 520.8 M
+0.0000 (and should handle both system and application clicks. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.All_other_events_are_disabled_unless_you_specify_handlers_for_them. /Page 27 /View [ /FitBH 520.8 ] /DEST pdfmark
+
+126.0 502.8 M
+0.0000 (All other events are disabled unless you specify handlers for them. ) tL
+10 20F
+
+% Named destination
+[ /Dest /I.GUSI_Misc.GUSI_ExecHook /Page 27 /View [ /FitBH 502.8 ] /DEST pdfmark
+
+102.0 490.8 M
+10 10F
+0.0000 (GUSI_ExecHook) tL
+10 20F
+0.0000 ( ) tL
+10 00F
+126.0 476.4 M
+0.6621 (This hook is used by GUSI to decide whether a file or folder is to be considered "executable" or not.) tL
+126.0 464.4 M
+0.4581 (The default hook considers all folders and all applications \(i.e., files of type ) tL
+10 10F
+0.4581 (`APPL') tL
+10 00F
+0.4581 ( and ) tL
+10 10F
+0.4581 (`appe') tL
+10 00F
+0.4581 ( to) tL
+126.0 452.4 M
+0.0000 (be executable. To provide your own hook, call ) tL
+10 10F
+126.0 434.4 M
+0.0000 (    GUSISetHook\(GUSI_ExecHook, \(GUSIHook\) my_exec_hook\); ) tL
+10 00F
+126.0 416.4 M
+0.0000 (where ) tL
+10 10F
+0.0000 (my_exec_hook) tL
+10 00F
+0.0000 ( is defined as ) tL
+10 10F
+126.0 398.4 M
+0.0000 (    Boolean my_exec_hook\(const GUSIFileRef & ref\); ) tL
+10 21F
+72.0 380.4 M
+0.0000 (Resources ) tL
+10 00F
+102.0 366.0 M
+10 01F
+0.0000 (The information in this section is likely to change in the near future) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+102.0 348.0 M
+0.9144 (On startup, ) tL
+10 10F
+0.9144 (GUSI) tL
+10 00F
+0.9144 ( looks for a ) tL
+10 02F
+0.9144 (preference) tL
+10 00F
+0.9144 ( resource with type  ) tL
+10 10F
+0.9144 (`GUZI') tL
+10 00F
+0.9144 ( \(the ) tL
+10 10F
+0.9144 (`Z') tL
+10 00F
+0.9144 ( actually must be a capital) tL
+102.0 336.0 M
+0.0000 (Sigma\) and ID ) tL
+10 10F
+0.0000 (GUSIRsrcID) tL
+10 00F
+0.0000 (,  which is currently defined as follows: ) tL
+10 10F
+102.0 318.0 M
+0.0000 (   #ifndef GUSI_PREF_VERSION ) tL
+102.0 306.0 M
+0.0000 (   #define GUSI_PREF_VERSION '0102' ) tL
+102.0 294.0 M
+0.0000 (   #endif ) tL
+10 10F
+102.0 276.0 M
+0.0000 (   type 'GUZI' \{ ) tL
+102.0 264.0 M
+0.0000 (      literal longint   text  =  'TEXT';  /* Type for creat'ed files             */ ) tL
+102.0 252.0 M
+0.0000 (      literal longint   mpw   =  'MPS ';  /* Creator for creat'ed files          */ ) tL
+102.0 240.0 M
+0.0000 (      byte     noAutoSpin, autoSpin;      /* Automatically spin cursor ?         */ ) tL
+102.0 228.0 M
+0.0000 (   #if GUSI_PREF_VERSION >= '0110' ) tL
+102.0 216.0 M
+0.0000 (      boolean  useChdir, dontUseChdir;    /* Use chdir\(\) ?                    */ ) tL
+102.0 204.0 M
+0.0000 (      boolean  approxStat, accurateStat;  /* statbuf.st_nlink = # of subdirectories ? */ ) tL
+102.0 192.0 M
+0.0000 (      boolean  noTCPDaemon, isTCPDaemon;  /* Inetd client ?                   */ ) tL
+102.0 180.0 M
+0.0000 (      boolean  noUDPDaemon, isUDPDaemon; ) tL
+102.0 168.0 M
+0.0000 (   #if GUSI_PREF_VERSION >= '0150' ) tL
+102.0 156.0 M
+0.0000 (      boolean  noConsole, hasConsole;     /* Are we providing our own dev:console ? */ ) tL
+102.0 144.0 M
+0.0000 (   #if GUSI_PREF_VERSION >= '0180' ) tL
+102.0 132.0 M
+0.0000 (      boolean   autoInitGraf, noAutoInitGraf;   /* Automatically do InitGraf ? */ ) tL
+102.0 120.0 M
+0.0000 (      boolean   exclusiveOpen, sharedOpen;  /* Shared open\(\) ?                          */ ) tL
+102.0 108.0 M
+0.0000 (      boolean   noSigPipe, sigPipe;         /* raise SIGPIPE on write to closed PIPE */ ) tL
+102.0 96.0 M
+0.0000 (   #else ) tL
+102.0 84.0 M
+0.0000 (      fill      bit[3]; ) tL
+102.0 72.0 M
+0.0000 (   #endif ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (27) tR
+grestore showpage
+
+%%Page: 028
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Miscellanea) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Miscellanea) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+102.0 720.0 M
+0.0000 (   #else ) tL
+102.0 708.0 M
+0.0000 (      fill      bit[4]; ) tL
+102.0 696.0 M
+0.0000 (   #endif ) tL
+102.0 684.0 M
+0.0000 (      literal longint = GUSI_PREF_VERSION; ) tL
+102.0 672.0 M
+0.0000 (   #if GUSI_PREF_VERSION >= '0120' ) tL
+102.0 660.0 M
+0.0000 (      integer = @t$$@>Countof\(SuffixArray\); ) tL
+10 10F
+102.0 642.0 M
+0.0000 (      wide array SuffixArray \{ ) tL
+102.0 630.0 M
+0.0000 (            literal longint;              /* Suffix of file */ ) tL
+102.0 618.0 M
+0.0000 (            literal longint;              /* Type for file */ ) tL
+102.0 606.0 M
+0.0000 (            literal longint;              /* Creator for file */ ) tL
+102.0 594.0 M
+0.0000 (      \}; ) tL
+102.0 582.0 M
+0.0000 (   #endif ) tL
+102.0 570.0 M
+0.0000 (   #endif ) tL
+102.0 558.0 M
+0.0000 (   \}; ) tL
+10 00F
+102.0 540.0 M
+0.4038 (To keep backwards compatible, the preference version is included, and you are free to use whatever version) tL
+102.0 528.0 M
+0.0000 (of the preferences you want by defining ) tL
+10 10F
+0.0000 (GUSI_PREF_VERSION) tL
+10 00F
+0.0000 (. ) tL
+10 00F
+102.0 510.0 M
+0.5245 (The first two fields define the file type and creator, respectively, to be used  for files created by ) tL
+10 10F
+0.5245 (GUSI) tL
+10 00F
+0.5245 (. The) tL
+102.0 498.0 M
+0 (type and creator of existing files will never be changed unless explicitely requested with) tL
+102.0 486.0 M
+10 10F
+0.8387 (fsetfileinfo\(\)) tL
+10 00F
+0.8387 (. The default is to create text files \(type `TEXT'\) owned by the ) tL
+10 10F
+0.8387 (MPW Shell) tL
+10 00F
+0.8387 ( \(creator) tL
+102.0 474.0 M
+1.0715 (`MPS '\). If you request a preference version of 1.2.0 and higher, you are also allowed to specify a list of) tL
+102.0 462.0 M
+0.0000 (suffixes that are given different types. An example of such a list would be: ) tL
+10 10F
+102.0 444.0 M
+0.0000 (    \{ 'SYM ', 'MPSY', 'sade'  \} ) tL
+10 00F
+102.0 426.0 M
+0.5731 (The ) tL
+10 10F
+0.5731 (autoSpin) tL
+10 00F
+0.5731 ( value, if nonzero, makes ) tL
+10 10F
+0.5731 (GUSI) tL
+10 00F
+0.5731 ( call the spin routine for every call to ) tL
+10 10F
+10 10F
+0.5731 (read\(\)) tL
+10 10F
+10 00F
+0.5731 (, ) tL
+10 10F
+10 10F
+0.5731 (write\(\)) tL
+10 10F
+10 00F
+0.5731 (,) tL
+102.0 414.0 M
+10 10F
+10 10F
+0.1681 (send\(\)) tL
+10 10F
+10 00F
+0.1681 (, or ) tL
+10 10F
+10 10F
+0.1681 (recv\(\)) tL
+10 10F
+10 00F
+0.1681 (. This is useful for making  an I/O bound program MultiFinder friendly without having) tL
+102.0 402.0 M
+2.3621 (to insert explicit calls to ) tL
+10 10F
+10 10F
+2.3621 (SpinCursor\(\)) tL
+10 10F
+10 00F
+2.3621 (. If you don`t specify a preference resource, ) tL
+10 10F
+2.3621 (autoSpin) tL
+10 00F
+2.3621 ( is) tL
+102.0 390.0 M
+0.7118 (assumed to be ) tL
+10 10F
+0.7118 (1) tL
+10 00F
+0.7118 (. You may specify arbitrary values greater than one to make your program even friendlier;) tL
+102.0 378.0 M
+0.0000 (note, however, that this will hurt performance. ) tL
+10 00F
+102.0 360.0 M
+1.0513 (The ) tL
+10 10F
+1.0513 (useChdir) tL
+10 00F
+1.0513 ( flag tells ) tL
+10 10F
+1.0513 (GUSI) tL
+10 00F
+1.0513 ( whether you change directories with the  toolbox calls ) tL
+10 10F
+10 10F
+1.0513 (PBSetVol\(\)) tL
+10 10F
+10 00F
+1.0513 ( or) tL
+102.0 348.0 M
+10 10F
+10 10F
+1.0700 (PBHSetVol\(\)) tL
+10 10F
+10 00F
+1.0700 ( or with the ) tL
+10 10F
+1.0700 (GUSI) tL
+10 00F
+1.0700 ( call ) tL
+10 10F
+10 10F
+1.0700 (chdir\(\)) tL
+10 10F
+10 00F
+1.0700 (. The current directory will start with the directory your) tL
+102.0 336.0 M
+2.3465 (application resides in  or the current ) tL
+10 10F
+2.3465 (MPW) tL
+10 00F
+2.3465 ( directory, if you`re running an ) tL
+10 10F
+2.3465 (MPW) tL
+10 00F
+2.3465 ( tool. If ) tL
+10 10F
+2.3465 (useChdir) tL
+10 00F
+2.3465 ( is) tL
+102.0 324.0 M
+0.4560 (specified, the current directory will only change with ) tL
+10 10F
+10 10F
+0.4560 (chdir\(\)) tL
+10 10F
+10 00F
+0.4560 (  calls. If ) tL
+10 10F
+0.4560 (dontUseChdir) tL
+10 00F
+0.4560 ( is specified, the) tL
+102.0 312.0 M
+0.8941 (current directory will change with  toolbox calls, until you call ) tL
+10 10F
+10 10F
+0.8941 (chdir\(\)) tL
+10 10F
+10 00F
+0.8941 ( the first time. This behaviour is) tL
+102.0 300.0 M
+0.1512 (more consistent with the standard ) tL
+10 10F
+0.1512 (MPW) tL
+10 00F
+0.1512 ( library, but has IMHO no other redeeming value. If you don`t specify) tL
+102.0 288.0 M
+0.0000 (a preference resource, ) tL
+10 10F
+0.0000 (useChdir) tL
+10 00F
+0.0000 ( is assumed. ) tL
+10 00F
+102.0 270.0 M
+1.0000 (If ) tL
+10 10F
+1.0000 (approxStat) tL
+10 00F
+1.0000 ( is specified, ) tL
+10 10F
+10 10F
+1.0000 (stat\(\)) tL
+10 10F
+10 00F
+1.0000 ( and ) tL
+10 10F
+10 10F
+1.0000 (lstat\(\)) tL
+10 10F
+10 00F
+1.0000 ( for directories return in ) tL
+10 10F
+1.0000 (st_nlink) tL
+10 00F
+1.0000 ( the number of) tL
+102.0 258.0 M
+10 02F
+0.4082 (items) tL
+10 00F
+0.4082 ( in the directory ) tL
+10 10F
+0.4082 (+ 2) tL
+10 00F
+0.4082 (. If ) tL
+10 10F
+0.4082 (accurateStat) tL
+10 00F
+0.4082 ( is specified, they return the number of ) tL
+10 02F
+0.4082 (subdirectories) tL
+10 00F
+0.4082 ( in the) tL
+102.0 246.0 M
+1.1644 (directory. The latter has probably the best chances of being compatible with some Unix software, but the) tL
+102.0 234.0 M
+1.6024 (former is often a sufficient upper bound, is much faster, and most programs don`t care about this value) tL
+102.0 222.0 M
+0.0000 (anyway. If you don`t specify a preference resource,  ) tL
+10 10F
+0.0000 (approxStat) tL
+10 00F
+0.0000 ( is assumed. ) tL
+10 00F
+102.0 204.0 M
+2.7158 (The ) tL
+10 10F
+2.7158 (isTCPDaemon) tL
+10 00F
+2.7158 ( and ) tL
+10 10F
+2.7158 (isUDPDaemon) tL
+10 00F
+2.7158 ( flags turn ) tL
+10 10F
+2.7158 (GUSI) tL
+10 00F
+2.7158 ( programs into clients for David Petersons) tL
+102.0 192.0 M
+10 10F
+0 (inetd) tL
+10 00F
+0 (, as discussed below. If you don`t specify a preference resource, ) tL
+10 10F
+0 (noTCPDaemon) tL
+10 00F
+0 ( and) tL
+102.0 180.0 M
+10 10F
+0.0000 (noUDPDaemon) tL
+10 00F
+0.0000 ( are assumed. ) tL
+10 00F
+102.0 162.0 M
+0.0000 (The ) tL
+10 10F
+0.0000 (hasConsole) tL
+10 00F
+0.0000 ( flag should be set if you are overriding the default "dev:console", as discussed below. ) tL
+10 00F
+102.0 144.0 M
+10 10F
+1.0169 (GUSI) tL
+10 00F
+1.0169 ( by default spins the cursor to indicate progress, and this will crash unless QuickDraw is initialized.) tL
+102.0 132.0 M
+0.2771 (While previous versions of GUSI required explicit Toolbox initialization, versions 1.8.0 and later will detect) tL
+102.0 120.0 M
+3.2743 (that QuickDraw is uninitialized and call InitGraf before spinning. To disable that behavior, set the) tL
+102.0 108.0 M
+10 10F
+0.0000 (noAutoInitGraf) tL
+10 00F
+0.0000 ( flag. ) tL
+10 00F
+102.0 90.0 M
+1.0406 (By default, ) tL
+10 10F
+1.0406 (GUSI) tL
+10 00F
+1.0406 ( opens files with ) tL
+10 02F
+1.0406 (exclusive) tL
+10 00F
+1.0406 ( read/write permissions. If you are sure you can deal with the) tL
+102.0 78.0 M
+0.0000 (consequences, you can request ) tL
+10 02F
+0.0000 (shared) tL
+10 00F
+0.0000 ( permissions by specifying the ) tL
+10 10F
+0.0000 (sharedOpen) tL
+10 00F
+0.0000 ( flag. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (28) tL
+306 37 (Version 2.0b1) tC
+540 37 (17-Mar-1999) tR
+grestore showpage
+
+%%Page: 029
+gsave 0.1 setlinewidth
+72 742 moveto 540 742 lineto stroke
+10 21F
+72 747 M 0 (Miscellanea) tL
+306 747 (GUSI ][ Reference Manual) tC
+540 747 (Miscellanea) tR
+grestore
+% PDF Article Bead for current page
+[ /Title (A.podname) /Rect [ 62 50 550 742 ] /ARTICLE pdfmark
+
+10 00F
+102.0 720.0 M
+0.9619 (If a ) tL
+10 10F
+0.9619 (GUSI) tL
+10 00F
+0.9619 ( client attempts to read from a socket that was closed from the other side, an error code will be) tL
+102.0 708.0 M
+0.1644 (returned. As of version 1.8.0, you can specify the ) tL
+10 10F
+0.1644 (sigPipe) tL
+10 00F
+0.1644 ( flag to request that a ) tL
+10 10F
+0.1644 (SIGPIPE) tL
+10 00F
+0.1644 ( signal be raised) tL
+102.0 696.0 M
+0.0000 (additionally. ) tL
+gsave 0.1 setlinewidth
+72 50 M 540 50 lineto stroke
+10 21F
+72 37 M 0 (17-Mar-1999) tL
+306 37 (Version 2.0b1) tC
+540 37 (29) tR
+grestore showpage
+
+
+% Bookmarks
+
+[ /Count -1 /Title (GUSI) /Dest /F.GUSI /OUT pdfmark
+[ /Count -6 /Title (Introduction) /Dest /S.GUSI.Introduction /OUT pdfmark
+[ /Title (User`s Manual) /Page 3 /View [/FitBH 585.6] /OUT pdfmark
+[ /Title (Copying) /Page 3 /View [/FitBH 475.2] /OUT pdfmark
+[ /Title (Design Objectives) /Page 3 /View [/FitBH 334.8] /OUT pdfmark
+[ /Count -2 /Title (Incompatibilities between GUSI 1 and GUSI ][) /Page 3 /View [/FitBH 164.4] /OUT pdfmark
+[ /Title ([[select]] is now in sys/time.h.) /Dest /I.GUSI.select_is_now_in_systime.h. /OUT pdfmark
+[ /Title (Socket length arguments are now of type [[socklen_t]].) /Dest /I.GUSI.Socket_length_arguments_are_now_of_type_socklen_t. /OUT pdfmark
+[ /Title (Literature) /Page 4 /View [/FitBH 636] /OUT pdfmark
+[ /Title (Acknowledgements) /Page 4 /View [/FitBH 351.6] /OUT pdfmark
+[ /Count -1 /Title (GUSI_Install) /Dest /F.GUSI_Install /OUT pdfmark
+[ /Count -7 /Title (Installing and using GUSI) /Dest /S.GUSI_Install.Installing_and_using_GUSI /OUT pdfmark
+[ /Count -2 /Title (Installing GUSI) /Page 5 /View [/FitBH 663.6] /OUT pdfmark
+[ /Title (Add the include folder to the commandline with) /Dest /I.GUSI_Install.Add_the_include_folder_to_the_commandline_with /OUT pdfmark
+[ /Title (Add the appropriate GUSI libraries to the link.) /Dest /I.GUSI_Install.Add_the_appropriate_GUSI_libraries_to_the_link. /OUT pdfmark
+[ /Count -18 /Title (GUSI Header Files) /Page 5 /View [/FitBH 370.8] /OUT pdfmark
+[ /Title (arpa/inet.h) /Dest /I.GUSI_Install.arpainet.h /OUT pdfmark
+[ /Title (dirent.h) /Dest /I.GUSI_Install.dirent.h /OUT pdfmark
+[ /Title (errno.h) /Dest /I.GUSI_Install.errno.h /OUT pdfmark
+[ /Title (fcntl.h) /Dest /I.GUSI_Install.fcntl.h /OUT pdfmark
+[ /Title (inttypes.h) /Dest /I.GUSI_Install.inttypes.h /OUT pdfmark
+[ /Title (netdb.h) /Dest /I.GUSI_Install.netdb.h /OUT pdfmark
+[ /Title (netinet/in.h) /Dest /I.GUSI_Install.netinetin.h /OUT pdfmark
+[ /Title (pthread.h) /Dest /I.GUSI_Install.pthread.h /OUT pdfmark
+[ /Title (sched.h) /Dest /I.GUSI_Install.sched.h /OUT pdfmark
+[ /Title (sys/ioctl.h) /Dest /I.GUSI_Install.sysioctl.h /OUT pdfmark
+[ /Title (sys/socket.h) /Dest /I.GUSI_Install.syssocket.h /OUT pdfmark
+[ /Title (sys/stat.h) /Dest /I.GUSI_Install.sysstat.h /OUT pdfmark
+[ /Title (sys/time.h) /Dest /I.GUSI_Install.systime.h /OUT pdfmark
+[ /Title (sys/types.h) /Dest /I.GUSI_Install.systypes.h /OUT pdfmark
+[ /Title (sys/uio.h) /Dest /I.GUSI_Install.sysuio.h /OUT pdfmark
+[ /Title (sys/un.h) /Dest /I.GUSI_Install.sysun.h /OUT pdfmark
+[ /Title (unistd.h) /Dest /I.GUSI_Install.unistd.h /OUT pdfmark
+[ /Title (utime.h) /Dest /I.GUSI_Install.utime.h /OUT pdfmark
+[ /Count -8 /Title (GUSI Libraries) /Page 6 /View [/FitBH 375.6] /OUT pdfmark
+[ /Title (GUSIMPW.68K) /Dest /I.GUSI_Install.GUSIMPW.68K /OUT pdfmark
+[ /Title (GUSIMPW.PPC) /Dest /I.GUSI_Install.GUSIMPW.PPC /OUT pdfmark
+[ /Title (GUSISIOUX.68K) /Dest /I.GUSI_Install.GUSISIOUX.68K /OUT pdfmark
+[ /Title (GUSISIOUX.PPC) /Dest /I.GUSI_Install.GUSISIOUX.PPC /OUT pdfmark
+[ /Title (GUSI_MSL.68K) /Dest /I.GUSI_Install.GUSI_MSL.68K /OUT pdfmark
+[ /Title (GUSI_MSL.PPC) /Dest /I.GUSI_Install.GUSI_MSL.PPC /OUT pdfmark
+[ /Title (GUSI_Sfio.68K) /Dest /I.GUSI_Install.GUSI_Sfio.68K /OUT pdfmark
+[ /Title (GUSI_Sfio.PPC) /Dest /I.GUSI_Install.GUSI_Sfio.PPC /OUT pdfmark
+[ /Count -3 /Title (Configuration) /Page 7 /View [/FitBH 672] /OUT pdfmark
+[ /Title (void GUSISetupFactories\(\)) /Dest /I.GUSI_Install.void_GUSISetupFactories /OUT pdfmark
+[ /Title (void GUSISetupDevices\(\)) /Dest /I.GUSI_Install.void_GUSISetupDevices /OUT pdfmark
+[ /Title (void GUSISetupConfig\(\)) /Dest /I.GUSI_Install.void_GUSISetupConfig /OUT pdfmark
+[ /Title (Initializing the Macintosh Toolbox) /Page 7 /View [/FitBH 518.4] /OUT pdfmark
+[ /Title (Resources) /Page 7 /View [/FitBH 354] /OUT pdfmark
+[ /Title (Warning messages) /Page 7 /View [/FitBH 297.6] /OUT pdfmark
+[ /Count -1 /Title (GUSI_Common) /Dest /F.GUSI_Common /OUT pdfmark
+[ /Count -46 /Title (Overview) /Dest /S.GUSI_Common.Overview /OUT pdfmark
+[ /Title (EACCES) /Dest /I.GUSI_Common.EACCES /OUT pdfmark
+[ /Title (EADDRINUSE) /Dest /I.GUSI_Common.EADDRINUSE /OUT pdfmark
+[ /Title (EADDRNOTAVAIL) /Dest /I.GUSI_Common.EADDRNOTAVAIL /OUT pdfmark
+[ /Title (EAFNOSUPPORT) /Dest /I.GUSI_Common.EAFNOSUPPORT /OUT pdfmark
+[ /Title (EALREADY) /Dest /I.GUSI_Common.EALREADY /OUT pdfmark
+[ /Title (EBADF) /Dest /I.GUSI_Common.EBADF /OUT pdfmark
+[ /Title (EBUSY) /Dest /I.GUSI_Common.EBUSY /OUT pdfmark
+[ /Title (ECONNREFUSED) /Dest /I.GUSI_Common.ECONNREFUSED /OUT pdfmark
+[ /Title (EEXIST) /Dest /I.GUSI_Common.EEXIST /OUT pdfmark
+[ /Title (EHOSTDOWN) /Dest /I.GUSI_Common.EHOSTDOWN /OUT pdfmark
+[ /Title (EHOSTUNREACH) /Dest /I.GUSI_Common.EHOSTUNREACH /OUT pdfmark
+[ /Title (EINPROGRESS) /Dest /I.GUSI_Common.EINPROGRESS /OUT pdfmark
+[ /Title (EINTR) /Dest /I.GUSI_Common.EINTR /OUT pdfmark
+[ /Title (EINVAL) /Dest /I.GUSI_Common.EINVAL /OUT pdfmark
+[ /Title (EIO) /Dest /I.GUSI_Common.EIO /OUT pdfmark
+[ /Title (EISCONN) /Dest /I.GUSI_Common.EISCONN /OUT pdfmark
+[ /Title (EISDIR) /Dest /I.GUSI_Common.EISDIR /OUT pdfmark
+[ /Title (EMFILE) /Dest /I.GUSI_Common.EMFILE /OUT pdfmark
+[ /Title (EMSGSIZE) /Dest /I.GUSI_Common.EMSGSIZE /OUT pdfmark
+[ /Title (ENAMETOOLONG) /Dest /I.GUSI_Common.ENAMETOOLONG /OUT pdfmark
+[ /Title (ENETDOWN) /Dest /I.GUSI_Common.ENETDOWN /OUT pdfmark
+[ /Title (ENFILE) /Dest /I.GUSI_Common.ENFILE /OUT pdfmark
+[ /Title (ENOBUFS) /Dest /I.GUSI_Common.ENOBUFS /OUT pdfmark
+[ /Title (ENOENT) /Dest /I.GUSI_Common.ENOENT /OUT pdfmark
+[ /Title (ENOEXEC) /Dest /I.GUSI_Common.ENOEXEC /OUT pdfmark
+[ /Title (ENOMEM) /Dest /I.GUSI_Common.ENOMEM /OUT pdfmark
+[ /Title (ENOSPC) /Dest /I.GUSI_Common.ENOSPC /OUT pdfmark
+[ /Title (ENOTCONN) /Dest /I.GUSI_Common.ENOTCONN /OUT pdfmark
+[ /Title (ENOTDIR) /Dest /I.GUSI_Common.ENOTDIR /OUT pdfmark
+[ /Title (ENOTEMPTY) /Dest /I.GUSI_Common.ENOTEMPTY /OUT pdfmark
+[ /Title (ENXIO) /Dest /I.GUSI_Common.ENXIO /OUT pdfmark
+[ /Title (EOPNOTSUPP) /Dest /I.GUSI_Common.EOPNOTSUPP /OUT pdfmark
+[ /Title (EPFNOSUPPORT) /Dest /I.GUSI_Common.EPFNOSUPPORT /OUT pdfmark
+[ /Title (EPROTONOSUPPORT) /Dest /I.GUSI_Common.EPROTONOSUPPORT /OUT pdfmark
+[ /Title (ERANGE) /Dest /I.GUSI_Common.ERANGE /OUT pdfmark
+[ /Title (EROFS) /Dest /I.GUSI_Common.EROFS /OUT pdfmark
+[ /Title (ESHUTDOWN) /Dest /I.GUSI_Common.ESHUTDOWN /OUT pdfmark
+[ /Title (ESOCKTNOSUPPORT) /Dest /I.GUSI_Common.ESOCKTNOSUPPORT /OUT pdfmark
+[ /Title (ESPIPE) /Dest /I.GUSI_Common.ESPIPE /OUT pdfmark
+[ /Title (EWOULDBLOCK) /Dest /I.GUSI_Common.EWOULDBLOCK /OUT pdfmark
+[ /Title (EXDEV) /Dest /I.GUSI_Common.EXDEV /OUT pdfmark
+[ /Count -13 /Title (Creating and destroying sockets) /Page 10 /View [/FitBH 537.6] /OUT pdfmark
+[ /Title (int socket\(int af, int type, int protocol\)) /Dest /I.GUSI_Common.int_socketint_af_int_type_int_protocol /OUT pdfmark
+[ /Title (AF_UNIX) /Dest /I.GUSI_Common.AF_UNIX /OUT pdfmark
+[ /Title (AF_LOCAL) /Dest /I.GUSI_Common.AF_LOCAL /OUT pdfmark
+[ /Title (AF_INET) /Dest /I.GUSI_Common.AF_INET /OUT pdfmark
+[ /Title (AF_APPLETALK) /Dest /I.GUSI_Common.AF_APPLETALK /OUT pdfmark
+[ /Title (AF_PPC) /Dest /I.GUSI_Common.AF_PPC /OUT pdfmark
+[ /Title (SOCK_STREAM) /Dest /I.GUSI_Common.SOCK_STREAM /OUT pdfmark
+[ /Title (SOCK_DGRAM) /Dest /I.GUSI_Common.SOCK_DGRAM /OUT pdfmark
+[ /Title (EINVAL) /Dest /I.GUSI_Common.EINVAL /OUT pdfmark
+[ /Title (EMFILE) /Dest /I.GUSI_Common.EMFILE /OUT pdfmark
+[ /Title (void close\(int fd\)) /Dest /I.GUSI_Common.void_closeint_fd /OUT pdfmark
+[ /Title (int socketpair\(int domain, int type, int protocol, int fds[2]\)) /Dest /I.GUSI_Common.int_socketpairint_domain_int_type_int_protocol_int_fds2 /OUT pdfmark
+[ /Title (int pipe\(int fds[2]\)) /Dest /I.GUSI_Common.int_pipeint_fds2 /OUT pdfmark
+[ /Count -13 /Title (Establishing connections between sockets) /Page 11 /View [/FitBH 574.8] /OUT pdfmark
+[ /Title (int bind\(int s, const struct sockaddr *name, socklen_t namelen\)) /Dest /I.GUSI_Common.int_bindint_s_const_struct_sockaddr_name_socklen_t_namelen /OUT pdfmark
+[ /Title (EAFNOSUPPORT) /Dest /I.GUSI_Common.EAFNOSUPPORT /OUT pdfmark
+[ /Title (EADDRINUSE) /Dest /I.GUSI_Common.EADDRINUSE /OUT pdfmark
+[ /Title (int listen\(int s, int qlen\)) /Dest /I.GUSI_Common.int_listenint_s_int_qlen /OUT pdfmark
+[ /Title (int accept\(int s, struct sockaddr *addr, socklen_t *addrlen\)) /Dest /I.GUSI_Common.int_acceptint_s_struct_sockaddr_addr_socklen_t_addrlen /OUT pdfmark
+[ /Title (ENOTCONN) /Dest /I.GUSI_Common.ENOTCONN /OUT pdfmark
+[ /Title (EWOULDBLOCK) /Dest /I.GUSI_Common.EWOULDBLOCK /OUT pdfmark
+[ /Title (int connect\(int s, const struct sockaddr *addr, socklen_t addrlen\)) /Dest /I.GUSI_Common.int_connectint_s_const_struct_sockaddr_addr_socklen_t_addrlen /OUT pdfmark
+[ /Title (EAFNOSUPPORT) /Dest /I.GUSI_Common.EAFNOSUPPORT /OUT pdfmark
+[ /Title (EISCONN) /Dest /I.GUSI_Common.EISCONN /OUT pdfmark
+[ /Title (EADDRNOAVAIL) /Dest /I.GUSI_Common.EADDRNOAVAIL /OUT pdfmark
+[ /Title (ECONNREFUSED) /Dest /I.GUSI_Common.ECONNREFUSED /OUT pdfmark
+[ /Title (EINPROGRESS) /Dest /I.GUSI_Common.EINPROGRESS /OUT pdfmark
+[ /Count -11 /Title (Transmitting data between sockets) /Page 12 /View [/FitBH 558] /OUT pdfmark
+[ /Title (int read\(int s, void *buffer, size_t buflen\)) /Dest /I.GUSI_Common.int_readint_s_void_buffer_size_t_buflen /OUT pdfmark
+[ /Title (EWOULDBLOCK) /Dest /I.GUSI_Common.EWOULDBLOCK /OUT pdfmark
+[ /Title (int recv\(int s, void *buffer, size_t buflen, int flags\)) /Dest /I.GUSI_Common.int_recvint_s_void_buffer_size_t_buflen_int_flags /OUT pdfmark
+[ /Title (int recvfrom\(int s, void *buffer, size_t buflen, int flags, struct sockaddr *from, socklen_t *fromlen\)) /Dest /I.GUSI_Common.int_recvfromint_s_void_buffer_size_t_buflen_int_flags_struct_sockaddr_from_socklen_t_fromlen /OUT pdfmark
+[ /Title (int recvmsg\(int s, struct msghdr *msg, int flags\)) /Dest /I.GUSI_Common.int_recvmsgint_s_struct_msghdr_msg_int_flags /OUT pdfmark
+[ /Title (int write\(int s, void *buffer, size_t buflen\)) /Dest /I.GUSI_Common.int_writeint_s_void_buffer_size_t_buflen /OUT pdfmark
+[ /Title (EWOULDBLOCK) /Dest /I.GUSI_Common.EWOULDBLOCK /OUT pdfmark
+[ /Title (int writev\(int s, const struct iovec *iov, int count\)) /Dest /I.GUSI_Common.int_writevint_s_const_struct_iovec_iov_int_count /OUT pdfmark
+[ /Title (int send\(int s, void *buffer, size_t buflen, int flags\)) /Dest /I.GUSI_Common.int_sendint_s_void_buffer_size_t_buflen_int_flags /OUT pdfmark
+[ /Title (int sendto\(int s, void *buffer, size_t buflen, int flags, struct sockaddr *to, socklen_t tolen\)) /Dest /I.GUSI_Common.int_sendtoint_s_void_buffer_size_t_buflen_int_flags_struct_sockaddr_to_socklen_t_tolen /OUT pdfmark
+[ /Title (int sendmsg\(int s, const struct msghdr *msg, int flags\)) /Dest /I.GUSI_Common.int_sendmsgint_s_const_struct_msghdr_msg_int_flags /OUT pdfmark
+[ /Count -2 /Title (I/O multiplexing) /Page 13 /View [/FitBH 447.6] /OUT pdfmark
+[ /Title (int select\(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds,) /Dest /I.GUSI_Common.int_selectint_width_fd_set_readfds_fd_set_writefds_fd_set_exceptfds /OUT pdfmark
+[ /Title (EBADF) /Dest /I.GUSI_Common.EBADF /OUT pdfmark
+[ /Count -17 /Title (Getting and changing properties of sockets) /Page 13 /View [/FitBH 184.8] /OUT pdfmark
+[ /Title (int getsockname\(int s, struct sockaddr *name, socklen_t *namelen\)) /Dest /I.GUSI_Common.int_getsocknameint_s_struct_sockaddr_name_socklen_t_namelen /OUT pdfmark
+[ /Title (int getpeername\(int s, struct sockaddr *name, socklen_t *namelen\)) /Dest /I.GUSI_Common.int_getpeernameint_s_struct_sockaddr_name_socklen_t_namelen /OUT pdfmark
+[ /Title (int ioctl\(int d, unsigned int request, ...\)) /Dest /I.GUSI_Common.int_ioctlint_d_unsigned_int_request_... /OUT pdfmark
+[ /Title (ioctl\(d, FIONBIO, int * argp\)) /Dest /I.GUSI_Common.ioctld_FIONBIO_int__argp /OUT pdfmark
+[ /Title (ioctl\(d, FIONREAD, int * argp\)) /Dest /I.GUSI_Common.ioctld_FIONREAD_int__argp /OUT pdfmark
+[ /Title (EOPNOTSUPP) /Dest /I.GUSI_Common.EOPNOTSUPP /OUT pdfmark
+[ /Title (int fcntl\(int s, unsigned int cmd, int arg\)) /Dest /I.GUSI_Common.int_fcntlint_s_unsigned_int_cmd_int_arg /OUT pdfmark
+[ /Title (F_DUPFD) /Dest /I.GUSI_Common.F_DUPFD /OUT pdfmark
+[ /Title (F_GETFL) /Dest /I.GUSI_Common.F_GETFL /OUT pdfmark
+[ /Title (F_SETFL) /Dest /I.GUSI_Common.F_SETFL /OUT pdfmark
+[ /Title (EOPNOTSUPP) /Dest /I.GUSI_Common.EOPNOTSUPP /OUT pdfmark
+[ /Title (int getsockopt\(int s, int level, int optname, void *optval, int * optlen\)) /Dest /I.GUSI_Common.int_getsockoptint_s_int_level_int_optname_void_optval_int__optlen /OUT pdfmark
+[ /Title (int setsockopt\(int s, int level, int optname, void *optval, int optlen\)) /Dest /I.GUSI_Common.int_setsockoptint_s_int_level_int_optname_void_optval_int_optlen /OUT pdfmark
+[ /Title (SO_RCVBUF) /Dest /I.GUSI_Common.SO_RCVBUF /OUT pdfmark
+[ /Title (SO_SNDBUF) /Dest /I.GUSI_Common.SO_SNDBUF /OUT pdfmark
+[ /Title (int dup\(int fd\)) /Dest /I.GUSI_Common.int_dupint_fd /OUT pdfmark
+[ /Title (int dup2\(int oldfd, int newfd\)) /Dest /I.GUSI_Common.int_dup2int_oldfd_int_newfd /OUT pdfmark
+[ /Count -1 /Title (GUSI_Sockets) /Dest /F.GUSI_Sockets /OUT pdfmark
+[ /Count -2 /Title (Socket Family Specific Interfaces) /Dest /S.GUSI_Sockets.Socket_Family_Specific_Interfaces /OUT pdfmark
+[ /Count -12 /Title (Internet sockets) /Page 16 /View [/FitBH 726] /OUT pdfmark
+[ /Title (struct hostent * gethostbyname\(char *name\)) /Dest /I.GUSI_Sockets.struct_hostent__gethostbynamechar_name /OUT pdfmark
+[ /Title (struct hostent * gethostbyaddr\(const char *addrP, int, int\)) /Dest /I.GUSI_Sockets.struct_hostent__gethostbyaddrconst_char_addrP_int_int /OUT pdfmark
+[ /Title (char * inet_ntoa\(struct in_addr inaddr\)) /Dest /I.GUSI_Sockets.char__inet_ntoastruct_in_addr_inaddr /OUT pdfmark
+[ /Title (in_addr_t inet_addr\(char *address\)) /Dest /I.GUSI_Sockets.in_addr_t_inet_addrchar_address /OUT pdfmark
+[ /Title (int gethostname\(char *machname, long buflen\)) /Dest /I.GUSI_Sockets.int_gethostnamechar_machname_long_buflen /OUT pdfmark
+[ /Title (void setservent\(int stayopen\)) /Dest /I.GUSI_Sockets.void_setserventint_stayopen /OUT pdfmark
+[ /Title (void endservent\(\)) /Dest /I.GUSI_Sockets.void_endservent /OUT pdfmark
+[ /Title (struct servent * getservent\(\)) /Dest /I.GUSI_Sockets.struct_servent__getservent /OUT pdfmark
+[ /Title (struct servent * getservbyname\(const char * name, const char * proto\)) /Dest /I.GUSI_Sockets.struct_servent__getservbynameconst_char__name_const_char__proto /OUT pdfmark
+[ /Title (struct servent * getservbyport\(int port, const char * proto\)) /Dest /I.GUSI_Sockets.struct_servent__getservbyportint_port_const_char__proto /OUT pdfmark
+[ /Title (struct protoent * getprotobyname\(char * name\)) /Dest /I.GUSI_Sockets.struct_protoent__getprotobynamechar__name /OUT pdfmark
+[ /Title (struct protoent * getprotobynumber\(int number\)) /Dest /I.GUSI_Sockets.struct_protoent__getprotobynumberint_number /OUT pdfmark
+[ /Title (PPC sockets) /Page 17 /View [/FitBH 351.6] /OUT pdfmark
+[ /Count -1 /Title (GUSI_Files) /Dest /F.GUSI_Files /OUT pdfmark
+[ /Count -2 /Title (File system calls) /Dest /S.GUSI_Files.File_system_calls /OUT pdfmark
+[ /Title (Differences to generic behavior) /Page 18 /View [/FitBH 675.6] /OUT pdfmark
+[ /Count -51 /Title (Routines specific to the file system) /Page 18 /View [/FitBH 441.6] /OUT pdfmark
+[ /Title (int stat\(const char * path, struct stat * buf\)) /Dest /I.GUSI_Files.int_statconst_char__path_struct_stat__buf /OUT pdfmark
+[ /Title (S_IFREG) /Dest /I.GUSI_Files.S_IFREG /OUT pdfmark
+[ /Title (S_IFDIR) /Dest /I.GUSI_Files.S_IFDIR /OUT pdfmark
+[ /Title (S_IFLNK) /Dest /I.GUSI_Files.S_IFLNK /OUT pdfmark
+[ /Title (S_IFCHR) /Dest /I.GUSI_Files.S_IFCHR /OUT pdfmark
+[ /Title (S_IFSOCK) /Dest /I.GUSI_Files.S_IFSOCK /OUT pdfmark
+[ /Title (4) /Dest /I.GUSI_Files.4 /OUT pdfmark
+[ /Title (2) /Dest /I.GUSI_Files.2 /OUT pdfmark
+[ /Title (1) /Dest /I.GUSI_Files.1 /OUT pdfmark
+[ /Title (int lstat\(const char * path, struct stat * buf\)) /Dest /I.GUSI_Files.int_lstatconst_char__path_struct_stat__buf /OUT pdfmark
+[ /Title (int fstat\(int fd, struct stat * buf\)) /Dest /I.GUSI_Files.int_fstatint_fd_struct_stat__buf /OUT pdfmark
+[ /Title (int chmod\(const char * filename, mode_t mode\)) /Dest /I.GUSI_Files.int_chmodconst_char__filename_mode_t_mode /OUT pdfmark
+[ /Title (int isatty\(int fd\)) /Dest /I.GUSI_Files.int_isattyint_fd /OUT pdfmark
+[ /Title (long lseek\(int, long, int\)) /Dest /I.GUSI_Files.long_lseekint_long_int /OUT pdfmark
+[ /Title (int remove\(const char *filename\)) /Dest /I.GUSI_Files.int_removeconst_char_filename /OUT pdfmark
+[ /Title (int unlink\(const char *filename\)) /Dest /I.GUSI_Files.int_unlinkconst_char_filename /OUT pdfmark
+[ /Title (int rename\(const char *oldname, const char *newname\)) /Dest /I.GUSI_Files.int_renameconst_char_oldname_const_char_newname /OUT pdfmark
+[ /Title (int open\(const char*, int flags, ...\)) /Dest /I.GUSI_Files.int_openconst_char_int_flags_... /OUT pdfmark
+[ /Title (O_RDONLY) /Dest /I.GUSI_Files.O_RDONLY /OUT pdfmark
+[ /Title (O_WRONLY) /Dest /I.GUSI_Files.O_WRONLY /OUT pdfmark
+[ /Title (O_RDWR) /Dest /I.GUSI_Files.O_RDWR /OUT pdfmark
+[ /Title (O_APPEND) /Dest /I.GUSI_Files.O_APPEND /OUT pdfmark
+[ /Title (O_RSRC) /Dest /I.GUSI_Files.O_RSRC /OUT pdfmark
+[ /Title (O_CREAT) /Dest /I.GUSI_Files.O_CREAT /OUT pdfmark
+[ /Title (O_EXCL) /Dest /I.GUSI_Files.O_EXCL /OUT pdfmark
+[ /Title (O_TRUNC) /Dest /I.GUSI_Files.O_TRUNC /OUT pdfmark
+[ /Title (O_ALIAS) /Dest /I.GUSI_Files.O_ALIAS /OUT pdfmark
+[ /Title (int creat\(const char * name\)) /Dest /I.GUSI_Files.int_creatconst_char__name /OUT pdfmark
+[ /Title (int faccess\(const char *filename, unsigned int cmd, long *arg\)) /Dest /I.GUSI_Files.int_faccessconst_char_filename_unsigned_int_cmd_long_arg /OUT pdfmark
+[ /Title (void fgetfileinfo\(char *filename, unsigned long *newcreator, unsigned long *newtype\)) /Dest /I.GUSI_Files.void_fgetfileinfochar_filename_unsigned_long_newcreator_unsigned_long_newtype /OUT pdfmark
+[ /Title (void fsetfileinfo\(char *filename, unsigned long newcreator, unsigned long newtype\)) /Dest /I.GUSI_Files.void_fsetfileinfochar_filename_unsigned_long_newcreator_unsigned_long_newtype /OUT pdfmark
+[ /Title (int symlink\(const char* linkto, const char* linkname\)) /Dest /I.GUSI_Files.int_symlinkconst_char_linkto_const_char_linkname /OUT pdfmark
+[ /Title (int readlink\(const char* path, char* buf, int bufsiz\)) /Dest /I.GUSI_Files.int_readlinkconst_char_path_char_buf_int_bufsiz /OUT pdfmark
+[ /Title (int truncate\(const char * path, off_t length\)) /Dest /I.GUSI_Files.int_truncateconst_char__path_off_t_length /OUT pdfmark
+[ /Title (int ftruncate\(int fd, off_t length\)) /Dest /I.GUSI_Files.int_ftruncateint_fd_off_t_length /OUT pdfmark
+[ /Title (int access\(const char * path, int mode\)) /Dest /I.GUSI_Files.int_accessconst_char__path_int_mode /OUT pdfmark
+[ /Title (R_OK) /Dest /I.GUSI_Files.R_OK /OUT pdfmark
+[ /Title (W_OK) /Dest /I.GUSI_Files.W_OK /OUT pdfmark
+[ /Title (X_OK) /Dest /I.GUSI_Files.X_OK /OUT pdfmark
+[ /Title (int mkdir\(const char * path, ...\)) /Dest /I.GUSI_Files.int_mkdirconst_char__path_... /OUT pdfmark
+[ /Title (int rmdir\(const char * path\)) /Dest /I.GUSI_Files.int_rmdirconst_char__path /OUT pdfmark
+[ /Title (int chdir\(const char * path\)) /Dest /I.GUSI_Files.int_chdirconst_char__path /OUT pdfmark
+[ /Title (char * getcwd\(const char * buf, int size\)) /Dest /I.GUSI_Files.char__getcwdconst_char__buf_int_size /OUT pdfmark
+[ /Title (ENAMETOOLONG) /Dest /I.GUSI_Files.ENAMETOOLONG /OUT pdfmark
+[ /Title (ENOMEM) /Dest /I.GUSI_Files.ENOMEM /OUT pdfmark
+[ /Title (DIR * opendir\(const char * dirname\)) /Dest /I.GUSI_Files.DIR__opendirconst_char__dirname /OUT pdfmark
+[ /Title (struct dirent * readdir\(DIR * dirp\)) /Dest /I.GUSI_Files.struct_dirent__readdirDIR__dirp /OUT pdfmark
+[ /Title (long telldir\(const DIR * dirp\)) /Dest /I.GUSI_Files.long_telldirconst_DIR__dirp /OUT pdfmark
+[ /Title (void seekdir\(DIR * dirp, long loc\)) /Dest /I.GUSI_Files.void_seekdirDIR__dirp_long_loc /OUT pdfmark
+[ /Title (void rewinddir\(DIR * dirp\)) /Dest /I.GUSI_Files.void_rewinddirDIR__dirp /OUT pdfmark
+[ /Title (int closedir\(DIR * dirp\)) /Dest /I.GUSI_Files.int_closedirDIR__dirp /OUT pdfmark
+[ /Count -1 /Title (GUSI_Threads) /Dest /F.GUSI_Threads /OUT pdfmark
+[ /Count -5 /Title (Threading support) /Dest /S.GUSI_Threads.Threading_support /OUT pdfmark
+[ /Title (Principles of thread support) /Page 23 /View [/FitBH 675.6] /OUT pdfmark
+[ /Count -8 /Title (Thread Data Types) /Page 23 /View [/FitBH 523.2] /OUT pdfmark
+[ /Title (pthread_t) /Dest /I.GUSI_Threads.pthread_t /OUT pdfmark
+[ /Title (pthread_attr_t) /Dest /I.GUSI_Threads.pthread_attr_t /OUT pdfmark
+[ /Title (pthread_key_t) /Dest /I.GUSI_Threads.pthread_key_t /OUT pdfmark
+[ /Title (pthread_once_t) /Dest /I.GUSI_Threads.pthread_once_t /OUT pdfmark
+[ /Title (pthread_mutex_t) /Dest /I.GUSI_Threads.pthread_mutex_t /OUT pdfmark
+[ /Title (pthread_mutexattr_t) /Dest /I.GUSI_Threads.pthread_mutexattr_t /OUT pdfmark
+[ /Title (pthread_cond_t) /Dest /I.GUSI_Threads.pthread_cond_t /OUT pdfmark
+[ /Title (pthread_condattr_t) /Dest /I.GUSI_Threads.pthread_condattr_t /OUT pdfmark
+[ /Count -13 /Title (Manipulating Threads) /Page 23 /View [/FitBH 219.6] /OUT pdfmark
+[ /Title (int pthread_create\(pthread_t *th, const pthread_attr_t *attr, void *\(*proc\)\(void *\), void *arg\)) /Dest /I.GUSI_Threads.int_pthread_createpthread_t_th_const_pthread_attr_t_attr_void_procvoid__void_arg /OUT pdfmark
+[ /Title (pthread_t pthread_self\(\)) /Dest /I.GUSI_Threads.pthread_t_pthread_self /OUT pdfmark
+[ /Title (int pthread_equal\(pthread_t t1, pthread_t t2\)) /Dest /I.GUSI_Threads.int_pthread_equalpthread_t_t1_pthread_t_t2 /OUT pdfmark
+[ /Title (int sched_yield\(\)) /Dest /I.GUSI_Threads.int_sched_yield /OUT pdfmark
+[ /Title (int pthread_join\(pthread_t th, void **value\)) /Dest /I.GUSI_Threads.int_pthread_joinpthread_t_th_void_value /OUT pdfmark
+[ /Title (int pthread_detach\(pthread_t th\)) /Dest /I.GUSI_Threads.int_pthread_detachpthread_t_th /OUT pdfmark
+[ /Title (int pthread_exit\(void *value\)) /Dest /I.GUSI_Threads.int_pthread_exitvoid_value /OUT pdfmark
+[ /Title (int pthread_attr_init\(pthread_attr_t * attr\)) /Dest /I.GUSI_Threads.int_pthread_attr_initpthread_attr_t__attr /OUT pdfmark
+[ /Title (int pthread_attr_destroy\(pthread_attr_t * attr\)) /Dest /I.GUSI_Threads.int_pthread_attr_destroypthread_attr_t__attr /OUT pdfmark
+[ /Title (int pthread_attr_setdetachstate\(pthread_attr_t * attr, int state\)) /Dest /I.GUSI_Threads.int_pthread_attr_setdetachstatepthread_attr_t__attr_int_state /OUT pdfmark
+[ /Title (int pthread_attr_getdetachstate\(pthread_attr_t * attr, int * state\)) /Dest /I.GUSI_Threads.int_pthread_attr_getdetachstatepthread_attr_t__attr_int__state /OUT pdfmark
+[ /Title (int pthread_attr_setstacksize\(pthread_attr_t * attr, size_t size\)) /Dest /I.GUSI_Threads.int_pthread_attr_setstacksizepthread_attr_t__attr_size_t_size /OUT pdfmark
+[ /Title (int pthread_attr_getstacksize\(pthread_attr_t * attr, size_t * size\)) /Dest /I.GUSI_Threads.int_pthread_attr_getstacksizepthread_attr_t__attr_size_t__size /OUT pdfmark
+[ /Count -4 /Title (Manipulating Thread Specific Data) /Page 24 /View [/FitBH 380.4] /OUT pdfmark
+[ /Title (int pthread_key_create\(pthread_key_t * key, void \(*destructor\)\(void *\)\)) /Dest /I.GUSI_Threads.int_pthread_key_createpthread_key_t__key_void_destructorvoid_ /OUT pdfmark
+[ /Title (int pthread_key_delete\(pthread_key_t key\)) /Dest /I.GUSI_Threads.int_pthread_key_deletepthread_key_t_key /OUT pdfmark
+[ /Title (int pthread_setspecific\(pthread_key_t key, void * value\)) /Dest /I.GUSI_Threads.int_pthread_setspecificpthread_key_t_key_void__value /OUT pdfmark
+[ /Title (void * pthread_getspecific\(pthread_key_t key\)) /Dest /I.GUSI_Threads.void__pthread_getspecificpthread_key_t_key /OUT pdfmark
+[ /Count -12 /Title (Synchronizing Threads) /Page 24 /View [/FitBH 190.8] /OUT pdfmark
+[ /Title (int pthread_mutex_init\(pthread_mutex_t * mutex, const pthread_mutexattr_t *\)) /Dest /I.GUSI_Threads.int_pthread_mutex_initpthread_mutex_t__mutex_const_pthread_mutexattr_t_ /OUT pdfmark
+[ /Title (int pthread_mutex_destroy\(pthread_mutex_t * mutex\)) /Dest /I.GUSI_Threads.int_pthread_mutex_destroypthread_mutex_t__mutex /OUT pdfmark
+[ /Title (int pthread_mutex_lock\(pthread_mutex_t * mutex\)) /Dest /I.GUSI_Threads.int_pthread_mutex_lockpthread_mutex_t__mutex /OUT pdfmark
+[ /Title (int pthread_mutex_trylock\(pthread_mutex_t * mutex\)) /Dest /I.GUSI_Threads.int_pthread_mutex_trylockpthread_mutex_t__mutex /OUT pdfmark
+[ /Title (int pthread_mutex_unlock\(pthread_mutex_t * mutex\)) /Dest /I.GUSI_Threads.int_pthread_mutex_unlockpthread_mutex_t__mutex /OUT pdfmark
+[ /Title (int pthread_cond_init\(pthread_cond_t * cond, const pthread_condattr_t *\)) /Dest /I.GUSI_Threads.int_pthread_cond_initpthread_cond_t__cond_const_pthread_condattr_t_ /OUT pdfmark
+[ /Title (int pthread_cond_destroy\(pthread_cond_t * cond\)) /Dest /I.GUSI_Threads.int_pthread_cond_destroypthread_cond_t__cond /OUT pdfmark
+[ /Title (int pthread_cond_wait\(pthread_cond_t * cond, pthread_mutex_t * mutex\)) /Dest /I.GUSI_Threads.int_pthread_cond_waitpthread_cond_t__cond_pthread_mutex_t__mutex /OUT pdfmark
+[ /Title (int pthread_cond_timedwait\(pthread_cond_t * cond, pthread_mutex_t * mutex, const struct timespec * abstime\)) /Dest /I.GUSI_Threads.int_pthread_cond_timedwaitpthread_cond_t__cond_pthread_mutex_t__mutex_const_struct_timespec__abstime /OUT pdfmark
+[ /Title (int pthread_cond_signal\(pthread_cond_t * cond\)) /Dest /I.GUSI_Threads.int_pthread_cond_signalpthread_cond_t__cond /OUT pdfmark
+[ /Title (int pthread_cond_broadcast\(pthread_cond_t * cond\)) /Dest /I.GUSI_Threads.int_pthread_cond_broadcastpthread_cond_t__cond /OUT pdfmark
+[ /Title (int pthread_once\(pthread_once_t * once_block, void \(*proc\)\(void\)\)) /Dest /I.GUSI_Threads.int_pthread_oncepthread_once_t__once_block_void_procvoid /OUT pdfmark
+[ /Count -1 /Title (GUSI_Misc) /Dest /F.GUSI_Misc /OUT pdfmark
+[ /Count -4 /Title (Miscellaneous APIs) /Dest /S.GUSI_Misc.Miscellaneous_APIs /OUT pdfmark
+[ /Count -3 /Title (Timing routines) /Page 26 /View [/FitBH 726] /OUT pdfmark
+[ /Title (u_int sleep\(u_int seconds\)) /Dest /I.GUSI_Misc.u_int_sleepu_int_seconds /OUT pdfmark
+[ /Title (void usleep\(u_int usecs\)) /Dest /I.GUSI_Misc.void_usleepu_int_usecs /OUT pdfmark
+[ /Title (gettimeofday\(struct timeval * tv, struct timezone * tz\)) /Dest /I.GUSI_Misc.gettimeofdaystruct_timeval__tv_struct_timezone__tz /OUT pdfmark
+[ /Count -4 /Title (BSD memory routines) /Page 26 /View [/FitBH 530.4] /OUT pdfmark
+[ /Title (void bzero\(void * from, int len\)) /Dest /I.GUSI_Misc.void_bzerovoid__from_int_len /OUT pdfmark
+[ /Title (void bfill\(void * from, int len, int x\)) /Dest /I.GUSI_Misc.void_bfillvoid__from_int_len_int_x /OUT pdfmark
+[ /Title (void bcopy\(void * from, void * to, int len\)) /Dest /I.GUSI_Misc.void_bcopyvoid__from_void__to_int_len /OUT pdfmark
+[ /Title (int bcmp\(void * s1, void * s2, int len\)) /Dest /I.GUSI_Misc.int_bcmpvoid__s1_void__s2_int_len /OUT pdfmark
+[ /Count -6 /Title (Hooks) /Page 26 /View [/FitBH 338.4] /OUT pdfmark
+[ /Title (GUSI_SpinHook) /Dest /I.GUSI_Misc.GUSI_SpinHook /OUT pdfmark
+[ /Title (GUSI_EventHook) /Dest /I.GUSI_Misc.GUSI_EventHook /OUT pdfmark
+[ /Title (AppleEvents are always enabled and processed, unless you call) /Dest /I.GUSI_Misc.AppleEvents_are_always_enabled_and_processed_unless_you_call /OUT pdfmark
+[ /Title (Mouse down events are enabled unless you call) /Dest /I.GUSI_Misc.Mouse_down_events_are_enabled_unless_you_call /OUT pdfmark
+[ /Title (All other events are disabled unless you specify handlers for them.) /Dest /I.GUSI_Misc.All_other_events_are_disabled_unless_you_specify_handlers_for_them. /OUT pdfmark
+[ /Title (GUSI_ExecHook) /Dest /I.GUSI_Misc.GUSI_ExecHook /OUT pdfmark
+[ /Title (Resources) /Page 27 /View [/FitBH 398.4] /OUT pdfmark
+
+
+% Links to Named Destinations
+
+
+%%Trailer
+%%Pages: 29
