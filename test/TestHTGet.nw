@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: TestHTGet.nw,v $
+% Revision 1.5  2000/10/16 04:15:27  neeri
+% Use s->close() instead of delete s
+%
 % Revision 1.4  1999/05/30 03:09:34  neeri
 % Added support for MPW compilers
 %
@@ -79,12 +82,14 @@ void main(int, char ** argv)
 	s->write(argv[2], strlen(argv[2]));
 	s->write("\015\012\015\012", 4);	
 		
-	if (argv[3])
+	if (argv[3]) {
 		if (!(f = GUSIDeviceRegistry::Instance()->open(argv[3], O_WRONLY|O_CREAT|O_TRUNC))) {
 			cerr << "Error opening file: " << errno << endl;
 			
 			goto killS;
 		}
+	} else
+		f = 0;
 
 	int 	len;
 	char 	buffer[8000];
@@ -101,8 +106,9 @@ void main(int, char ** argv)
 		}
 	}
 	
-killF:	
-	f->close();
+killF:
+	if (f)
+		f->close();
 killS:
 	s->close();
 }
