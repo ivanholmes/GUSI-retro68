@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPOSIX.nw,v $
+% Revision 1.26  2002/01/07 05:56:20  neeri
+% Compatibility fixes for CodeWarrior Pro 7
+%
 % Revision 1.25  2001/07/03 05:40:16  neeri
 % Fix truncate (MacPerl Bugs #436893)
 %
@@ -319,6 +322,7 @@ u_int sleep(u_int seconds)
 {	
 	if (!seconds) {
 		GUSIContext::Yield(kGUSIYield);
+		GUSIContext::Raise();
 		
 		return 0;
 	}
@@ -328,6 +332,7 @@ u_int sleep(u_int seconds)
 	timer->Sleep(GUSITime(static_cast<uint32_t>(seconds), GUSITime::seconds).Get(GUSITime::msecs));
 	GUSIContext::Yield(kGUSIBlock);
 	delete timer;
+	GUSIContext::Raise();
 	
 	seconds -= (GUSITime::Now() - start).Get(GUSITime::seconds);
 	
@@ -939,6 +944,8 @@ int select(int width, fd_set *readfds, fd_set *writefds, fd_set *exceptfds, stru
 	}
 	<<Call [[post_select]] for all file descriptors>>
 	<<Copy internal descriptor sets to parameters>>	
+	
+	GUSIContext::Raise();
 
 	return count;
 }
@@ -1085,6 +1092,7 @@ int usleep(u_int useconds)
 {	
 	if (!useconds) {
 		GUSIContext::Yield(kGUSIYield);
+		GUSIContext::Raise();
 		
 		return 0;
 	}
@@ -1093,6 +1101,7 @@ int usleep(u_int useconds)
 	timer->MicroSleep(useconds);
 	GUSIContext::Yield(kGUSIBlock);
 	delete timer;
+	GUSIContext::Raise();
 	
 	return 0;
 }

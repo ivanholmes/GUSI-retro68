@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTNetDB.nw,v $
+% Revision 1.7  2000/06/12 04:20:59  neeri
+% Introduce GUSI_*printf
+%
 % Revision 1.6  2000/03/06 06:10:02  neeri
 % Reorganize Yield()
 %
@@ -173,6 +176,7 @@ hostent * GUSIMTNetDB::gethostbyname(const char * name)
 	)
 		do {
 			GUSIContext::Yield(kGUSIBlock);
+			GUSIContext::Raise();
 		} while (macHost.rtnCode == cacheFault);
 	if (macHost.rtnCode)
 		return GUSISetMacHostError(macHost.rtnCode), static_cast<hostent *>(nil);
@@ -212,6 +216,7 @@ hostent * GUSIMTNetDB::gethostbyaddr(const void * addrP, size_t, int)
 	)
 		do {
 			GUSIContext::Yield(kGUSIBlock);
+			GUSIContext::Raise();
 		} while (macHost.rtnCode == cacheFault);
 
 	if (macHost.rtnCode)

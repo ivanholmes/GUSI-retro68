@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPPC.nw,v $
+% Revision 1.10  2002/01/07 05:56:20  neeri
+% Compatibility fixes for CodeWarrior Pro 7
+%
 % Revision 1.9  2000/10/29 19:13:57  neeri
 % Numerous fixes to make it actually work
 %
@@ -465,6 +468,7 @@ int GUSIPPCSocket::bind(void * addr, socklen_t namelen)
 	while (fSendPB.openParam.ioResult == 1)
 		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
+	GUSIContext::Raise();
 	
 	switch (fSendPB.openParam.ioResult) {
 	case noErr:
@@ -690,6 +694,7 @@ if (!fListeners[fNextListener].fBusy && !fReadShutdown) {
 			break;
 	}
 	RemoveContext();
+	GUSIContext::Raise();
 	if (!fListeners[fNextListener].fBusy && signal)
 		return GUSISetPosixError(EINTR), static_cast<GUSISocket *>(0);
 }	
@@ -791,6 +796,7 @@ if (!fReadShutdown
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
+	GUSIContext::Raise();
 	if (signal && !fInputBuffer.Valid())
 		return GUSISetPosixError(EINTR);
 }
@@ -854,6 +860,7 @@ if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutput
 	)
 		signal = GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
+	GUSIContext::Raise();
 }
 if (signal || (fWriteShutdown && !fOutputBuffer.Free()))
 	if (offset)
@@ -972,6 +979,7 @@ GUSIPPCSocket::~GUSIPPCSocket()
 		RemoveContext();
 		delete fPortRef;
 	}	
+	GUSIContext::Raise();
 }
 @
 
@@ -986,6 +994,7 @@ for (int i = 0; i<fNumListeners; i++)
 		while (fSendPB.endParam.ioResult == 1)
 			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
+		GUSIContext::Raise();
 	}
 @
 

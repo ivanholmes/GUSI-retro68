@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIPipe.nw,v $
+% Revision 1.12  2000/05/23 07:18:03  neeri
+% Improve formatting
+%
 % Revision 1.11  2000/03/06 06:09:59  neeri
 % Reorganize Yield()
 %
@@ -235,8 +238,11 @@ do {
 		break;
 } while (!Eof() && !fBuffer.Valid());
 RemoveContext();
-if (signal)
+if (signal) {
+	GUSIContext::Raise();
+
 	return GUSISetPosixError(EINTR);
+}
 @
 
 <<Privatissima of [[GUSIPipeSocket]]>>=
@@ -278,8 +284,11 @@ while (!Shutdown() && !fPeer->fBuffer.Free()) {
 		break;
 }
 RemoveContext();
-if (signal)
+if (signal) {
+	GUSIContext::Raise();
+
 	return offset ? (int) offset : GUSISetPosixError(EINTR);
+}
 goto restart;
 @
 

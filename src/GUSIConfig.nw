@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIConfig.nw,v $
+% Revision 1.19  2002/01/02 19:52:10  neeri
+% Fix alignment, creator for config resource (MacPerl bug #464638)
+%
 % Revision 1.18  2001/01/22 04:31:11  neeri
 % Last minute changes for 2.1.5
 %
@@ -450,6 +453,7 @@ inline void GUSIConfiguration::AutoSpin() const
 void GUSIConfiguration::DoAutoSpin() const
 {
 	GUSIContext::Yield(kGUSIYield);
+	GUSIContext::Raise();
 }
 @
 

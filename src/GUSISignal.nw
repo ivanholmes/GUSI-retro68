@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSISignal.nw,v $
+% Revision 1.8  2002/01/02 19:56:06  neeri
+% Disable blocking in signal handler until siglongjmp() is implemented, if ever (MacPerl bug #470321)
+%
 % Revision 1.7  2000/10/16 04:08:51  neeri
 % Add binary compatibility for CW SIGINT
 %
@@ -86,7 +89,8 @@ GUSI_USING_STD_NAMESPACE
 A [[GUSISigProcess]] contains the per-process signal state. [[GetAction]] and [[SetAction]] manipulate the
 action associated with a signal, [[Pending]] returns the set of pending signals, [[Post]] marks a signal 
 as pending (but possibly blocked), and [[Raise]] executes a signal (which we have determined is not 
-blocked). 
+blocked). [[Interrupt]] tells whether any pending signal should interrupt a long system call and raises 
+those that don't interrupt.
 <<Definition of class [[GUSISigProcess]]>>=
 class GUSISigContext;
 
@@ -97,7 +101,8 @@ public:
 	virtual sigset_t			Pending() const;
 	virtual void				ClearPending(sigset_t clear);
 	virtual void				Post(int sig);
-	virtual bool				Raise(int sig, GUSISigContext * context);
+	virtual bool				Interrupt(int sig, GUSISigContext * context);
+	virtual void				Raise(int sig, GUSISigContext * context);
 	
 	virtual ~GUSISigProcess();
 protected:
@@ -111,7 +116,9 @@ protected:
 A [[GUSISigContext]] contains the per-thread signal state, primarily blocking info. To support 
 [[pthread_kill]], we have out own set of pending signals. [[GetBlocked]] and [[SetBlocked]] manipulate
 the set of blocking signals, [[Pending]] returns the set of pending signals, [[Post]] marks a 
-signal as pending (but possibly blocked), and [[Raise]] executes all eligible signals.
+signal as pending (but possibly blocked), and [[Raise]] executes all eligible signals. [[Interrupt]]
+tells whether any pending signal should interrupt a long system call and raises those that don't
+interrupt.
 <<Definition of class [[GUSISigContext]]>>=
 class GUSISigContext {
 public:
@@ -122,7 +129,8 @@ public:
 	virtual void		ClearPending(sigset_t clear);
 	virtual void		Post(int sig);
 	virtual	sigset_t	Ready(GUSISigProcess * proc);	
-	virtual	bool		Raise(GUSISigProcess * proc, bool allSigs = false);	
+	virtual bool		Interrupt(GUSISigProcess * proc, bool allSigs = false);
+	virtual	void		Raise(GUSISigProcess * proc);	
 
 	virtual ~GUSISigContext();
 protected:
@@ -251,8 +259,7 @@ void GUSISigContext::Post(int sig)
 }
 @
 
-[[Raise]] initiates a series of signal executions and returns [[true]] if any of these should
-interrupt a slow system call.
+[[Raise]] initiates a series of signal executions.
 <<Member functions for class [[GUSISigContext]]>>=
 sigset_t GUSISigContext::Pending(GUSISigProcess * proc) const
 {
@@ -264,15 +271,13 @@ sigset_t GUSISigContext::Ready(GUSISigProcess * proc)
 	return Pending(proc) & ~GetBlocked();
 }
 
-bool GUSISigContext::Raise(GUSISigProcess * proc, bool allSigs)
+void GUSISigContext::Raise(GUSISigProcess * proc)
 {
-	bool		interrupt = false;
-	
 	for (;;) {
 		sigset_t	todo = Ready(proc);
 
 		if (!todo)
-			return interrupt;
+			return;
 
 		proc->ClearPending(todo);
 		ClearPending(todo);
@@ -280,9 +285,27 @@ bool GUSISigContext::Raise(GUSISigProcess * proc, bool allSigs)
 		for (int sig = 1; todo; ++sig)
 			if (sigismember(&todo, sig)) {
 				sigdelset(&todo, sig);
-				interrupt = proc->Raise(sig, this) || interrupt || allSigs;
+				proc->Raise(sig, this);
 			}
 	}
+}
+@
+
+[[Interrupt]] looks for signals that should interrupt slow system calls and 
+raises signals that automatically restart.
+<<Member functions for class [[GUSISigContext]]>>=
+bool GUSISigContext::Interrupt(GUSISigProcess * proc, bool allSigs)
+{
+	bool 		interrupt = false;
+	sigset_t	todo = Ready(proc);
+		
+	for (int sig = 1; todo; ++sig)
+		if (sigismember(&todo, sig)) {
+			sigdelset(&todo, sig);
+			interrupt = proc->Interrupt(sig, this) || interrupt || allSigs;
+		}
+	
+	return interrupt;
 }
 @
 
@@ -386,16 +409,43 @@ if (!found)
 		context->Wakeup();
 @
 
+[[Interrupt]] returns [[true]] if the signal should interrupt a slow system call and
+otherwise raises the signal. 
+<<Member functions for class [[GUSISigProcess]]>>=
+bool GUSISigProcess::Interrupt(int sig, GUSISigContext * context)
+{
+	bool interrupt			= true;
+	struct sigaction & act 	= GetAction(sig);
+	
+	if (act.sa_handler == SIG_IGN)
+		interrupt = false; // Ignore signal
+	else if (act.sa_handler == SIG_DFL)
+		interrupt = !DefaultIsIgnore(sig);
+	else if (act.sa_flags & SA_RESTART)	{
+		sigdelset(&fPending, sig);
+		
+		Raise(sig, context);
+		
+		return false;
+	} 
+	
+	if (!interrupt)
+		sigdelset(&fPending, sig);
+	
+	return interrupt;
+}
+@
+
 [[Raise]], finally, is the function for which the whole rest of the engine exists. 
 <<Member functions for class [[GUSISigProcess]]>>=
-bool GUSISigProcess::Raise(int sig, GUSISigContext * context)
+void GUSISigProcess::Raise(int sig, GUSISigContext * context)
 {
 	struct sigaction & act = GetAction(sig);
 	
 	if (act.sa_handler == SIG_IGN)
-		return false; // Ignore signal
+		return; // Ignore signal
 	else if (act.sa_handler == SIG_DFL)
-		return DefaultAction(sig, act) && !(act.sa_flags & SA_RESTART);
+		DefaultAction(sig, act);
 	
 	<<Execute the signal handler>>
 }
@@ -421,17 +471,16 @@ sigset_t	blocksave = context->GetBlocked();
 (*handler)(sig);
 sigset_t	blocknew  = context->GetBlocked();
 context->SetBlocked(blocksave | (blocknew & ~blockset));
-
-return !(act.sa_flags & SA_RESTART);
 @
 
 The default behavior for many signals is to abort the process.
 <<Privatissima of [[GUSISigProcess]]>>=
+virtual bool DefaultIsIgnore(int sig);
 virtual bool DefaultAction(int sig, const struct sigaction & act);
 <<Member functions for class [[GUSISigProcess]]>>=
 extern "C" void _exit(int status);
 
-bool GUSISigProcess::DefaultAction(int sig, const struct sigaction &)
+bool GUSISigProcess::DefaultIsIgnore(int sig)
 {
 	switch (sig) {
 	case SIGCHLD:
@@ -440,10 +489,16 @@ bool GUSISigProcess::DefaultAction(int sig, const struct sigaction &)
 	case SIGTSTP:
 	case SIGTTIN:
 	case SIGTTOU:
-		break;	// Ignore
+		return true;
 	default:
-		_exit(1);
+		return false;
 	}
+}
+
+bool GUSISigProcess::DefaultAction(int sig, const struct sigaction &)
+{
+	if (!DefaultIsIgnore(sig))
+		_exit(1);
 	
 	return false;
 }

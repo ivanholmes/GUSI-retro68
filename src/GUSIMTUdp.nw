@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTUdp.nw,v $
+% Revision 1.11  2000/10/16 04:02:00  neeri
+% Save A5 in completion routines
+%
 % Revision 1.10  2000/05/23 07:05:16  neeri
 % Improve formatting
 %
@@ -504,8 +507,11 @@ if (!fReadShutdown && !fInputBuffer.Valid()) {
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
-	if (signal)
+	if (signal) {
+		GUSIContext::Raise();
+
 		return GUSISetPosixError(EINTR);
+	}
 }
 @
 
@@ -566,8 +572,11 @@ if (!fWriteShutdown && fOutputBuffer.Free() < needed) {
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
-	if (signal)
+	if (signal) {
+		GUSIContext::Raise();
+
 		return GUSISetPosixError(EINTR);
+	}
 }
 if (fWriteShutdown)
 	return GUSISetPosixError(ESHUTDOWN);
@@ -628,6 +637,7 @@ GUSIMTUdpSocket::~GUSIMTUdpSocket()
 			while (fState != Closing)
 				GUSIContext::Yield(kGUSIBlock);
 			RemoveContext();
+			GUSIContext::Raise();
 		}
 		
 		if (PBControlSync(ParmBlkPtr(&pb)))

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIContext.nw,v $
+% Revision 1.24  2002/01/07 05:56:20  neeri
+% Compatibility fixes for CodeWarrior Pro 7
+%
 % Revision 1.23  2001/03/09 09:26:05  neeri
 % Tweaks for Natty support
 %
@@ -301,7 +304,8 @@ public:
 	static bool				Yield(GUSIYieldMode wait);
 	static void				SigWait(sigset_t sigs);
 	static void				SigSuspend();
-	static bool				Raise(bool allSigs = false);
+	static void				Raise();
+	static bool				Interrupt(bool allSigs = false);
 	static sigset_t			Pending();
 	static sigset_t			Blocked();
 	
@@ -1110,7 +1114,7 @@ GUSIProcess	*	process 	= GUSIProcess::Instance();
 if (mainThread)
 	process->Yield(wait);
 <<Check for eligible signals>>=
-if (interrupt = Raise())
+if (interrupt = Interrupt())
 	goto done;
 <<Suspend the current thread if possible>>=
 if (sHasThreading) {
@@ -1134,7 +1138,7 @@ void GUSIContext::SigWait(sigset_t sigs)
 		<<Suspend the current process if necessary>>
 		if (Pending() & sigs)
 			break;
-		Raise();
+		Interrupt();
 		<<Suspend the current thread if possible>>
 	}
 	sCurrentContext->fWakeup = false;
@@ -1147,7 +1151,7 @@ void GUSIContext::SigSuspend()
 	
 	for (;;) {
 		<<Suspend the current process if necessary>>
-		if (Raise(true))
+		if (Interrupt(true))
 			break;
 		<<Suspend the current thread if possible>>
 	}
@@ -1207,12 +1211,18 @@ if (!GetFrontProcess(&front) && !SameProcess(&front, &fProcess, &same) && same)
 	GUSIConfiguration::Instance()->CheckInterrupt();
 @
 
-[[Raise]] raises all eligible signals. [[Pending]] returns the pending signals.
-[[Blocked]] returns the blocked signals.
+[[Raise]] raises all eligible signals. [[Interrupt]] checks for interrupting signals.
+[[Pending]] returns the pending signals. [[Blocked]] returns the blocked signals.
 <<Implementation of completion handling>>=
-bool GUSIContext::Raise(bool allSigs)
+void GUSIContext::Raise()
 {
-	return sCurrentContext->SigContext()->Raise(
+	sCurrentContext->SigContext()->Raise(
+		GUSIProcess::Instance()->SigProcess());
+}
+
+bool GUSIContext::Interrupt(bool allSigs)
+{
+	return sCurrentContext->SigContext()->Interrupt(
 		GUSIProcess::Instance()->SigProcess(), allSigs);
 }
 

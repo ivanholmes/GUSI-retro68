@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMacFile.nw,v $
+% Revision 1.28  2002/09/02 06:35:30  neeri
+% Fix infinite recursion in rename [MacPerl Bug #561694]
+%
 % Revision 1.27  2002/01/07 05:56:20  neeri
 % Compatibility fixes for CodeWarrior Pro 7
 %
@@ -1170,6 +1173,7 @@ if (fReadPB.ioParam.ioResult == 1) {
 	while (fReadPB.ioParam.ioResult == 1)
 		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
+	GUSIContext::Raise();
 }
 @
 
@@ -1199,6 +1203,7 @@ void GUSIMacFileSocket::SyncWrite()
 	fOutputBuffer.Lock();
 	fWriteBehind = saveWriteBehind;
 	fOutputBuffer.Release();	
+	GUSIContext::Raise();
 }
 @
 
@@ -1274,6 +1279,7 @@ while (!fReadAhead && (!fReadShutdown || fInputBuffer.Valid()) && rest) {
 		while (!fReadShutdown && !fInputBuffer.Valid())
 			GUSIContext::Yield(kGUSIBlock);
 		RemoveContext();
+		GUSIContext::Raise();
 	}
 }
 @
@@ -1382,6 +1388,7 @@ if (!fWriteShutdown && !fOutputBuffer.Free()) {
 	while (!fWriteShutdown && !fOutputBuffer.Free())
 		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
+	GUSIContext::Raise();
 }
 if (fWriteShutdown)
 	return GUSISetMacError(fWritePB.ioParam.ioResult);

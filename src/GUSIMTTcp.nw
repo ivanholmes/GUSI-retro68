@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIMTTcp.nw,v $
+% Revision 1.17  2000/10/16 04:01:59  neeri
+% Save A5 in completion routines
+%
 % Revision 1.16  2000/05/23 07:04:20  neeri
 % Improve formatting, fix hang on close
 %
@@ -570,6 +573,7 @@ if (!sock->fSockAddr.sin_port)  {
 	PBControlAsync(ParmBlkPtr(&sock->fRecvPB));
 	while (!sock->fRecvPB.csParam.open.localPort)
 		GUSIContext::Yield(kGUSIPoll);
+	GUSIContext::Raise();
 	sock->fSockAddr.sin_port = sock->fRecvPB.csParam.open.localPort;
 	sock->fInputBuffer.Release();
 } else 
@@ -636,6 +640,7 @@ int GUSIMTTcpSocket::connect(void * address, socklen_t addrlen)
 	while (fSendPB.ioResult == inProgress)
 		GUSIContext::Yield(kGUSIBlock);
 	RemoveContext();
+	GUSIContext::Raise();
 
 	return GUSISetPosixError(GetAsyncError());
 }
@@ -741,8 +746,11 @@ if (!fListeners[fNextListener].fBusy && !fReadShutdown) {
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
-	if (signal)
+	if (signal) {
+		GUSIContext::Raise();
+
 		return GUSISetPosixError(EINTR), static_cast<GUSISocket *>(0);
+	}
 }	
 if (!fListeners[fNextListener].fBusy && fReadShutdown) {
 	GUSISetPosixError(ESHUTDOWN);
@@ -831,8 +839,11 @@ if (!fReadShutdown
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
-	if (signal)
+	if (signal) {
+		GUSIContext::Raise();
+
 		return GUSISetPosixError(EINTR);
+	}
 }
 @
 
@@ -894,11 +905,14 @@ if (!fWriteShutdown && (fState == Connecting || fState == Connected) && !fOutput
 		if (signal = GUSIContext::Yield(kGUSIBlock))
 			break;
 	RemoveContext();
-	if (signal)
+	if (signal) {
+		GUSIContext::Raise();
+
 		if (offset)
 			break;
 		else
 			GUSISetPosixError(EINTR);
+	}
 }
 if (fWriteShutdown && !fOutputBuffer.Free())
 	if (offset)
@@ -979,6 +993,7 @@ GUSIMTTcpSocket::~GUSIMTTcpSocket()
 			GUSIContext::Yield(kGUSIBlock);
 		}
 		RemoveContext();
+		GUSIContext::Raise();
 		
 		if (PBControlSync(ParmBlkPtr(&pb)))
 			return;

@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOTNetDB.nw,v $
+% Revision 1.12  2002/01/07 05:56:20  neeri
+% Compatibility fixes for CodeWarrior Pro 7
+%
 % Revision 1.11  2001/05/09 08:26:32  neeri
 % Hostname needs to return a name, not a dotted decimal tuple (MacPerl Bug #421705)
 %
@@ -202,6 +205,7 @@ bool GUSIOTNetDB::Resolver()
 		if (!syncError)
 			while (!fAsyncError && !(fCompletion & CompleteMask(T_OPENCOMPLETE)))
 				GUSIContext::Yield(kGUSIBlock);
+		GUSIContext::Raise();
 	}
 	return fSvc != 0;
 }
@@ -251,6 +255,7 @@ hostent * GUSIOTNetDB::gethostbyname(const char * name)
 		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_DNRSTRINGTOADDRCOMPLETE)))
 		GUSIContext::Yield(kGUSIBlock);
+	GUSIContext::Raise();
 	if (fAsyncError)
 		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 
@@ -289,6 +294,7 @@ hostent * GUSIOTNetDB::gethostbyaddr(const void * addrP, size_t len, int)
 		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 	while (!fAsyncError && !(fCompletion & CompleteMask(T_DNRADDRTONAMECOMPLETE)))
 		GUSIContext::Yield(kGUSIBlock);
+	GUSIContext::Raise();
 	if (fAsyncError)
 		return GUSISetHostError(NO_RECOVERY), static_cast<hostent *>(nil);
 

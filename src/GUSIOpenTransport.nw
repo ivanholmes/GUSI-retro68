@@ -5,6 +5,9 @@
 % Language	:	C++
 % 
 % $Log: GUSIOpenTransport.nw,v $
+% Revision 1.24  2002/03/07 07:09:20  neeri
+% Fix spurious error returns when socket closed by peer (MacPerl Bug #523717)
+%
 % Revision 1.23  2002/01/07 05:56:20  neeri
 % Compatibility fixes for CodeWarrior Pro 7
 %
@@ -480,6 +483,7 @@ GUSIOTSocket::GUSIOTSocket(GUSIOTStrategy * strategy)
 		MopupEvents();
 	}
 	RemoveContext();
+	GUSIContext::Raise();
 	if (!fEndpoint)
 		GUSISetPosixError(GetAsyncError());
 }
@@ -525,6 +529,7 @@ while (!fAsyncError && !(fCompletion & CompleteMask(T_DISCONNECTCOMPLETE))) {
 	MopupEvents();
 }
 RemoveContext();
+GUSIContext::Raise();
 fAsyncError = 0;
 @
 
@@ -581,6 +586,7 @@ int GUSIOTSocket::BindToAddress(GUSIOTTBind * addr)
 		MopupEvents();
 	}
 	RemoveContext();
+	GUSIContext::Raise();
 	if (GUSISetPosixError(GetAsyncError())) {
 		delete fSockName;
 		fSockName = nil;
@@ -607,6 +613,7 @@ void GUSIOTSocket::Unbind()
 		MopupEvents();
 	}
 	RemoveContext();
+	GUSIContext::Raise();
 	fAsyncError = 0;
 }
 @
@@ -639,6 +646,7 @@ int GUSIOTSocket::getsockname(void * name, socklen_t * namelen)
 			MopupEvents();
 		}
 		RemoveContext();
+		GUSIContext::Raise();
 		
 		res = fAsyncError 
 				? GUSISetPosixError(GetAsyncError()) 
@@ -969,6 +977,7 @@ while (OTGetEndpointState(fEndpoint) > T_IDLE)
 			break;
 	} 
 RemoveContext();
+GUSIContext::Raise();
 GUSIOTSocket::close();
 <<Member functions for class [[GUSIOTStreamSocket]]>>=
 bool GUSIOTStreamSocket::Close(UInt32 now)
@@ -1036,6 +1045,7 @@ int GUSIOTStreamSocket::listen(int queueLength)
 		MopupEvents();
 	}
 	RemoveContext();
+	GUSIContext::Raise();
 	
 	return GUSISetPosixError(GetAsyncError());
 }
@@ -1113,6 +1123,7 @@ for (;;) {
 		break;
 } 
 RemoveContext();
+GUSIContext::Raise();
 <<[[return]] an appropriate error if [[GUSIOTSocket::accept]] failed>>
 GUSIOTStreamSocket * candidate = dynamic_cast<GUSIOTStreamSocket *>(Clone());
 candidate->fPeerName = call;
@@ -1146,6 +1157,7 @@ while (!fAsyncError && !(fCompletion & CompleteMask(T_ACCEPTCOMPLETE))) {
 	MopupEvents();
 }
 RemoveContext();
+GUSIContext::Raise();
 switch (int error = GetAsyncError()) {
 case ELOOK:
 	switch (OTLook(fEndpoint)) {
@@ -1225,8 +1237,11 @@ int GUSIOTStreamSocket::connect(void * address, socklen_t addrlen)
 			MopupEvents();
 		}
 		RemoveContext();
-		if (signal)
+		if (signal) {
+			GUSIContext::Raise();
+
 			return GUSISetPosixError(EINTR);
+		}
 	}
 	if (fEvent & T_CONNECT)
 		return 0;
@@ -1272,8 +1287,11 @@ ssize_t GUSIOTStreamSocket::recvfrom(
 				break;
 			res = OTRcv(fEndpoint, buffer.Buffer(), buffer.Length(), &otflags);
 		}
-		if (signal)
+		if (signal) {
+			GUSIContext::Raise();
+
 			return GUSISetPosixError(EINTR);
+		}
 	}
 	if (res < 0)
 		return fReadShutdown ? 0 : GUSISetMacError(res);
@@ -1320,8 +1338,11 @@ ssize_t GUSIOTStreamSocket::sendto(
 					return done ? done : GUSISetPosixError(EWOULDBLOCK);
 				bool signal = GUSIContext::Yield(kGUSIBlock);
 				MopupEvents();
-				if (signal)
+				if (signal) {
+					GUSIContext::Raise();
+
 					return done ? done : GUSISetPosixError(EINTR);
+				}
 			} else
 				return GUSISetMacError(res);
 		else {
@@ -1508,8 +1529,11 @@ retry:
 		else {
 			bool signal = GUSIContext::Yield(kGUSIBlock);
 			MopupEvents();
-			if (signal)
+			if (signal) {
+				GUSIContext::Raise();
+
 				return GUSISetPosixError(EINTR);
+			}
 			continue;
 		}
 		goto killDataAndReturn;
@@ -1593,6 +1617,8 @@ ssize_t GUSIOTDatagramSocket::sendto(
 		bool signal = GUSIContext::Yield(kGUSIBlock);
 		MopupEvents();
 		if (signal) {
+			GUSIContext::Raise();
+			
 			error = EINTR;
 			
 			break;
