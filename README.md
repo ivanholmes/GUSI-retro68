@@ -46,6 +46,31 @@ Client code defines `GUSI_SOURCE` before including GUSI headers and provides the
 usual config hooks (`GUSISetupConfig`, `GUSISetupFactories`, `GUSISetupDevices`)
 with C linkage. See `Examples/smoke.cp`.
 
+## Configurator CLI
+
+The original Classic Mac GUSI Configurator can be replaced by the
+cross-platform Python 3 script `tools/gusiconfig.py` (standard library only). It
+reads and writes the same `BEGIN/END GUSI CONFIGURATION` section and produces
+byte-compatible output with the old Configurator.
+
+```sh
+# Edit an existing source file in place:
+python3 tools/gusiconfig.py myconfig.cpp --sockets OTInet,OTTcp --devices Null
+
+# Generate a standalone config file from scratch:
+python3 tools/gusiconfig.py GUSIConfig.cpp \
+    --sockets OTInet --devices Null --flags AutoSpin=false,SigPipe=true \
+    --suffix txt:TEXT:ttxt
+
+# Inspect an existing file, or list available options:
+python3 tools/gusiconfig.py myconfig.cpp --show
+python3 tools/gusiconfig.py --list-options
+```
+
+If no file is supplied, the generated section is printed to stdout. With a
+file it updates the file in place (or writes to `-o FILE`); existing header and
+footer text and line endings are preserved. Tests: `python3 tools/test_gusiconfig.py`.
+
 ## Runtime plumbing
 
 - **Console device:** `src/GUSIRetro68.cp` registers a RetroConsole-backed device
