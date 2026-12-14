@@ -163,8 +163,12 @@ first by all GUSI source files.
 
 If possible, we use unnamed namespaces to wrap internal code.
 <<Definition of compiler features>>=
-#ifdef __MWERKS__
+#if defined(__MWERKS__) || defined(__GNUC__)
 #define GUSI_COMPILER_HAS_NAMESPACE
+#endif
+
+#if defined(__GNUC__)
+#include <utility>
 #endif
 
 #ifdef GUSI_COMPILER_HAS_NAMESPACE
@@ -331,9 +335,7 @@ int GUSI_sprintf(char * s, const char * format, ...);
 Each hook is represented by a hook variable and a piece of code in the set and
 get routine.
 <<Implementation of hook handling>>=
-__BEGIN_DECLS
 <<Hook variables>>
-__END_DECLS
 void GUSISetHook(OSType code, GUSIHook hook)
 {
 	switch (code) {

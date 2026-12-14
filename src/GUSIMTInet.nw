@@ -192,7 +192,7 @@ u_long	GUSIMTInetSocket::sHostAddress		=	0;
 short GUSIMTInetSocket::Driver()
 {
 	if (sDrvrState == 1) 
-		sDrvrState = GUSIFSOpenDriver("\p.IPP", &sDrvrRefNum);
+		sDrvrState = GUSIFSOpenDriver((StringPtr)"\p.IPP", &sDrvrRefNum);
 
 	return sDrvrState ? 0 : sDrvrRefNum;
 }

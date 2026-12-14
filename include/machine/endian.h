@@ -1,3 +1,17 @@
+#ifdef __GNUC__
+#include_next <machine/endian.h>
+#include <stdint.h>
+#ifndef htonl
+#define htonl(x) (x)
+#define ntohl(x) (x)
+#define htons(x) (x)
+#define ntohs(x) (x)
+#define HTONL(x) (x)
+#define NTOHL(x) (x)
+#define HTONS(x) (x)
+#define NTOHS(x) (x)
+#endif
+#else
 /*
  * Copyright (c) 1987, 1991, 1993
  *	The Regents of the University of California.  All rights reserved.
@@ -82,3 +96,5 @@ __END_DECLS
 
 #endif /* !_POSIX_SOURCE */
 #endif /* !_ENDIAN_H_ */
+
+#endif /* __GNUC__ */

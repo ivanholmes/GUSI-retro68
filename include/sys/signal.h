@@ -89,7 +89,10 @@ __END_DECLS
 #define	SIG_ERR		(__sig_handler)-1
 
 #ifndef _ANSI_SOURCE
-typedef unsigned int sigset_t;
+#ifndef _SIGSET_T_DECLARED
+typedef unsigned long sigset_t;
+#define _SIGSET_T_DECLARED 1
+#endif
 
 /*
  * Signal vector "template" used in sigaction call.

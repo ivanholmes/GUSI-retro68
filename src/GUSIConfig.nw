@@ -335,7 +335,7 @@ GUSIConfiguration::GUSIConfiguration(short resourceID)
 		return;
 	
 	GUSIConfigRsrc ** 	rsrc = 
-		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU‡I', resourceID));
+		reinterpret_cast<GUSIConfigRsrc **>(Get1Resource('GU\207I', resourceID));
 	long				size = GetHandleSize(Handle(rsrc));
 	
 	if (!rsrc || !size)
@@ -426,7 +426,12 @@ determined:
 	GUSIFSSetFInfo(&name, &info);
 }
 <<Try matching file suffix rules>>=
-Ptr dot = PLstrrchr(name->name, '.');
+Ptr dot = nil;
+for (short i = name->name[0]; i > 0; --i)
+	if (name->name[i] == '.') {
+		dot = Ptr(name->name)+i;
+		break;
+	}
 if (dot && (name->name[0] - (dot-Ptr(name->name))) <= 4) {
 	char searchsuffix[5];
 	memset(searchsuffix, 0, 5);

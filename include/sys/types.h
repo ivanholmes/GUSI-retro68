@@ -42,6 +42,12 @@
 #ifndef _SYS_TYPES_H_
 #define	_SYS_TYPES_H_
 
+#ifdef __GNUC__
+#define _SYS__PTHREADTYPES_H_
+#include_next <sys/types.h>
+#undef _POSIX_SOURCE
+#else
+
 /* Machine type dependent parameters. */
 #include <machine/endian.h>
 
@@ -115,5 +121,7 @@ __END_DECLS
 typedef	_BSD_SSIZE_T_	ssize_t;
 #undef	_BSD_SSIZE_T_
 #endif
+
+#endif /* __GNUC__ */
 
 #endif /* !_SYS_TYPES_H_ */

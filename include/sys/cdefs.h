@@ -1,3 +1,6 @@
+#ifdef __GNUC__
+#include_next <sys/cdefs.h>
+#else
 /*
  * Copyright (c) 1991, 1993
  *	The Regents of the University of California.  All rights reserved.
@@ -51,3 +54,5 @@
 #define __P(x) x
 
 #endif /* !_CDEFS_H_ */
+
+#endif /* __GNUC__ */

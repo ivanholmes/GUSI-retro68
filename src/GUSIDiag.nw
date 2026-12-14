@@ -83,6 +83,9 @@ __END_DECLS
 
 #include <DCon.h>
 #include <LowMem.h>
+#include <stdio.h>
+
+extern "C" ssize_t _consolewrite(int fd, const void *buf, size_t count);
 
 <<Implementation of diagnostics>>
 @
@@ -95,8 +98,8 @@ extern char * GUSI_diag_log;
 @ %def GUSI_diag_log
 
 Printing is done by passing an argument list to [[GUSI_log]]. To simplify the job
-for the diagnostic macros, [[GUSI_log]] returns a [[bool]]Êvalue which is
-always [[false]]. [[GUSI_break]]Êstops with a [[DebugStr]] call. [[GUSI_pos]] 
+for the diagnostic macros, [[GUSI_log]] returns a [[bool]] value which is
+always [[false]]. [[GUSI_break]] stops with a [[DebugStr]] call. [[GUSI_pos]] 
 establishes the source code position for diagnostic messages.
 instead of logging.
 <<Definition of diagnostic logfile>>=
@@ -107,7 +110,7 @@ bool GUSI_break(const char * format, ...);
 <<Definition of diagnostics>>=
 #if GUSI_LOG_POS
 #define GUSI_POS	GUSI_pos(__FILE__, __LINE__)
-#define GUSI_LOG	GUSI_POS ||ÊGUSI_log
+#define GUSI_LOG	GUSI_POS || GUSI_log
 #else
 #define GUSI_LOG	GUSI_log
 #endif
@@ -147,7 +150,7 @@ internal development.
 #endif
 @
 
-[[GUSI_DIAG]]Êis defined to the diagnostic level. It can be overridden on a 
+[[GUSI_DIAG]] is defined to the diagnostic level. It can be overridden on a 
 module by module basis, or by changing the default setting here. 
 [[GUSI_MESSAGE_LEVEL]] determines how important a message has to be to print it.
 [[GUSI_LOG_POS]] determines whether we want to log the code position. 
@@ -165,13 +168,13 @@ module by module basis, or by changing the default setting here.
 
 
 There are 11 different diagnostic macros. [[GUSI_ASSERT_INTERNAL]], 
-[[GUSI_ASSERT_CLIENT]] and [[GUSI_ASSERT_EXTERNAL]]Êcheck for internal,
+[[GUSI_ASSERT_CLIENT]] and [[GUSI_ASSERT_EXTERNAL]] check for internal,
 client, and external errors, respectively. Their first argument is a 
 conditional expression which when [[false]] indicates that an error 
 happened. [[GUSI_MESSAGE]] has the same logging status as 
 [[GUSI_ASSERT_EXTERNAL]], but does not check any conditions. The [[SASSERT]]
-and [[SMESSAGE]]Êvariants do the same checking, but only take a simple
-message instead of an argument list. The [[CASSERT]]Êvariants simply output
+and [[SMESSAGE]] variants do the same checking, but only take a simple
+message instead of an argument list. The [[CASSERT]] variants simply output
 the condition as the message.
 <<Definition of diagnostics>>=
 #define GUSI_CASSERT_INTERNAL(COND)	\
@@ -226,23 +229,23 @@ the condition as the message.
 
 [[GUSI_DIAG_CAUTIOUS]] checks and logs internal and client errors.
 <<Diagnostics for [[GUSI_DIAG_CAUTIOUS]]>>=
-#define GUSI_ASSERT_INTERNAL(COND, ARGLIST)		((COND) ||ÊGUSI_LOG ARGLIST)
-#define GUSI_ASSERT_CLIENT(COND, ARGLIST)		((COND) ||ÊGUSI_LOG ARGLIST)
+#define GUSI_ASSERT_INTERNAL(COND, ARGLIST)		((COND) || GUSI_LOG ARGLIST)
+#define GUSI_ASSERT_CLIENT(COND, ARGLIST)		((COND) || GUSI_LOG ARGLIST)
 #define GUSI_ASSERT_EXTERNAL(COND, ARGLIST)		(COND)
-#define GUSI_SASSERT_INTERNAL(COND, MSG)		((COND) ||ÊGUSI_LOG ("%s", MSG))
-#define GUSI_SASSERT_CLIENT(COND, MSG)			((COND) ||ÊGUSI_LOG ("%s", MSG))
+#define GUSI_SASSERT_INTERNAL(COND, MSG)		((COND) || GUSI_LOG ("%s", MSG))
+#define GUSI_SASSERT_CLIENT(COND, MSG)			((COND) || GUSI_LOG ("%s", MSG))
 #define GUSI_SASSERT_EXTERNAL(COND, MSG)		(COND)
 @
 
 [[GUSI_DIAG_PARANOID]] immediately stops at internal errors, checks and
 logs client and external errors.
 <<Diagnostics for [[GUSI_DIAG_PARANOID]]>>=
-#define GUSI_ASSERT_INTERNAL(COND, ARGLIST)		((COND) ||ÊGUSI_BREAK ARGLIST)
-#define GUSI_ASSERT_CLIENT(COND, ARGLIST)		((COND) ||ÊGUSI_LOG ARGLIST)
-#define GUSI_ASSERT_EXTERNAL(COND, ARGLIST)		((COND) ||ÊGUSI_LOG ARGLIST)
-#define GUSI_SASSERT_INTERNAL(COND, MSG)		((COND) ||ÊGUSI_BREAK ("%s", (MSG)))
-#define GUSI_SASSERT_CLIENT(COND, MSG)			((COND) ||ÊGUSI_LOG ("%s", MSG))
-#define GUSI_SASSERT_EXTERNAL(COND, MSG)		((COND) ||ÊGUSI_LOG ("%s", MSG))
+#define GUSI_ASSERT_INTERNAL(COND, ARGLIST)		((COND) || GUSI_BREAK ARGLIST)
+#define GUSI_ASSERT_CLIENT(COND, ARGLIST)		((COND) || GUSI_LOG ARGLIST)
+#define GUSI_ASSERT_EXTERNAL(COND, ARGLIST)		((COND) || GUSI_LOG ARGLIST)
+#define GUSI_SASSERT_INTERNAL(COND, MSG)		((COND) || GUSI_BREAK ("%s", (MSG)))
+#define GUSI_SASSERT_CLIENT(COND, MSG)			((COND) || GUSI_LOG ("%s", MSG))
+#define GUSI_SASSERT_EXTERNAL(COND, MSG)		((COND) || GUSI_LOG ("%s", MSG))
 @
 
 \section{Implementation of diagnostics}
@@ -298,16 +301,34 @@ bool GUSI_break(const char * format, ...)
 }
 @
 
-To offer additional flexibility, we define stub functions for the DCon functions
-we use, so even with logging enabled, we can get rid of debug messages simply
-by linking without DCon.
+The original DCon logging functions are replaced by a RetroConsole-backed
+implementation so diagnostics are visible in a Retro68 console window.
 <<Implementation of diagnostics>>=
-void dfprintf(const char *,const char *,...)
+void vdfprintf(const char * log, const char * format, va_list args)
 {
+	char	buf[512];
+	int		len = vsnprintf(buf, sizeof(buf), format, args);
+	if (len <= 0)
+		return;
+	if (len >= (int)sizeof(buf))
+		len = sizeof(buf)-1;
+	if (log && *log) {
+		FILE * f = fopen(log, "a");
+		if (f) {
+			fwrite(buf, 1, len, f);
+			fclose(f);
+			return;
+		}
+	}
+	_consolewrite(2, buf, len);
 }
 
-void vdfprintf(const char *,const char *,va_list)
+void dfprintf(const char * log, const char * format, ...)
 {
+	va_list ap;
+	va_start(ap, format);
+	vdfprintf(log, format, ap);
+	va_end(ap);
 }
 @
 

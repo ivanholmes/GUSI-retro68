@@ -82,6 +82,11 @@ GUSI_USING_STD_NAMESPACE
 
 #include <TextUtils.h>
 
+GUSISpecificTable * GUSIGetCurrentSpecificTable()
+{
+	return GUSIContext::Current();
+}
+
 <<Member functions for class [[GUSISpecific]]>>
 <<Member functions for class [[GUSISpecificTable]]>>
 @
@@ -132,6 +137,9 @@ private:
 To simplify having a particular variable assume a different instance in every
 thread, we define the [[GUSISpecificData]] template.
 <<Definition of template [[GUSISpecificData]]>>=
+class GUSISpecificTable;
+GUSISpecificTable * GUSIGetCurrentSpecificTable();
+
 template <class T, GUSISpecificDestructor D> 
 class GUSISpecificData {
 public:
@@ -141,7 +149,7 @@ public:
 	
 	const GUSISpecific *	Key() const 	{ return &fKey; 						}
 	T * get(GUSISpecificTable * table);
-	T * get()								{ return get(GUSIContext::Current()); 	}
+	T * get();
 protected:
 	GUSISpecific	fKey;
 };
@@ -155,6 +163,12 @@ template <class T, GUSISpecificDestructor D>
 		table->SetSpecific(&fKey, data = new T);
 	
 	return static_cast<T *>(data);
+}
+
+template <class T, GUSISpecificDestructor D> 
+	T * GUSISpecificData<T,D>::get()
+{
+	return get(GUSIGetCurrentSpecificTable());
 }
 @ %def GUSISpecificData
 

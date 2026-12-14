@@ -1,0 +1,47 @@
+GUSI 2 -- Retro68 port
+
+This repository is a modified version of GUSI 2. It is not the original GUSI 2
+distribution. The original GUSI 2 was written by Matthias Neeracher; the
+Retro68 port modifications are by Ivan Holmes and contributors.
+
+Original GUSI copyright:
+Copyright (C) 1992-2001 Matthias Neeracher
+
+Retro68 port modifications:
+Copyright (C) 2026 Ivan Holmes
+
+The Retro68 port modifications are distributed under the terms of the GUSI
+User License below. Third-party notices for BSD-derived headers and other
+materials preserved from the original distribution are in
+THIRD_PARTY_NOTICES.md.
+
+------------------------------------------------------------------------------
+
+GUSI USER LICENSE
+
+My primary objective in distributing GUSI is to have it used as widely as
+possible, while protecting my moral rights of authorship and limiting my
+exposure to liability.
+
+Copyright (C) 1992-2001 Matthias Neeracher
+
+Permission is granted to anyone to use this software for any purpose on any
+computer system, and to redistribute it freely, subject to the following
+restrictions:
+
+- The author is not responsible for the consequences of use of this software,
+  no matter how awful, even if they arise from defects in it.
+- The origin of this software must not be misrepresented, either by explicit
+  claim or by omission.
+- You are allowed to distributed modified copies of the software, in source
+  and binary form, provided they are marked plainly as altered versions, and
+  are not misrepresented as being the original software.
+
+While I am giving GUSI away for free, that does not mean that I don't like
+getting appreciation for it. If you want to do something for me beyond your
+obligations outlined above, you can
+
+- Acknowledge the use of GUSI in the about box of your application and/or
+  your documentation.
+- Send me a CD as described in
+  http://www.iis.ee.ethz.ch/~neeri/macintosh/donations.html

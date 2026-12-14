@@ -91,6 +91,7 @@ typedef TInternetServices*	InetSvcRef;
 class GUSIOTNetDB : public GUSINetDB {
 public:
 	static void	Instantiate();
+	static GUSIOTNetDB * DNSInstance();
 	bool Resolver();
 	
 	<<Overridden member functions for [[GUSIOTNetDB]]>>
@@ -183,6 +184,14 @@ void GUSIOTNetDB::Instantiate()
 {
 	if (!sInstance)
 		sInstance = new GUSIOTNetDB;
+}
+
+GUSIOTNetDB * GUSIOTNetDB::DNSInstance()
+{
+	static GUSIOTNetDB *	sDNSInstance;
+	if (!sDNSInstance)
+		sDNSInstance = new GUSIOTNetDB;
+	return sDNSInstance;
 }
 @
 

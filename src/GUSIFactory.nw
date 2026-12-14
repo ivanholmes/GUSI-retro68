@@ -211,11 +211,11 @@ GUSISocketDomainRegistry::GUSISocketDomainRegistry()
 }
 @
 
-The [[socket]]Êcall is swiftly delegated to the registered domain.
+The [[socket]] call is swiftly delegated to the registered domain.
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
 GUSISocket * GUSISocketDomainRegistry::socket(int domain, int type, int protocol)
 {
-	if (!GUSI_CASSERT_CLIENT(domain >= 0 &&Êdomain < AF_MAX) || !factory[domain])
+	if (!GUSI_CASSERT_CLIENT(domain >= 0 && domain < AF_MAX) || !factory[domain])
 		return GUSISetPosixError(EAFNOSUPPORT), static_cast<GUSISocket *>(nil);
 	return factory[domain]->socket(domain, type, protocol);
 }
@@ -225,7 +225,7 @@ So is [[socketpair]].
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
 int GUSISocketDomainRegistry::socketpair(int domain, int type, int protocol, GUSISocket * s[2])
 {
-	if (!GUSI_CASSERT_CLIENT(domain >= 0 &&Êdomain < AF_MAX) || !factory[domain])
+	if (!GUSI_CASSERT_CLIENT(domain >= 0 && domain < AF_MAX) || !factory[domain])
 		return GUSISetPosixError(EAFNOSUPPORT);
 	return factory[domain]->socketpair(domain, type, protocol, s);
 }
@@ -237,7 +237,7 @@ errors are considered internal errors rather than merely client errors.
 <<Member functions for class [[GUSISocketDomainRegistry]]>>=
 GUSISocketFactory * GUSISocketDomainRegistry::AddFactory(int domain, GUSISocketFactory * f)
 {
-	if (!GUSI_CASSERT_INTERNAL(domain >= 0 &&Êdomain < AF_MAX))
+	if (!GUSI_CASSERT_INTERNAL(domain >= 0 && domain < AF_MAX))
 		return nil;
 	GUSISocketFactory * old = factory[domain];
 	factory[domain] = f;
@@ -317,14 +317,14 @@ bool GUSISocketTypeRegistry::Find(int type, int protocol, bool exact, Entry *&fo
 }
 @
 
-[[protocol]]Êmay be specified as [[0]] in the call, but not [[type]].
+[[protocol]] may be specified as [[0]] in the call, but not [[type]].
 <<Socket [[type]] matches [[ent->type]]>>=
-(ent->type == type ||Ê(!exact && !ent->type))
+(ent->type == type || (!exact && !ent->type))
 <<Socket [[protocol]] matches [[ent->protocol]]>>=
-(ent->protocol == protocol ||Ê(!exact && (!ent->protocol || !protocol)))
+(ent->protocol == protocol || (!exact && (!ent->protocol || !protocol)))
 @
 
-The [[socket]]Êand [[socketpair]] calls are swiftly delegated to some registered 
+The [[socket]] and [[socketpair]] calls are swiftly delegated to some registered 
 domain.
 <<Member functions for class [[GUSISocketTypeRegistry]]>>=
 GUSISocket * GUSISocketTypeRegistry::socket(int domain, int type, int protocol)

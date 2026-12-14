@@ -225,11 +225,11 @@ public:
 template <class T, int tag> class GUSIOTAddr : public GUSIOT<T, tag> {
 public:
 	int	Pack(GUSIOTStrategy * strategy, const void * address, socklen_t len, bool non_null=false)
-		{	return strategy->PackAddress(address, len, addr, non_null);	}
+		{	return strategy->PackAddress(address, len, this->addr, non_null);	}
 	int	Unpack(GUSIOTStrategy * strategy, void * address, socklen_t * len)
-		{	return strategy->UnpackAddress(addr, address, len);			}
+		{	return strategy->UnpackAddress(this->addr, address, len);			}
 	int Copy(GUSIOTStrategy * strategy, GUSIOTAddr<T, tag> * to)
-		{	return strategy->CopyAddress(addr, to->addr);				}
+		{	return strategy->CopyAddress(this->addr, to->addr);				}
 };
 
 typedef GUSIOTAddr<TBind, 		T_BIND>		GUSIOTTBind;
@@ -703,7 +703,7 @@ int GUSIOTSocket::ioctl(unsigned int request, va_list arg)
 	if (GUSISMBlocking::DoIoctl(&result, request, arg))
 		return result;
 	if (request == FIONREAD) {
-		size_t	res;
+		OTByteCount	res;
 		if (OTCountDataBytes(fEndpoint, &res))
 			res = 0;
 		*va_arg(arg, size_t *) = res;
@@ -723,7 +723,7 @@ virtual bool pre_select(bool wantRead, bool wantWrite, bool wantExcept);
 <<Member functions for class [[GUSIOTSocket]]>>=
 bool GUSIOTSocket::pre_select(bool wantRead, bool wantWrite, bool wantExcept)
 {
-	size_t	sz;
+	OTByteCount	sz;
 	
 	if (wantRead && OTCountDataBytes(fEndpoint, &sz) == kOTNoDataErr)
 		fEvent &= ~(T_DATA|T_EXDATA);

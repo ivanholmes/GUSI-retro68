@@ -84,6 +84,11 @@ The [[GUSIPPCFactory]] singleton creates [[GUSIPPCSockets]].
 
 GUSI_USING_STD_NAMESPACE
 
+pascal void GUSIPPCSendDone(PPCParamBlockPtr pb);
+pascal void GUSIPPCRecvDone(PPCParamBlockPtr pb);
+pascal void GUSIPPCListenDone(PPCParamBlockPtr pb);
+pascal void GUSIPPCDone(PPCParamBlockPtr pb);
+
 <<Definition of class [[GUSIPPCSocket]]>>
 <<Member functions for class [[GUSIPPCFactory]]>>
 <<Member functions for class [[GUSIPPCSocket]]>>
@@ -239,7 +244,7 @@ void GUSIPPCSend(GUSIPPCSocket * sock)
 		writeParam.bufferLength	= 	(Size) valid;
 		writeParam.more			=	false;
 		writeParam.userData		=	0;
-		writeParam.blockCreator	=	'GU·I';
+		writeParam.blockCreator	=	'GU\267I';
 		writeParam.blockType	=	'strm';
 		
 		PPCWriteAsync(&writeParam);		

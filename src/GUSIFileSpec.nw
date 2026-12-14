@@ -989,7 +989,7 @@ void GUSIFileSpec::SetParID(long parid)
 
 void GUSIFileSpec::SetName(ConstStr63Param name)
 {
-	PLstrcpy(fSpec.name, name);
+	memcpy(fSpec.name, name, name[0]+1);
 	fValidInfo	= false;
 }
 

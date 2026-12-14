@@ -588,7 +588,7 @@ trap or via a dynamic lookup.
 			if ( result == noErr )
 			{
 				/* See if PBXGetVolInfoSync is in InterfaceLib */
-				if ( FindSymbol(connID, "\pPBXGetVolInfoAsync", &(Ptr)PBXGetVolInfoAsyncPtr, NULL) != noErr )
+				if ( FindSymbol(connID, "\pPBXGetVolInfoAsync", reinterpret_cast<Ptr *>(&PBXGetVolInfoAsyncPtr), NULL) != noErr )
 				{
 					/* Use glue code if symbol isn't found */
 					PBXGetVolInfoAsyncPtr = PBXGetVolInfoAsyncGlue;

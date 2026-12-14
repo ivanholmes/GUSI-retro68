@@ -1,3 +1,6 @@
+#ifdef __GNUC__
+#include_next <inttypes.h>
+#else
 /* Written for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
 #ifndef _INTTYPES_H_
@@ -25,3 +28,5 @@ typedef unsigned long		uintptr_t;
 #endif
 
 #endif /* _INTTYPES_H_ */
+
+#endif /* __GNUC__ */

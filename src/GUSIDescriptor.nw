@@ -316,10 +316,6 @@ void GUSIStdioFlush();
 #pragma dont_inline on
 #endif
 
-void GUSIStdioClose() { }
-void GUSIStdioFlush() { }
-void GUSISetupConsoleStdio() { }
-
 #ifdef __MWERKS__
 #pragma dont_inline reset
 #endif

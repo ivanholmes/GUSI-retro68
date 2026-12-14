@@ -34,7 +34,7 @@
 #undef EDEADLK
 #undef EAGAIN
 #else
-#include <mpw/errno.h>
+extern int errno;
 #endif
 
 #include <sys/errno.h>

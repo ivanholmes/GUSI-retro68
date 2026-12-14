@@ -131,6 +131,10 @@ typedef struct GUSIContext GUSIContext;
 #pragma options align=native
 #endif
 
+pascal void GUSIThreadSwitchIn(ThreadID thread, void *switchProcParam);
+pascal void GUSIThreadSwitchOut(ThreadID thread, void *switchProcParam);
+pascal void GUSIThreadTerminator(ThreadID thread, void *terminationProcParam);
+
 <<Definition of class [[GUSIThreadManagerProxy]]>>
 <<Definition of class [[GUSIProcess]]>>
 <<Definition of class [[GUSIContext]]>>

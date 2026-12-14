@@ -34,8 +34,12 @@
 
 /* Adapted for GUSI by Matthias Neeracher <neeri@iis.ee.ethz.ch> */
 
-#ifndef _SYS_TIME_H_
-#define _SYS_TIME_H_
+#ifndef _GUSI_SYS_TIME_H_
+#define _GUSI_SYS_TIME_H_
+
+#ifdef __GNUC__
+#include_next <sys/time.h>
+#else
 
 #include <time.h>
 #include <sys/types.h>
@@ -150,4 +154,5 @@ int	utimes __P((const char *, const struct timeval *));
 int select __P((int, fd_set *, fd_set *, fd_set *, struct timeval *));
 __END_DECLS
 
-#endif /* !_SYS_TIME_H_ */
+#endif /* __GNUC__ */
+#endif /* !_GUSI_SYS_TIME_H_ */

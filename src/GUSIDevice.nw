@@ -553,10 +553,13 @@ GUSIDevice *	fFirstDevice;
 GUSIDeviceRegistry();
 @ %def GUSIDeviceRegistry::fFirstDevice
 <<Member functions for class [[GUSIDeviceRegistry]]>>=
+GUSIDevice * GUSIMakeRetro68ConsoleDevice();
+
 GUSIDeviceRegistry::GUSIDeviceRegistry()
 	: fFirstDevice(nil)
 {
 	AddDevice(GUSIMacFileDevice::Instance());
+	AddDevice(GUSIMakeRetro68ConsoleDevice());
 }
 @
 

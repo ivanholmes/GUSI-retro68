@@ -534,7 +534,7 @@ int GUSIMacFileDevice::stat(GUSIFileToken & file, struct stat * buf)
 	} else if (cb.IsAlias()) {
 		buf->st_mode	=	S_IFLNK | 0777;
 		buf->st_size	=	cb.FileInfo().ioFlRLgLen;		/* Data fork is ignored	*/
-	} else if (cb.FInfo().fdType == '·OCK') {
+	} else if (cb.FInfo().fdType == '\267OCK') {
 		buf->st_mode	=	S_IFSOCK | 0666;
 		buf->st_size	=	cb.FileInfo().ioFlRLgLen;		/* Data fork is ignored	*/
 	} else {
