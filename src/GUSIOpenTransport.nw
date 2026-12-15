@@ -1571,6 +1571,8 @@ ssize_t GUSIOTDatagramSocket::sendto(
 		return -1;
 	if (!to && !fPeerName)
 		return GUSISetPosixError(ENOTCONN);
+	if (BindIfUnbound())
+		return -1;
 	auto_ptr<GUSIOTTUnitData> data(new (fEndpoint, to ? T_ADDR|T_OPT : T_OPT) GUSIOTTUnitData);
 	if (!data.get())
 		return GUSISetPosixError(ENOMEM);

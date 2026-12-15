@@ -17,6 +17,10 @@
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/time.h>
+#include <sys/socket.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+#include <netdb.h>
 #include <pthread.h>
 #include <Files.h>
 #include <LowMem.h>
@@ -58,6 +62,7 @@ extern "C" void GUSISetupConfig()
 static FILE * gResults;
 static int gPass;
 static int gFail;
+static char gDetail[160];
 
 static void report(const char * name, bool ok, const char * detail)
 {
@@ -226,6 +231,102 @@ static bool test_errno()
 	return errno == ENOENT;
 }
 
+
+static bool test_dns_localhost()
+{
+	long id = gethostid();
+	hostent * h = gethostbyname("localhost");
+	if (!h || !h->h_addr_list || !h->h_addr_list[0]) {
+		snprintf(gDetail, sizeof(gDetail), "gethostid=%08lx h_errno=%d", id, h_errno);
+		return false;
+	}
+	return true;
+}
+
+static bool test_dns_external()
+{
+	hostent * h = gethostbyname("example.com");
+	if (!h || !h->h_addr_list || !h->h_addr_list[0]) {
+		snprintf(gDetail, sizeof(gDetail), "h_errno=%d", h_errno);
+		return false;
+	}
+	return true;
+}
+
+static bool test_tcp_echo()
+{
+	int s = socket(AF_INET, SOCK_STREAM, 0);
+	if (s < 0) {
+		snprintf(gDetail, sizeof(gDetail), "socket=%d errno=%d", s, errno);
+		return false;
+	}
+	struct sockaddr_in addr;
+	memset(&addr, 0, sizeof(addr));
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(34567);
+	addr.sin_addr.s_addr = inet_addr("10.0.2.2");
+	if (connect(s, (struct sockaddr *)&addr, sizeof(addr)) != 0) {
+		snprintf(gDetail, sizeof(gDetail), "connect errno=%d", errno);
+		close(s);
+		return false;
+	}
+	const char msg[] = "GUSI-TCP";
+	char buf[16];
+	if (send(s, msg, 8, 0) != 8) {
+		snprintf(gDetail, sizeof(gDetail), "send errno=%d", errno);
+		close(s);
+		return false;
+	}
+	ssize_t n = recv(s, buf, 8, 0);
+	close(s);
+	if (n != 8 || memcmp(buf, msg, 8) != 0) {
+		snprintf(gDetail, sizeof(gDetail), "recv=%ld errno=%d", (long)n, errno);
+		return false;
+	}
+	return true;
+}
+
+static bool test_udp_echo()
+{
+	int s = socket(AF_INET, SOCK_DGRAM, 0);
+	if (s < 0)
+		return false;
+	struct sockaddr_in addr;
+	memset(&addr, 0, sizeof(addr));
+	addr.sin_family = AF_INET;
+	addr.sin_port = htons(34567);
+	addr.sin_addr.s_addr = inet_addr("10.0.2.2");
+	const char msg[] = "GUSI-UDP";
+	ssize_t sent = sendto(s, msg, 8, 0, (struct sockaddr *)&addr, sizeof(addr));
+	if (sent != 8) {
+		snprintf(gDetail, sizeof(gDetail), "sendto=%ld errno=%d", (long)sent, errno);
+		close(s);
+		return false;
+	}
+	fd_set rfds;
+	FD_ZERO(&rfds);
+	FD_SET(s, &rfds);
+	struct timeval tv;
+	tv.tv_sec = 5;
+	tv.tv_usec = 0;
+	int r = select(s+1, &rfds, NULL, NULL, &tv);
+	if (r != 1) {
+		snprintf(gDetail, sizeof(gDetail), "select=%d errno=%d", r, errno);
+		close(s);
+		return false;
+	}
+	char buf[16];
+	struct sockaddr_in from;
+	socklen_t fromlen = sizeof(from);
+	ssize_t n = recvfrom(s, buf, 8, 0, (struct sockaddr *)&from, &fromlen);
+	close(s);
+	if (n != 8 || memcmp(buf, msg, 8) != 0) {
+		snprintf(gDetail, sizeof(gDetail), "recv=%ld errno=%d", (long)n, errno);
+		return false;
+	}
+	return true;
+}
+
 int main()
 {
 	gResults = fopen(TEST_RESULT, "w");
@@ -244,6 +345,14 @@ int main()
 	report("timer", test_timer(), "GUSITimer/GUSITime failed");
 	report("pthread", test_pthread(), "pthread_create/join/mutex failed");
 	report("socket_create", test_socket_create(), "socket/close failed");
+	gDetail[0] = 0;
+	report("dns_localhost", test_dns_localhost(), gDetail[0] ? gDetail : "gethostbyname(localhost) failed");
+	gDetail[0] = 0;
+	report("dns_external", test_dns_external(), gDetail[0] ? gDetail : "gethostbyname(example.com) failed");
+	gDetail[0] = 0;
+	report("tcp_echo", test_tcp_echo(), gDetail[0] ? gDetail : "TCP echo to 10.0.2.2:34567 failed");
+	gDetail[0] = 0;
+	report("udp_echo", test_udp_echo(), gDetail[0] ? gDetail : "UDP echo to 10.0.2.2:34567 failed");
 	report("errno", test_errno(), "stat errno mismatch");
 
 	printf("SUMMARY pass=%d fail=%d\n", gPass, gFail);

@@ -250,13 +250,17 @@ virtual hostent * gethostbyname(const char * name);
 hostent * GUSIOTNetDB::gethostbyname(const char * name)
 {
 	<<Open Open Transport DNR or fail lookup>>
+	<<Declare and initialize [[otHost]] and [[unixHost]]>>
 	if (!strcmp(name, "localhost")) {
 		long ipaddr = gethostid();
-		if (ipaddr)
-			return gethostbyaddr((char *) &ipaddr, sizeof(in_addr), AF_INET);
-		return GUSISetHostError(HOST_NOT_FOUND), static_cast<hostent *>(nil);
+		if (!ipaddr)
+			return GUSISetHostError(HOST_NOT_FOUND), static_cast<hostent *>(nil);
+		memset(&otHost.fInfo, 0, sizeof otHost.fInfo);
+		strcpy(otHost.fInfo.name, "localhost");
+		otHost.fInfo.addrs[0] = static_cast<InetHost>(ipaddr);
+		CopyHost(otHost.fInfo, unixHost);
+		return &unixHost;
 	}
-	<<Declare and initialize [[otHost]] and [[unixHost]]>>
 	fCompletion &= ~CompleteMask(T_DNRSTRINGTOADDRCOMPLETE);
 	fAsyncError = 0;
 	OSStatus syncError = OTInetStringToAddress(fSvc, const_cast<char *>(name), &otHost.fInfo);

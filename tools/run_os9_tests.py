@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -105,6 +106,76 @@ def read_results(disk):
             detach_image(dev, mount)
 
 
+
+class EchoServers:
+    def __init__(self, port=34567):
+        self.port = port
+        self.stop = threading.Event()
+        self.threads = []
+        self.socks = []
+        self.tcp_hits = 0
+        self.udp_hits = 0
+
+    def _tcp(self):
+        srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("0.0.0.0", self.port))
+        srv.listen(5)
+        srv.settimeout(0.2)
+        self.socks.append(srv)
+        while not self.stop.is_set():
+            try:
+                conn, _ = srv.accept()
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            with conn:
+                conn.settimeout(2)
+                try:
+                    data = conn.recv(1024)
+                    if data:
+                        self.tcp_hits += 1
+                        conn.sendall(data)
+                except OSError:
+                    pass
+
+    def _udp(self):
+        srv = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        srv.bind(("0.0.0.0", self.port))
+        srv.settimeout(0.2)
+        self.socks.append(srv)
+        while not self.stop.is_set():
+            try:
+                data, addr = srv.recvfrom(2048)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            try:
+                self.udp_hits += 1
+                srv.sendto(data, addr)
+            except OSError:
+                pass
+
+    def __enter__(self):
+        for fn in (self._tcp, self._udp):
+            t = threading.Thread(target=fn, daemon=True)
+            t.start()
+            self.threads.append(t)
+        return self
+
+    def __exit__(self, *exc):
+        self.stop.set()
+        for s in self.socks:
+            try:
+                s.close()
+            except OSError:
+                pass
+        for t in self.threads:
+            t.join(timeout=1)
+
 def find_bios_dir(qemu, override=None):
     if override:
         return override
@@ -137,8 +208,9 @@ def main():
     ap.add_argument("--app", default=DEFAULT_APP)
     ap.add_argument("--qemu", default=shutil.which("qemu-system-ppc") or "qemu-system-ppc")
     ap.add_argument("--bios-dir")
-    ap.add_argument("--boot-timeout", type=int, default=65,
-                    help="seconds to let the VM boot and run Startup Items")
+    ap.add_argument("--boot-timeout", type=int, default=100,
+                    help="seconds to let the VM boot and run Startup Items "
+                         "(DHCP networking needs a longer wait)")
     args = ap.parse_args()
 
     if not shutil.which("hdiutil") or not shutil.which("macbinary"):
@@ -172,6 +244,8 @@ def main():
     if bios:
         qargs[1:1] = ["-L", bios]
     print(f"Booting Mac OS 9 and running GUSITests (waiting {args.boot_timeout}s)...")
+    echo = EchoServers(34567)
+    echo.__enter__()
     proc = subprocess.Popen(qargs, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, text=True)
     try:
@@ -220,6 +294,8 @@ def main():
                 proc.kill()
     finally:
         qmp_quit(qmp_sock)
+        echo.__exit__(None, None, None)
+        print(f"Echo server hits: tcp={echo.tcp_hits} udp={echo.udp_hits}")
     result = read_results(disk)
     if not result:
         raise RuntimeError("no results.txt produced by GUSITests")

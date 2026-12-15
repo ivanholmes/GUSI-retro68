@@ -86,14 +86,19 @@ python3 tools/run_os9_tests.py
 
 `tests/GUSITests.cp` builds to `build/GUSITests.bin` and exercises console
 output, POSIX file I/O, newlib stdio files, mkdir/rmdir, pipes/select, timers,
-pthreads/mutex, socket creation and errno.
+pthreads/mutex, socket creation, DNS (`localhost` and an external name), TCP
+and UDP echo, and errno.
 
-`tools/run_os9_tests.py` uses the stock `qemu-system-ppc` mac99 machine with a
+`tools/run_os9_tests.py` uses the stock `qemu-system-ppc` mac99 machine with an
 installed Mac OS 9 raw disk image (default `../os9emu/os9.raw`, override with
 `--emu-dir` or `--disk`). It injects `GUSITests` into
-`:System Folder:Startup Items` using `hdiutil`/`macbinary`, boots the VM,
-dismisses the Disk First Aid warning if present, and reads back `results.txt`.
-The emulator disk is not part of this repository.
+`:System Folder:Startup Items` using `hdiutil`/`macbinary`, starts TCP and UDP
+echo servers on host port 34567, boots the VM with QEMU user networking, and
+dismisses the Disk First Aid warning if present. The tests reach the host at
+`10.0.2.2` and write `results.txt`, which the runner reads back. The guest's
+TCP/IP control panel must be configured (DHCP is fine); the first boot with
+networking can take longer than a local-only boot, so the default wait is 100
+seconds. The emulator disk is not part of this repository.
 
 ## Runtime plumbing
 
