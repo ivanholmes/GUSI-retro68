@@ -137,4 +137,8 @@ if(GUSI_BUILD_EXAMPLES AND CMAKE_SYSTEM_NAME MATCHES RetroPPC AND COMMAND add_ap
     set_source_files_properties(Examples/smoke.cp PROPERTIES LANGUAGE CXX)
     add_application(GUSISmoke Examples/smoke.cp CONSOLE)
     target_link_libraries(GUSISmoke GUSI)
+
+    set_source_files_properties(tests/GUSITests.cp PROPERTIES LANGUAGE CXX)
+    add_application(GUSITests tests/GUSITests.cp CONSOLE)
+    target_link_libraries(GUSITests GUSI)
 endif()

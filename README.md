@@ -71,6 +71,30 @@ If no file is supplied, the generated section is printed to stdout. With a
 file it updates the file in place (or writes to `-o FILE`); existing header and
 footer text and line endings are preserved. Tests: `python3 tools/test_gusiconfig.py`.
 
+## Automated tests
+
+There are two test suites:
+
+```sh
+# Host-side test for the GUSI configurator CLI:
+python3 tools/test_gusiconfig.py
+
+# Full runtime suite in Mac OS 9 under QEMU (macOS host):
+cmake --build build --target GUSITests
+python3 tools/run_os9_tests.py
+```
+
+`tests/GUSITests.cp` builds to `build/GUSITests.bin` and exercises console
+output, POSIX file I/O, newlib stdio files, mkdir/rmdir, pipes/select, timers,
+pthreads/mutex, socket creation and errno.
+
+`tools/run_os9_tests.py` uses the stock `qemu-system-ppc` mac99 machine with a
+installed Mac OS 9 raw disk image (default `../os9emu/os9.raw`, override with
+`--emu-dir` or `--disk`). It injects `GUSITests` into
+`:System Folder:Startup Items` using `hdiutil`/`macbinary`, boots the VM,
+dismisses the Disk First Aid warning if present, and reads back `results.txt`.
+The emulator disk is not part of this repository.
+
 ## Runtime plumbing
 
 - **Console device:** `src/GUSIRetro68.cp` registers a RetroConsole-backed device
